@@ -688,15 +688,17 @@ test.describe('Evo SDK Query Execution Tests', () => {
         needsParameters: true,
         validateFn: (result, isProofMode = false) => {
           const parsed = JSON.parse(result);
-          // Map of bigint revision timestamp (stringified) to document
+          // DocumentHistoryResult: { entries: [{ timeMs, revision, document }], lifecycle }
           const history = isProofMode ? parsed.data : parsed;
-          expect(typeof history === 'object').toBe(true);
-          const keys = Object.keys(history);
-          expect(keys.length).toBeGreaterThan(0);
-          for (const key of keys) {
-            expect(key).toMatch(/^\d+$/);
+          expect(Object.keys(history).sort()).toEqual(['entries', 'lifecycle']);
+          expect(history.entries.length).toBeGreaterThan(0);
+          for (const entry of history.entries) {
+            expect(Object.keys(entry).sort()).toEqual(['document', 'revision', 'timeMs']);
+            expect(entry.timeMs).toMatch(/^\d+$/);
+            expect(entry.revision).toMatch(/^\d+$/);
+            validateSingleDocument(entry.document);
           }
-          Object.values(history).forEach(doc => validateSingleDocument(doc));
+          expect(['ACTIVE', 'DELETED', 'ERASING', 'ABSENT']).toContain(history.lifecycle.state);
         }
       }
     ];
@@ -1245,6 +1247,13 @@ test.describe('Evo SDK Query Execution Tests', () => {
           const identityVotesData = JSON.parse(result);
           expect(identityVotesData).toBeDefined();
           expect(typeof identityVotesData === 'object').toBe(true);
+          // Map of vote poll ID to ResourceVoteWithCount
+          for (const value of Object.values(identityVotesData)) {
+            expect(Object.keys(value).sort()).toEqual(['resourceVote', 'voteCount']);
+            expect(typeof value.voteCount).toBe('number');
+            expect(typeof value.resourceVote).toBe('object');
+            expect(value.resourceVote).not.toBeNull();
+          }
         }
       },
       {
@@ -1254,8 +1263,15 @@ test.describe('Evo SDK Query Execution Tests', () => {
         validateFn: (result) => {
           expect(() => JSON.parse(result)).not.toThrow();
           const pollsData = JSON.parse(result);
-          expect(pollsData).toBeDefined();
-          expect(typeof pollsData === 'object').toBe(true);
+          expect(Array.isArray(pollsData)).toBe(true);
+          for (const entry of pollsData) {
+            expect(entry.timestampMs).toMatch(/^\d+$/);
+            expect(Array.isArray(entry.votePolls)).toBe(true);
+            expect(entry.votePolls.length).toBeGreaterThan(0);
+            for (const poll of entry.votePolls) {
+              expect(typeof poll.$type).toBe('string');
+            }
+          }
         }
       }
     ];

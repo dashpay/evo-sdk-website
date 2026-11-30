@@ -702,17 +702,39 @@
               "name": "startAtMs",
               "type": "number",
               "label": "Start At (ms)",
-              "help": "Millisecond timestamp; only revisions strictly after this time are returned."
+              "help": "Inclusive lower time bound in milliseconds. Set at most one of Start At (ms), Start At Revision, Revision, or Start After."
+            },
+            {
+              "name": "startAtRevision",
+              "type": "number",
+              "label": "Start At Revision",
+              "help": "Inclusive lower revision bound. Requires Platform protocol version 15."
+            },
+            {
+              "name": "revision",
+              "type": "number",
+              "label": "Revision",
+              "help": "Fetch a single revision. Requires a limit of 1 and Platform protocol version 15."
+            },
+            {
+              "name": "startAfterTimeMs",
+              "type": "number",
+              "label": "Start After: Time (ms)",
+              "help": "Pagination cursor: the timeMs of the last entry from the previous page. Use with Start After: Revision. Requires Platform protocol version 15."
+            },
+            {
+              "name": "startAfterRevision",
+              "type": "number",
+              "label": "Start After: Revision",
+              "help": "Pagination cursor: the revision of the last entry from the previous page. Use with Start After: Time (ms)."
             },
             {
               "name": "limit",
               "type": "number",
-              "label": "Limit"
-            },
-            {
-              "name": "offset",
-              "type": "number",
-              "label": "Offset"
+              "label": "Limit",
+              "min": 1,
+              "max": 10,
+              "help": "Maximum 10 entries."
             }
           ],
           "sdk_method": "documents.history"
@@ -2491,8 +2513,9 @@
             {
               "name": "price",
               "type": "number",
-              "label": "Price (credits, 0 to remove)",
-              "required": true
+              "label": "Price (credits)",
+              "required": true,
+              "help": "A price of 0 does not take the document off sale: it stays listed and anyone can buy it for 0 credits."
             }
           ],
           "sdk_method": "documents.setPrice"

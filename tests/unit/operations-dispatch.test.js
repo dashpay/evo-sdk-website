@@ -133,8 +133,10 @@ describe('document aggregate dispatch', () => {
       documentTypeName: 'domain',
       documentId: 'doc-id',
       startAtMs: undefined,
+      startAtRevision: undefined,
+      revision: undefined,
+      startAfter: undefined,
       limit: undefined,
-      offset: undefined,
     });
     await run(c, 'getDocumentHistory', {
       dataContractId: 'contract-id',
@@ -142,16 +144,65 @@ describe('document aggregate dispatch', () => {
       documentId: 'doc-id',
       startAtMs: 1700000000000,
       limit: 3,
-      offset: 1,
     }, true);
     expect(c.documents.historyWithProof).toHaveBeenCalledWith({
       dataContractId: 'contract-id',
       documentTypeName: 'domain',
       documentId: 'doc-id',
       startAtMs: 1700000000000,
+      startAtRevision: undefined,
+      revision: undefined,
+      startAfter: undefined,
       limit: 3,
-      offset: 1,
     });
+  });
+
+  it('getDocumentHistory passes revision selectors through', async () => {
+    const c = makeClient();
+    await run(c, 'getDocumentHistory', {
+      dataContractId: 'contract-id',
+      documentTypeName: 'domain',
+      documentId: 'doc-id',
+      revision: 2,
+      limit: 1,
+    });
+    expect(c.documents.history).toHaveBeenLastCalledWith(expect.objectContaining({ revision: 2, limit: 1, startAfter: undefined }));
+    await run(c, 'getDocumentHistory', {
+      dataContractId: 'contract-id',
+      documentTypeName: 'domain',
+      documentId: 'doc-id',
+      startAtRevision: 3,
+    });
+    expect(c.documents.history).toHaveBeenLastCalledWith(expect.objectContaining({ startAtRevision: 3, revision: undefined }));
+  });
+
+  it('getDocumentHistory builds the startAfter cursor from both fields', async () => {
+    const c = makeClient();
+    await run(c, 'getDocumentHistory', {
+      dataContractId: 'contract-id',
+      documentTypeName: 'domain',
+      documentId: 'doc-id',
+      startAfterTimeMs: 1782333015509,
+      startAfterRevision: 1,
+    });
+    expect(c.documents.history).toHaveBeenCalledWith({
+      dataContractId: 'contract-id',
+      documentTypeName: 'domain',
+      documentId: 'doc-id',
+      startAtMs: undefined,
+      startAtRevision: undefined,
+      revision: undefined,
+      startAfter: { timeMs: 1782333015509, revision: 1 },
+      limit: undefined,
+    });
+  });
+
+  it('getDocumentHistory rejects a partial startAfter cursor', async () => {
+    const inputs = { dataContractId: 'contract-id', documentTypeName: 'domain', documentId: 'doc-id' };
+    await expect(run(makeClient(), 'getDocumentHistory', { ...inputs, startAfterTimeMs: 1 }))
+      .rejects.toThrow('Start After needs both a time (ms) and a revision.');
+    await expect(run(makeClient(), 'getDocumentHistory', { ...inputs, startAfterRevision: 1 }))
+      .rejects.toThrow('Start After needs both a time (ms) and a revision.');
   });
 });
 
