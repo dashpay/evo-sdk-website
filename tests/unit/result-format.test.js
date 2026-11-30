@@ -129,6 +129,22 @@ describe('formatResult — WASM-like objects', () => {
     expect(formatResult(wasm)).toBe('{\n  "isFrozen": false\n}');
   });
 
+  it('extracts resourceVote and voteCount (ResourceVoteWithCount shape)', () => {
+    const wasm = {};
+    Object.defineProperty(wasm, '__wbg_ptr', { value: 1, enumerable: false });
+    Object.defineProperty(wasm, 'resourceVote', { get: () => ({ __wbg_ptr: 2, toJSON() { return { $type: 'resourceVote' }; } }), enumerable: false });
+    Object.defineProperty(wasm, 'voteCount', { get: () => 2, enumerable: false });
+    expect(formatResult(wasm)).toBe('{\n  "resourceVote": {\n    "$type": "resourceVote"\n  },\n  "voteCount": 2\n}');
+  });
+
+  it('extracts timestampMs and votePolls (VotePollsByEndDateEntry shape)', () => {
+    const wasm = {};
+    Object.defineProperty(wasm, '__wbg_ptr', { value: 1, enumerable: false });
+    Object.defineProperty(wasm, 'timestampMs', { get: () => 1700000000000n, enumerable: false });
+    Object.defineProperty(wasm, 'votePolls', { get: () => [{ __wbg_ptr: 3, toJSON() { return { indexName: 'parentNameAndLabel' }; } }], enumerable: false });
+    expect(formatResult(wasm)).toBe('{\n  "timestampMs": "1700000000000",\n  "votePolls": [\n    {\n      "indexName": "parentNameAndLabel"\n    }\n  ]\n}');
+  });
+
   it('falls back to a meaningful toString() when nothing else is available', () => {
     const wasm = { __wbg_ptr: 1, toString() { return 'PlatformAddress(xyz)'; } };
     expect(formatResult(wasm)).toBe('PlatformAddress(xyz)');

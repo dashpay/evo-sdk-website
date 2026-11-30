@@ -205,13 +205,20 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
       return useProof ? c.documents.averageWithProof(payload, n.averageProperty) : c.documents.average(payload, n.averageProperty);
     }
     case 'getDocumentHistory': {
+      const hasAfterTime = n.startAfterTimeMs != null;
+      const hasAfterRevision = n.startAfterRevision != null;
+      if (hasAfterTime !== hasAfterRevision) {
+        throw new Error('Start After needs both a time (ms) and a revision.');
+      }
       const payload = {
         dataContractId: n.dataContractId,
         documentTypeName: n.documentTypeName,
         documentId: n.documentId,
         startAtMs: n.startAtMs ?? undefined,
+        startAtRevision: n.startAtRevision ?? undefined,
+        revision: n.revision ?? undefined,
+        startAfter: hasAfterTime ? { timeMs: n.startAfterTimeMs, revision: n.startAfterRevision } : undefined,
         limit: n.limit ?? undefined,
-        offset: n.offset ?? undefined,
       };
       return useProof ? c.documents.historyWithProof(payload) : c.documents.history(payload);
     }

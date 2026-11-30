@@ -39,6 +39,10 @@ export function formatResult(value) {
       ['contractId', 'tokenContractPosition'],
       // IdentityTokenInfo
       ['isFrozen'],
+      // ResourceVoteWithCount (contestedResourceIdentityVotes map values)
+      ['resourceVote', 'voteCount'],
+      // VotePollsByEndDateEntry
+      ['timestampMs', 'votePolls'],
     ];
     for (const getterSet of knownGetters) {
       if (getterSet.every(prop => prop in val)) {
