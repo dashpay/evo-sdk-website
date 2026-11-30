@@ -2513,8 +2513,9 @@
             {
               "name": "price",
               "type": "number",
-              "label": "Price (credits, 0 to remove)",
-              "required": true
+              "label": "Price (credits)",
+              "required": true,
+              "help": "A price of 0 does not take the document off sale: it stays listed and anyone can buy it for 0 credits."
             }
           ],
           "sdk_method": "documents.setPrice"

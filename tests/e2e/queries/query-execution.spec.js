@@ -1247,6 +1247,13 @@ test.describe('Evo SDK Query Execution Tests', () => {
           const identityVotesData = JSON.parse(result);
           expect(identityVotesData).toBeDefined();
           expect(typeof identityVotesData === 'object').toBe(true);
+          // Map of vote poll ID to ResourceVoteWithCount
+          for (const value of Object.values(identityVotesData)) {
+            expect(Object.keys(value).sort()).toEqual(['resourceVote', 'voteCount']);
+            expect(typeof value.voteCount).toBe('number');
+            expect(typeof value.resourceVote).toBe('object');
+            expect(value.resourceVote).not.toBeNull();
+          }
         }
       },
       {
