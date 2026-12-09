@@ -663,6 +663,16 @@ const testData = {
             votePoll: '{"$type":"yesNoVotePoll","purpose":{"$type":"decisionProposal","documentId":"EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW"},"supermajorityNumerator":60,"supermajorityDenominator":100,"minimumVotingPower":{"$type":"fractionOfTotal","numerator":10,"denominator":100,"rounding":"up"}}'
           }
         ]
+      },
+      // The fixture masternode has not voted in this finished poll, so the
+      // result is empty; the query still runs (and verifies, in proof mode).
+      getMasternodeYesNoVote: {
+        testnet: [
+          {
+            proTxHash: "143dcd6a6b7684fde01e88a10e5d65de9a29244c5ecd586d14a342657025f113",
+            votePoll: '{"$type":"yesNoVotePoll","purpose":{"$type":"decisionProposal","documentId":"EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW"},"supermajorityNumerator":60,"supermajorityDenominator":100,"minimumVotingPower":{"$type":"fractionOfTotal","numerator":10,"denominator":100,"rounding":"up"}}'
+          }
+        ]
       }
     },
 

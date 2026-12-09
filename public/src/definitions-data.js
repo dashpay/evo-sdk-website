@@ -33,7 +33,7 @@ export const SUPPORTED_QUERIES = new Set([
   // Identity, data contract, document, DPNS and voting reads (SDK coverage)
   'getIdentityKeysRemainingBudgets', 'getDataContractsByRange', 'getDataContractsLatestVersions',
   'getDocumentsRanked', 'getDocumentsHaving', 'getDocumentsChained', 'getDocumentsComposite',
-  'getYesNoVotePollState',
+  'getYesNoVotePollState', 'getMasternodeYesNoVote',
   // Contract Groups
   'getContractGroupInfo', 'getContractGroupMembers', 'getContractGroupsForContract',
   // Contract Moderation
@@ -147,8 +147,6 @@ export const PENDING_SDK_METHODS = {
   // tokens
   'tokens.configUpdate': NOT_YET_TRIAGED,
   // voting
-  'voting.masternodeYesNoVote': NOT_YET_TRIAGED,
-  'voting.masternodeYesNoVoteWithProof': NOT_YET_TRIAGED,
   // wallet
   'wallet.derivationPathBip44Mainnet': NOT_YET_TRIAGED,
   'wallet.derivationPathBip44Testnet': NOT_YET_TRIAGED,
@@ -411,7 +409,7 @@ export const PROOF_CAPABLE = new Set([
   // Identity, data contract, document and voting reads (SDK coverage)
   'getIdentityKeysRemainingBudgets', 'getDataContractsByRange', 'getDataContractsLatestVersions',
   'getDocumentsRanked', 'getDocumentsHaving', 'getDocumentsChained', 'getDocumentsComposite',
-  'getYesNoVotePollState',
+  'getYesNoVotePollState', 'getMasternodeYesNoVote',
   // Contract Groups
   'getContractGroupInfo', 'getContractGroupMembers', 'getContractGroupsForContract',
   // Contract Moderation

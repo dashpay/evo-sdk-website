@@ -2290,6 +2290,15 @@ test.describe('Evo SDK Query Execution Tests', () => {
         }
       },
       {
+        category: 'voting',
+        name: 'getMasternodeYesNoVote',
+        hasProofSupport: true,
+        // The fixture masternode has not voted: empty without proof, a
+        // verified absence (data: null) with proof.
+        allowsNullData: true,
+        validateFn: (result) => expect([NO_RESULT, 'null']).toContain(result)
+      },
+      {
         category: 'contractGroups',
         name: 'getContractGroupInfo',
         hasProofSupport: true,
@@ -2607,7 +2616,7 @@ test.describe('Evo SDK Query Execution Tests', () => {
       },
     ];
 
-    coverageQueries.forEach(({ category, name, hasProofSupport, validateFn, operationType = 'queries', parameterCategory = category }) => {
+    coverageQueries.forEach(({ category, name, hasProofSupport, validateFn, allowsNullData = false, operationType = 'queries', parameterCategory = category }) => {
       test.describe(`${name} query (parameterized)`, () => {
         test('without proof info', async () => {
           await evoSdkPage.setupQuery(category, name, {}, { operationType });
@@ -2638,7 +2647,7 @@ test.describe('Evo SDK Query Execution Tests', () => {
 
             expect(proofEnabled).toBe(true);
             expect(result.hasError).toBe(false);
-            validateResultWithProof(result);
+            validateResultWithProof(result, { allowNullData: allowsNullData });
             validateFn(JSON.stringify(JSON.parse(result.result).data));
           });
         }

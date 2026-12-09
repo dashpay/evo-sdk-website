@@ -1667,6 +1667,38 @@ const { votePoll } = await sdk.decisionProposals.pollState('EtVXH6bwz4ChrkAzo6Vo
 return await sdk.voting.yesNoVotePollState(votePoll);
 ```
 
+**Get Masternode Yes/No Vote** - `voting.masternodeYesNoVote`
+*Fetch how a masternode voted in a yes/no vote poll (such as a decision proposal poll), from its ProTxHash and the poll's VotePoll JSON. Empty if it has not voted.*
+
+Signature: `masternodeYesNoVote(proTxHash: wasm.IdentifierLike, votePoll: wasm.VotePoll): Promise<wasm.MasternodeYesNoVote | undefined>`
+
+Parameters:
+- `proTxHash`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+- `votePoll`: `wasm.VotePoll` (required)
+  - Type declarations: [`wasm.VotePoll`](TYPE_REFERENCE.md#type-votepoll)
+  - `documentTypeName`: `string` (required)
+  - `indexName`: `string` (required)
+  - `indexValues`: `Array<any>` (required)
+  - `kind`: `string` (required)
+    - The kind of poll: `contestedDocumentResourceVotePoll` or `yesNoVotePoll`, the `$type`
+tag `toJSON()` writes (the specs check they agree).
+  - `__struct`: `string` (required)
+  - `__type`: `string` (required)
+
+Returns:
+
+- `Promise<wasm.MasternodeYesNoVote | undefined>`
+  - Type declarations: [`wasm.MasternodeYesNoVote`](TYPE_REFERENCE.md#type-masternodeyesnovote)
+
+Example:
+```javascript
+// undefined when the masternode has not voted in this poll.
+const { votePoll } = await sdk.decisionProposals.pollState('EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW')
+return await sdk.voting.masternodeYesNoVote('143dcd6a6b7684fde01e88a10e5d65de9a29244c5ecd586d14a342657025f113', votePoll);
+```
+
 #### Protocol & Version
 
 **Get Protocol Version Upgrade State** - `protocol.versionUpgradeState`

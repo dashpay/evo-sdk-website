@@ -164,6 +164,7 @@ const ALL_PATHS = [
   ...DISPATCH_CASES.flatMap(([, path, , , proof]) => (proof ? [path, `${path}WithProof`] : [path])),
   'documents.ranked', 'documents.rankedWithProof', 'documents.having', 'documents.havingWithProof',
   'voting.yesNoVotePollState', 'voting.yesNoVotePollStateWithProof', 'privateDocuments.entries',
+  'voting.masternodeYesNoVote', 'voting.masternodeYesNoVoteWithProof',
 ];
 
 describe('SDK coverage query dispatch', () => {
@@ -188,7 +189,7 @@ describe('SDK coverage query dispatch', () => {
   it('wires the proof toggle exactly for queries with a *WithProof sibling', () => {
     const withProof = new Set([
       ...DISPATCH_CASES.filter(([, , , , proof]) => proof).map(([key]) => key),
-      'getDocumentsRanked', 'getDocumentsHaving', 'getYesNoVotePollState',
+      'getDocumentsRanked', 'getDocumentsHaving', 'getYesNoVotePollState', 'getMasternodeYesNoVote',
     ]);
     const withoutProof = [
       ...DISPATCH_CASES.filter(([, , , , proof]) => !proof).map(([key]) => key),
@@ -417,6 +418,55 @@ describe('SDK coverage query validation and conversion', () => {
       await expect(run(c, 'getYesNoVotePollState', { votePoll: '{bad' })).rejects.toThrow('Invalid JSON in Vote Poll');
       await expect(run(c, 'getYesNoVotePollState', { votePoll: { $type: 'nonsense' } })).rejects.toThrow();
       expect(c.voting.yesNoVotePollState).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getMasternodeYesNoVote', () => {
+    const proTxHash = '143dcd6a6b7684fde01e88a10e5d65de9a29244c5ecd586d14a342657025f113';
+    const pollJson = {
+      $type: 'yesNoVotePoll',
+      purpose: { $type: 'decisionProposal', documentId: 'EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW' },
+      supermajorityNumerator: 60,
+      supermajorityDenominator: 100,
+      minimumVotingPower: { $type: 'fractionOfTotal', numerator: 10, denominator: 100, rounding: 'up' },
+    };
+
+    it('passes the trimmed ProTxHash and a real VotePoll instance (plain and proof)', async () => {
+      const c = makeClient(ALL_PATHS);
+      await expect(run(c, 'getMasternodeYesNoVote', { proTxHash: ` ${proTxHash} `, votePoll: JSON.stringify(pollJson) }))
+        .resolves.toBe('result:voting.masternodeYesNoVote');
+      const [hash, votePoll] = c.voting.masternodeYesNoVote.mock.calls[0];
+      expect(hash).toBe(proTxHash);
+      expect(votePoll).toBeInstanceOf(VotePoll);
+      expect(votePoll.toJSON()).toEqual(pollJson);
+
+      await expect(run(c, 'getMasternodeYesNoVote', { proTxHash, votePoll: pollJson }, true))
+        .resolves.toBe('result:voting.masternodeYesNoVoteWithProof');
+      const [proofHash, proofPoll] = c.voting.masternodeYesNoVoteWithProof.mock.calls[0];
+      expect(proofHash).toBe(proTxHash);
+      expect(proofPoll).toBeInstanceOf(VotePoll);
+    });
+
+    it('shows a verified absence (undefined proof data) as data: null', async () => {
+      const c = makeClient(ALL_PATHS);
+      const metadata = { height: 1 };
+      const proof = { quorumHash: 'q' };
+      c.voting.masternodeYesNoVoteWithProof.mockResolvedValue({ data: undefined, metadata, proof });
+      await expect(run(c, 'getMasternodeYesNoVote', { proTxHash, votePoll: pollJson }, true))
+        .resolves.toStrictEqual({ data: null, metadata, proof });
+
+      const vote = { data: { choice: 'yes', timesVoted: 1 }, metadata, proof };
+      c.voting.masternodeYesNoVoteWithProof.mockResolvedValue(vote);
+      await expect(run(c, 'getMasternodeYesNoVote', { proTxHash, votePoll: pollJson }, true)).resolves.toBe(vote);
+    });
+
+    it('requires a ProTxHash and a VotePoll JSON object', async () => {
+      const c = makeClient(ALL_PATHS);
+      await expect(run(c, 'getMasternodeYesNoVote', { proTxHash: '  ', votePoll: pollJson }))
+        .rejects.toThrow('Masternode ProTxHash is required');
+      await expect(run(c, 'getMasternodeYesNoVote', { proTxHash, votePoll: '[1]' }))
+        .rejects.toThrow('VotePoll JSON object');
+      expect(c.voting.masternodeYesNoVote).not.toHaveBeenCalled();
     });
   });
 

@@ -696,6 +696,11 @@ def evo_example_for_query(key: str, inputs: List[dict]):
             const {{ votePoll }} = await sdk.decisionProposals.pollState('{SDK_COVERAGE_TEST_DATA['yes_no_proposal_id']}')
             return await sdk.voting.yesNoVotePollState(votePoll)
         """),
+        'getMasternodeYesNoVote': example(f"""
+            // undefined when the masternode has not voted in this poll.
+            const {{ votePoll }} = await sdk.decisionProposals.pollState('{SDK_COVERAGE_TEST_DATA['yes_no_proposal_id']}')
+            return await sdk.voting.masternodeYesNoVote('{data['pro_tx_hash']}', votePoll)
+        """),
         'getContractGroupInfo': example(f"""
             return await sdk.contractGroups.info('{SDK_COVERAGE_TEST_DATA['contract_group_id']}')
         """),

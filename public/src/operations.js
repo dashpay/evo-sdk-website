@@ -164,6 +164,15 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
     return { operator, value: parseHavingNumber(raw) };
   };
 
+  // The SDK takes a real VotePoll instance; plain objects are rejected.
+  const votePollFromJson = (value) => {
+    const json = parseJson(value, 'Vote Poll');
+    if (!json || typeof json !== 'object' || Array.isArray(json)) {
+      throw new Error('Vote poll must be a VotePoll JSON object.');
+    }
+    return VotePoll.fromJSON(json);
+  };
+
   const documentsQueryPayload = () => {
     const groupBy = toStringArray(n.groupBy);
     return {
@@ -758,12 +767,19 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
 
     // Yes/no vote polls
     case 'getYesNoVotePollState': {
-      const json = parseJson(n.votePoll, 'Vote Poll');
-      if (!json || typeof json !== 'object' || Array.isArray(json)) {
-        throw new Error('Vote poll must be a VotePoll JSON object.');
-      }
-      const votePoll = VotePoll.fromJSON(json);
+      const votePoll = votePollFromJson(n.votePoll);
       return useProof ? c.voting.yesNoVotePollStateWithProof(votePoll) : c.voting.yesNoVotePollState(votePoll);
+    }
+    case 'getMasternodeYesNoVote': {
+      const proTxHash = requireTrimmed(n.proTxHash, 'Masternode ProTxHash');
+      const votePoll = votePollFromJson(n.votePoll);
+      if (!useProof) return c.voting.masternodeYesNoVote(proTxHash, votePoll);
+      // A masternode that has not voted yields a verified-absent proof whose
+      // data getter is undefined; show it as data: null rather than dropping it.
+      const result = await c.voting.masternodeYesNoVoteWithProof(proTxHash, votePoll);
+      return result && typeof result === 'object' && 'proof' in result && result.data === undefined
+        ? { data: null, metadata: result.metadata, proof: result.proof }
+        : result;
     }
 
     // Contract groups

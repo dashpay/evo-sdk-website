@@ -2439,6 +2439,87 @@
       ]
     },
     {
+      "key": "getMasternodeYesNoVote",
+      "group": "queries",
+      "category": "voting",
+      "sdkMethod": "voting.masternodeYesNoVote",
+      "label": "Get Masternode Yes/No Vote",
+      "description": "Fetch how a masternode voted in a yes/no vote poll (such as a decision proposal poll), from its ProTxHash and the poll's VotePoll JSON. Empty if it has not voted.",
+      "disabled": null,
+      "signature": "masternodeYesNoVote(proTxHash: wasm.IdentifierLike, votePoll: wasm.VotePoll): Promise<wasm.MasternodeYesNoVote | undefined>",
+      "parameters": [
+        {
+          "name": "proTxHash",
+          "type": "wasm.IdentifierLike",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.IdentifierLike"
+          ],
+          "properties": []
+        },
+        {
+          "name": "votePoll",
+          "type": "wasm.VotePoll",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.VotePoll"
+          ],
+          "properties": [
+            {
+              "name": "documentTypeName",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "indexName",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "indexValues",
+              "type": "Array<any>",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "kind",
+              "type": "string",
+              "optional": false,
+              "description": "The kind of poll: `contestedDocumentResourceVotePoll` or `yesNoVotePoll`, the `$type`\ntag `toJSON()` writes (the specs check they agree).",
+              "references": []
+            },
+            {
+              "name": "__struct",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "__type",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.MasternodeYesNoVote | undefined>",
+      "references": [
+        "wasm.MasternodeYesNoVote"
+      ]
+    },
+    {
       "key": "getProtocolVersionUpgradeState",
       "group": "queries",
       "category": "protocol",
@@ -10582,6 +10663,93 @@
       "variants": [
         {
           "key": "getYesNoVotePollState",
+          "group": "queries",
+          "category": "voting"
+        }
+      ],
+      "source": "dist/voting/facade.d.ts"
+    },
+    "voting.masternodeYesNoVote": {
+      "sdkMethod": "voting.masternodeYesNoVote",
+      "signature": "masternodeYesNoVote(proTxHash: wasm.IdentifierLike, votePoll: wasm.VotePoll): Promise<wasm.MasternodeYesNoVote | undefined>",
+      "description": "A masternode's answer on a yes/no vote poll (protocol version 15 and later), or\n`undefined` when it has not voted on the poll or the poll finished.",
+      "parameters": [
+        {
+          "name": "proTxHash",
+          "type": "wasm.IdentifierLike",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.IdentifierLike"
+          ],
+          "properties": []
+        },
+        {
+          "name": "votePoll",
+          "type": "wasm.VotePoll",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.VotePoll"
+          ],
+          "properties": [
+            {
+              "name": "documentTypeName",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "indexName",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "indexValues",
+              "type": "Array<any>",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "kind",
+              "type": "string",
+              "optional": false,
+              "description": "The kind of poll: `contestedDocumentResourceVotePoll` or `yesNoVotePoll`, the `$type`\ntag `toJSON()` writes (the specs check they agree).",
+              "references": []
+            },
+            {
+              "name": "__struct",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "__type",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.MasternodeYesNoVote | undefined>",
+      "returnReferences": [
+        "wasm.MasternodeYesNoVote"
+      ],
+      "references": [
+        "wasm.MasternodeYesNoVote"
+      ],
+      "variants": [
+        {
+          "key": "getMasternodeYesNoVote",
           "group": "queries",
           "category": "voting"
         }

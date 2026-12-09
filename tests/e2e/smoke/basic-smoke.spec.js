@@ -668,7 +668,8 @@ test.describe('Query Categories and Types UI Tests', () => {
       'Get Voters for Identity',
       'Get Identity Votes',
       'Get Vote Polls by End Date',
-      'Get Yes/No Vote Poll State'
+      'Get Yes/No Vote Poll State',
+      'Get Masternode Yes/No Vote'
     ];
 
     const missing = expected.filter(type => !queryTypes.includes(type));
