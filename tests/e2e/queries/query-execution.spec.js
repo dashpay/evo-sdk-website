@@ -2120,4 +2120,529 @@ test.describe('Evo SDK Query Execution Tests', () => {
       validateIdentityResult(result.result);
     });
   });
+
+  // Read-only SDK coverage queries. Fixtures are testnet QA data chosen to be
+  // stable (finished proposals, settled moderation records); validators assert
+  // the exact rendered shape, including the site's result-format conversions.
+  test.describe('SDK Coverage Read Queries', () => {
+    const NO_RESULT = 'Completed (no result returned)';
+    const BASE58_ID = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+    const UINT_STRING = /^\d+$/;
+    const YES_NO_PROPOSAL = 'EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW';
+    const MC_PROPOSAL = '9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy';
+    const MC_KEPT_CHOICE = 'BKNTZRNbjQGbVoiHmpSKkto4K6R9QUUYV613DF6BEgWD';
+    const TOP_POST = '2jwhLDsxpLFUCAAHhFYY6bWNLu5wvMB9cEwMRnpYtCGU';
+    const CONTRACT_GROUP = '9P6sbYpXKLsCGYCnQn1EifqXJtE9aeYeQq4mtUx18cHP';
+    const SUBMITTED_CHARTER = 'r8fQCVxZjfja9RAYbYWekmjdcvQkXNkoXkA3pjEDtHn';
+    const ELECTED_CHARTER = '8aAqmttkkZQbsGvofp3JPWAntnXNvHMY8DJemZAcU9Um';
+
+    const expectDocumentMap = (data, type) => {
+      expect(typeof data).toBe('object');
+      expect(Array.isArray(data)).toBe(false);
+      const entries = Object.entries(data);
+      expect(entries.length).toBeGreaterThan(0);
+      for (const [id, doc] of entries) {
+        validateSingleDocument(doc);
+        expect(doc.$id).toBe(id);
+        expect(doc.$type).toBe(type);
+      }
+      return data;
+    };
+    const expectNoResult = (result) => expect(result).toBe(NO_RESULT);
+
+    // validateFn receives the rendered text (the proof response's `data`
+    // re-serialized in proof mode).
+    const coverageQueries = [
+      {
+        category: 'identity',
+        name: 'getIdentityKeysRemainingBudgets',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const budgets = JSON.parse(result);
+          expect(Object.keys(budgets)).toEqual(['6']);
+          expect(budgets['6']).toMatch(UINT_STRING);
+        }
+      },
+      {
+        category: 'dataContract',
+        name: 'getDataContractsByRange',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          // idsOnly renders as a plain list of contract IDs, not {}
+          const ids = JSON.parse(result);
+          expect(Array.isArray(ids)).toBe(true);
+          expect(ids).toHaveLength(3);
+          for (const id of ids) expect(id).toMatch(BASE58_ID);
+        }
+      },
+      {
+        category: 'dataContract',
+        name: 'getDataContractsLatestVersions',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const versions = JSON.parse(result);
+          expect(Object.keys(versions).sort()).toEqual([
+            'ALybvzfcCwMs7sinDwmtumw17NneuW7RgFtFHgjKmF3A',
+            'EETVvWgohFDKtbB3ejEzBcDRMNYkc9TtgXY6y8hzP3Ta',
+            'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec',
+          ]);
+          expect(versions.EETVvWgohFDKtbB3ejEzBcDRMNYkc9TtgXY6y8hzP3Ta).toBeNull();
+          for (const id of ['ALybvzfcCwMs7sinDwmtumw17NneuW7RgFtFHgjKmF3A', 'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec']) {
+            expect(Object.keys(versions[id])).toEqual(['version']);
+            expect(Number.isInteger(versions[id].version)).toBe(true);
+            expect(versions[id].version).toBeGreaterThanOrEqual(1);
+          }
+        }
+      },
+      {
+        category: 'document',
+        name: 'getDocumentsRanked',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const ranked = JSON.parse(result);
+          expect(ranked.aggregate).toBe('count');
+          expect(ranked.groupBy).toBe('postId');
+          expect(ranked.entries).toHaveLength(3);
+          ranked.entries.forEach((entry, index) => {
+            expect(entry.groupValue).toMatch(BASE58_ID);
+            expect(entry.groupKeyHex).toMatch(/^[0-9a-f]{64}$/);
+            expect(entry.value).toMatch(UINT_STRING);
+            expect(entry.rank).toBe(String(Number(ranked.startingRank) + index));
+            if (index > 0) {
+              expect(entry.valueAsNumber).toBeLessThanOrEqual(ranked.entries[index - 1].valueAsNumber);
+            }
+          });
+        }
+      },
+      {
+        category: 'document',
+        name: 'getDocumentsHaving',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const having = JSON.parse(result);
+          expect(having.entries.length).toBeGreaterThan(0);
+          expect(having.entries.length).toBeLessThanOrEqual(10);
+          for (const entry of having.entries) {
+            expect(entry.groupValue).toMatch(BASE58_ID);
+            expect(entry.valueAsNumber).toBeGreaterThanOrEqual(2);
+          }
+        }
+      },
+      {
+        category: 'document',
+        name: 'getDocumentsChained',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const chained = JSON.parse(result);
+          expect(chained.innerDocuments.length).toBeGreaterThan(0);
+          expect(chained.innerDocuments.length).toBeLessThanOrEqual(5);
+          for (const like of chained.innerDocuments) {
+            expect(like.$type).toBe('like');
+            expect(like.postId).toBe(TOP_POST);
+          }
+          expect(chained.outerDocuments).toHaveLength(1);
+          expect(chained.outerDocuments[0].$id).toBe(TOP_POST);
+          expect(chained.outerDocuments[0].$type).toBe('post');
+          expect(chained.missingOuterIds).toEqual([]);
+        }
+      },
+      {
+        category: 'document',
+        name: 'getDocumentsComposite',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const composite = JSON.parse(result);
+          expect(composite.pageDocuments.length).toBeGreaterThan(0);
+          expect(composite.pageDocuments.length).toBeLessThanOrEqual(3);
+          for (const post of composite.pageDocuments) {
+            validateSingleDocument(post);
+            expect(post.$type).toBe('post');
+            expect(post.$ownerId).toBe('4VPNH3S1rpCryznciAPJgFYVhcx6YiTKqSPxvos9iris');
+          }
+          expect(composite.subResults).toHaveLength(1);
+          expect(composite.subResults[0].kind).toBe('counts');
+          const pageIds = composite.pageDocuments.map(post => post.$id);
+          for (const [postId, count] of Object.entries(composite.subResults[0].counts)) {
+            expect(pageIds).toContain(postId);
+            expect(count).toMatch(UINT_STRING);
+          }
+        }
+      },
+      {
+        category: 'validation',
+        operationType: 'dpns',
+        parameterCategory: 'dpns',
+        name: 'dpnsIsNameTombstoned',
+        hasProofSupport: false,
+        validateFn: (result) => expect(result).toBe('true')
+      },
+      {
+        category: 'voting',
+        name: 'getYesNoVotePollState',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const state = JSON.parse(result);
+          expect(state.votePoll.$type).toBe('yesNoVotePoll');
+          expect(state.votePoll.purpose.documentId).toBe(YES_NO_PROPOSAL);
+          expect(state.status).toBe('finished');
+          expect(typeof state.result.passed).toBe('boolean');
+          expect(state.result.finalizationBlock.height).toMatch(UINT_STRING);
+        }
+      },
+      {
+        category: 'contractGroups',
+        name: 'getContractGroupInfo',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const info = JSON.parse(result);
+          expect(info.ownerId).toMatch(BASE58_ID);
+          expect(Array.isArray(info.adminIds)).toBe(true);
+          expect(info.name).toBe('dash-forge');
+        }
+      },
+      {
+        category: 'contractGroups',
+        name: 'getContractGroupMembers',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const members = JSON.parse(result);
+          expect(members.kind).toBe('contracts');
+          expect(members.contracts.length).toBeGreaterThan(0);
+          expect(members.contracts.length).toBeLessThanOrEqual(3);
+          for (const id of members.contracts) expect(id).toMatch(BASE58_ID);
+        }
+      },
+      {
+        category: 'contractGroups',
+        name: 'getContractGroupsForContract',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const groups = JSON.parse(result);
+          expect(groups.contract).toContain(CONTRACT_GROUP);
+          expect(typeof groups.documentTypes).toBe('object');
+          expect(typeof groups.tokens).toBe('object');
+        }
+      },
+      {
+        category: 'contractModeration',
+        name: 'getContractModerationStatus',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const status = JSON.parse(result);
+          expect(status.banned).toBe(true);
+          expect(typeof status.banReason.text).toBe('string');
+          expect(status.lists).toContain('banlist');
+        }
+      },
+      {
+        category: 'contractModeration',
+        name: 'getContractModerationEntries',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const page = JSON.parse(result);
+          expect(page.entries.map(entry => entry.identityId)).toContain('5T9NKrPoBWrEDgyGfSHqaqDSKeTkHMr3otusqaxGmbyP');
+          for (const entry of page.entries) expect(typeof entry.reason).toBe('object');
+        }
+      },
+      {
+        category: 'contractModeration',
+        name: 'getContractDocumentRemovals',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const page = JSON.parse(result);
+          expect(page.removals.length).toBeGreaterThan(0);
+          for (const removal of page.removals) {
+            expect(removal.documentId).toMatch(BASE58_ID);
+            expect(removal.moderatorId).toMatch(BASE58_ID);
+          }
+        }
+      },
+      {
+        category: 'contractModeration',
+        name: 'getContractTeamActions',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const page = JSON.parse(result);
+          const action = page.actions.find(item => item.actionId === 'EQvrjC4rhCbjLnm6dVisYZQeLti31dC8Tu2ZfndZxgx6');
+          expect(action).toBeDefined();
+          expect(action.proposerId).toMatch(BASE58_ID);
+          expect(action.approvalCount).toBeGreaterThanOrEqual(1);
+        }
+      },
+      {
+        category: 'contractModeration',
+        name: 'getContractTeamActionSigners',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const signers = JSON.parse(result);
+          expect(signers.signerIds.length).toBeGreaterThan(0);
+          for (const id of signers.signerIds) expect(id).toMatch(BASE58_ID);
+        }
+      },
+      {
+        category: 'contractModeration',
+        name: 'getContractModerationActionCounts',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const { counts } = JSON.parse(result);
+          expect(counts.length).toBeGreaterThan(0);
+          for (const entry of counts) {
+            expect(entry.identityId).toMatch(BASE58_ID);
+            expect(Number.isInteger(entry.count)).toBe(true);
+          }
+        }
+      },
+      {
+        category: 'contractModeration',
+        name: 'getContractFeePots',
+        hasProofSupport: true,
+        validateFn: (result) => {
+          const pots = JSON.parse(result);
+          expect(pots.owner.credits).toMatch(UINT_STRING);
+          expect(pots.moderators.credits).toMatch(UINT_STRING);
+          expect(pots.moderators.lastClaimantId).toMatch(BASE58_ID);
+        }
+      },
+      {
+        category: 'decisionProposals',
+        name: 'getDecisionProposal',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const proposal = JSON.parse(result);
+          validateSingleDocument(proposal);
+          expect(proposal.$id).toBe(YES_NO_PROPOSAL);
+          expect(proposal.$type).toBe('proposal');
+        }
+      },
+      {
+        category: 'decisionProposals',
+        name: 'getDecisionProposalsByEndDate',
+        hasProofSupport: false,
+        validateFn: (result) => expectDocumentMap(JSON.parse(result), 'proposal')
+      },
+      {
+        category: 'decisionProposals',
+        name: 'getDecisionProposalsByOwner',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const proposals = expectDocumentMap(JSON.parse(result), 'proposal');
+          expect(Object.keys(proposals)).toContain(YES_NO_PROPOSAL);
+        }
+      },
+      {
+        category: 'decisionProposals',
+        name: 'getDecisionProposals',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const proposals = expectDocumentMap(JSON.parse(result), 'proposal');
+          expect(Object.keys(proposals)).toContain(YES_NO_PROPOSAL);
+        }
+      },
+      {
+        category: 'decisionProposals',
+        name: 'getDecisionProposalPollState',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const state = JSON.parse(result);
+          expect(state.votePoll.purpose.documentId).toBe(YES_NO_PROPOSAL);
+          expect(state.status).toBe('finished');
+          expect(state.result.requiredVotingPower).toBeGreaterThan(0);
+        }
+      },
+      {
+        category: 'decisionProposals',
+        name: 'getDecisionProposalMasternodeVote',
+        hasProofSupport: false,
+        validateFn: expectNoResult
+      },
+      {
+        category: 'decisionProposals',
+        name: 'getMultipleChoiceProposal',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const proposal = JSON.parse(result);
+          validateSingleDocument(proposal);
+          expect(proposal.$id).toBe(MC_PROPOSAL);
+          expect(proposal.$type).toBe('multipleChoiceProposal');
+        }
+      },
+      {
+        category: 'decisionProposals',
+        name: 'getMultipleChoiceProposalsByOwner',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const proposals = expectDocumentMap(JSON.parse(result), 'multipleChoiceProposal');
+          expect(Object.keys(proposals)).toContain(MC_PROPOSAL);
+        }
+      },
+      {
+        category: 'decisionProposals',
+        name: 'getMultipleChoiceProposals',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const proposals = expectDocumentMap(JSON.parse(result), 'multipleChoiceProposal');
+          expect(Object.keys(proposals)).toContain(MC_PROPOSAL);
+        }
+      },
+      {
+        category: 'decisionProposals',
+        name: 'getMultipleChoiceProposalVotePoll',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const poll = JSON.parse(result);
+          expect(poll).toEqual({
+            $type: 'contestedDocumentResourceVotePoll',
+            contractId: '3iNyoNwjCTkb7XS3RHyWUtLx7pgC6AFAEQNNDHzxqngF',
+            documentTypeName: 'choice',
+            indexName: 'byProposal',
+            indexValues: [MC_PROPOSAL],
+          });
+        }
+      },
+      {
+        category: 'decisionProposals',
+        name: 'getMultipleChoiceProposalVoteState',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const state = JSON.parse(result);
+          expect(Object.keys(state.choices)).toContain(MC_KEPT_CHOICE);
+          expect(state.result.keptChoiceId).toBe(MC_KEPT_CHOICE);
+          expect(state.result.finalizationBlock.height).toMatch(UINT_STRING);
+        }
+      },
+      {
+        category: 'decisionProposals',
+        name: 'getMultipleChoiceProposalKeptChoice',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const choice = JSON.parse(result);
+          validateSingleDocument(choice);
+          expect(choice.$id).toBe(MC_KEPT_CHOICE);
+          expect(choice.$type).toBe('choice');
+        }
+      },
+      {
+        category: 'decisionProposals',
+        name: 'getMultipleChoiceProposalMasternodeVote',
+        hasProofSupport: false,
+        validateFn: expectNoResult
+      },
+      {
+        category: 'moderationCharters',
+        name: 'getModerationSeatedCharter',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const charter = JSON.parse(result);
+          validateSingleDocument(charter);
+          expect(charter.$id).toBe(ELECTED_CHARTER);
+          expect(charter.$type).toBe('electedCharter');
+        }
+      },
+      {
+        category: 'moderationCharters',
+        name: 'getModerationSubmittedCharter',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const charter = JSON.parse(result);
+          validateSingleDocument(charter);
+          expect(charter.$id).toBe(SUBMITTED_CHARTER);
+          expect(charter.$type).toBe('submittedCharter');
+        }
+      },
+      {
+        category: 'moderationCharters',
+        name: 'getModerationTeam',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          // ModerationTeam has no toJSON; the site must not render it as {}
+          const team = JSON.parse(result);
+          expect(team.leaderId).toMatch(BASE58_ID);
+          expect(team.members.length).toBeGreaterThan(0);
+          for (const id of [...team.members, ...team.electedMembers]) expect(id).toMatch(BASE58_ID);
+          expect(team.electedCharterId).toBe(ELECTED_CHARTER);
+          expect(team.submittedCharterId).toBe(SUBMITTED_CHARTER);
+        }
+      },
+      {
+        category: 'moderationCharters',
+        name: 'getModerationSubmittedCharters',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const charters = expectDocumentMap(JSON.parse(result), 'submittedCharter');
+          expect(Object.keys(charters)).toContain(SUBMITTED_CHARTER);
+        }
+      },
+      {
+        category: 'moderationCharters',
+        name: 'getModerationJoinRequests',
+        hasProofSupport: false,
+        validateFn: (result) => expectDocumentMap(JSON.parse(result), 'joinRequest')
+      },
+      {
+        category: 'moderationCharters',
+        name: 'getModerationPendingResignationRequests',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const requests = JSON.parse(result);
+          expect(Array.isArray(requests)).toBe(true);
+          for (const request of requests) expect(request.$type).toBe('resignationRequest');
+        }
+      },
+      {
+        category: 'privateDocuments',
+        name: 'getPrivateDocumentEntries',
+        hasProofSupport: false,
+        validateFn: (result) => {
+          const page = JSON.parse(result);
+          expect(page.totalCount).toMatch(UINT_STRING);
+          expect(page.entries.length).toBeGreaterThan(0);
+          expect(page.entries[0].position).toBe('5');
+          for (const entry of page.entries) {
+            expect(entry.position).toMatch(UINT_STRING);
+            expect(entry.blockHeight).toMatch(UINT_STRING);
+            // Encrypted payloads render as hex, not byte arrays
+            expect(entry.data).toMatch(/^([0-9a-f]{2})+$/);
+          }
+        }
+      },
+    ];
+
+    coverageQueries.forEach(({ category, name, hasProofSupport, validateFn, operationType = 'queries', parameterCategory = category }) => {
+      test.describe(`${name} query (parameterized)`, () => {
+        test('without proof info', async () => {
+          await evoSdkPage.setupQuery(category, name, {}, { operationType });
+          const proofToggleShown = await evoSdkPage.disableProofInfo();
+          // The toggle is offered exactly when a *WithProof variant exists
+          expect(proofToggleShown).toBe(hasProofSupport);
+
+          const success = await parameterInjector.injectParameters(parameterCategory, name, 'testnet');
+          expect(success).toBe(true);
+
+          const result = await evoSdkPage.executeQueryAndGetResult();
+          expect(result.success).toBe(true);
+          expect(result.hasError).toBe(false);
+          validateResultWithoutProof(result);
+          validateFn(result.result);
+        });
+
+        if (hasProofSupport) {
+          test('with proof info', async () => {
+            const { result, proofEnabled } = await executeQueryWithProof(
+              evoSdkPage,
+              parameterInjector,
+              category,
+              name,
+              'testnet',
+              { operationType, parameterCategory }
+            );
+
+            expect(proofEnabled).toBe(true);
+            expect(result.hasError).toBe(false);
+            validateResultWithProof(result);
+            validateFn(JSON.stringify(JSON.parse(result.result).data));
+          });
+        }
+      });
+    });
+  });
 });
