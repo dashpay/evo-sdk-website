@@ -30,6 +30,17 @@ export const SUPPORTED_QUERIES = new Set([
   'waitForStateTransitionResult',
   // Platform Addresses
   'getPlatformAddress', 'getPlatformAddresses',
+  // SDK utilities (no broadcast)
+  'calculateTokenId', 'getDocumentContestFundToJoin',
+  'encryptDocumentProperty', 'decryptDocumentProperty', 'getEncryptedPropertyEnvelope',
+  'sealPrivateContactRequest', 'scanPrivateContactRequests',
+]);
+
+// Queries whose SDK methods only initialize wasm and compute locally: the
+// executor hands them a client without opening a platform connection.
+export const LOCAL_QUERIES = new Set([
+  'calculateTokenId',
+  'encryptDocumentProperty', 'decryptDocumentProperty', 'getEncryptedPropertyEnvelope',
 ]);
 
 export const SUPPORTED_TRANSITIONS = new Set([
@@ -46,9 +57,7 @@ export const SUPPORTED_TRANSITIONS = new Set([
 // operation UI or be listed here with the reason it is not yet supported. The
 // catalog coverage test keeps this list intentional when the SDK adds methods.
 export const PENDING_OPERATIONS = {
-  queries: {
-    calculateTokenId: 'No operation UI or dispatcher implementation yet.',
-  },
+  queries: {},
   transitions: {
     dpnsRegister: 'Typed registration requires a usable credential fixture.',
     dpnsUsername: 'Typed masternode voting requires a usable voting-key fixture.',
@@ -140,7 +149,6 @@ export const PENDING_SDK_METHODS = {
   'documents.chainedWithProof': NOT_YET_TRIAGED,
   'documents.composite': NOT_YET_TRIAGED,
   'documents.compositeWithProof': NOT_YET_TRIAGED,
-  'documents.contestFundToJoin': NOT_YET_TRIAGED,
   'documents.erase': NOT_YET_TRIAGED,
   'documents.having': NOT_YET_TRIAGED,
   'documents.havingWithProof': NOT_YET_TRIAGED,
@@ -150,10 +158,6 @@ export const PENDING_SDK_METHODS = {
   'dpns.deleteName': NOT_YET_TRIAGED,
   'dpns.isNameTombstoned': NOT_YET_TRIAGED,
   'dpns.tombstoneName': NOT_YET_TRIAGED,
-  // encryptedFor
-  'encryptedFor.decrypt': NOT_YET_TRIAGED,
-  'encryptedFor.encrypt': NOT_YET_TRIAGED,
-  'encryptedFor.envelope': NOT_YET_TRIAGED,
   // identities
   // Remove when the getIdentitiesContractKeys operation is enabled again; the
   // stale-entry check fails once it is.
@@ -172,8 +176,6 @@ export const PENDING_SDK_METHODS = {
   'moderationCharters.team': NOT_YET_TRIAGED,
   // privateDocuments
   'privateDocuments.entries': NOT_YET_TRIAGED,
-  'privateDocuments.scanContactRequests': NOT_YET_TRIAGED,
-  'privateDocuments.sealContactRequest': NOT_YET_TRIAGED,
   // stateTransitions
   'stateTransitions.broadcastAndWait': RAW_STATE_TRANSITION_REASON,
   'stateTransitions.broadcastAndWaitForAffectedState': RAW_STATE_TRANSITION_REASON,
@@ -187,19 +189,6 @@ export const PENDING_SDK_METHODS = {
   'voting.masternodeYesNoVoteWithProof': NOT_YET_TRIAGED,
   'voting.yesNoVotePollState': NOT_YET_TRIAGED,
   'voting.yesNoVotePollStateWithProof': NOT_YET_TRIAGED,
-  // wallet
-  'wallet.derivationPathBip44Mainnet': NOT_YET_TRIAGED,
-  'wallet.derivationPathBip44Testnet': NOT_YET_TRIAGED,
-  'wallet.derivationPathDip13Mainnet': NOT_YET_TRIAGED,
-  'wallet.derivationPathDip13Testnet': NOT_YET_TRIAGED,
-  'wallet.derivationPathDip9Mainnet': NOT_YET_TRIAGED,
-  'wallet.derivationPathDip9Testnet': NOT_YET_TRIAGED,
-  'wallet.deriveChildPublicKey': NOT_YET_TRIAGED,
-  'wallet.deriveDashpayContactKey': NOT_YET_TRIAGED,
-  'wallet.deriveKeyFromSeedPhrase': NOT_YET_TRIAGED,
-  'wallet.deriveKeyFromSeedWithExtendedPath': NOT_YET_TRIAGED,
-  'wallet.deriveKeyFromSeedWithPath': NOT_YET_TRIAGED,
-  'wallet.xprvToXpub': NOT_YET_TRIAGED,
 };
 
 export const DPNS_CATEGORY_DEFINITIONS = {
@@ -316,6 +305,31 @@ const WALLET_VALIDATE_LANGUAGE_OPTIONS = [
 
 const WALLET_SAFETY_HELP = 'Generated key material is for testing only — never use it to store real funds.';
 
+const WALLET_MNEMONIC_INPUTS = [
+  { name: 'mnemonic', label: 'Mnemonic Seed Phrase', type: 'password', required: true },
+  { name: 'passphrase', label: 'Passphrase (optional)', type: 'password', preserveWhitespace: true, help: 'Whitespace is significant and changes the derived keys; the passphrase is used exactly as entered.' },
+];
+
+// BIP32 child indices below 2^31; the SDK wraps larger or negative values.
+const WALLET_INDEX_HELP = 'Integer from 0 to 2147483647.';
+const WALLET_FIXED_NETWORK_HELP = 'The coin type is fixed by the method; the network selector does not affect this operation.';
+
+const WALLET_BIP44_INPUTS = [
+  { name: 'account', label: 'Account', type: 'number', required: true, min: 0, value: 0, help: WALLET_INDEX_HELP },
+  { name: 'change', label: 'Change', type: 'number', required: true, min: 0, value: 0, help: '0 for receiving addresses, 1 for change addresses.' },
+  { name: 'index', label: 'Address Index', type: 'number', required: true, min: 0, value: 0, help: WALLET_INDEX_HELP },
+];
+
+const WALLET_DIP9_INPUTS = [
+  { name: 'featureType', label: 'Feature Type', type: 'number', required: true, min: 0, value: 5, help: 'DIP9 feature index, e.g. 5 for identity keys, 15 for DashPay.' },
+  { name: 'account', label: 'Account', type: 'number', required: true, min: 0, value: 0, help: WALLET_INDEX_HELP },
+  { name: 'index', label: 'Index', type: 'number', required: true, min: 0, value: 0, help: WALLET_INDEX_HELP },
+];
+
+const WALLET_DIP13_INPUTS = [
+  { name: 'account', label: 'Account', type: 'number', required: true, min: 0, value: 0, help: WALLET_INDEX_HELP },
+];
+
 // Wallet helpers run locally in the wasm runtime and never contact the
 // platform; network-dependent operations read the site's network selector.
 // Keep these in sync with the queries.wallet entries in api-definitions.json
@@ -401,6 +415,89 @@ export const WALLET_CATEGORY_DEFINITIONS = {
         inputs: [
           { name: 'message', label: 'Message', type: 'textarea', required: true, preserveWhitespace: true },
           { name: 'privateKeyWif', label: 'Private Key (WIF)', type: 'password', required: true },
+        ],
+      },
+    },
+  },
+  keyDerivation: {
+    label: 'Key Derivation (HD)',
+    operations: {
+      walletDeriveKeyFromSeedPhrase: {
+        label: 'Derive Key from Seed Phrase',
+        description: 'Derive the seed-phrase key (the first 32 bytes of the BIP39 seed) with its WIF, public key, and address for the selected network.',
+        inputs: WALLET_MNEMONIC_INPUTS,
+      },
+      walletDeriveKeyFromSeedWithPath: {
+        label: 'Derive Key from Seed with Path',
+        description: 'Derive a key from a mnemonic along a BIP32 derivation path (hardened steps marked with \') for the selected network.',
+        inputs: [
+          ...WALLET_MNEMONIC_INPUTS,
+          { name: 'path', label: 'Derivation Path', type: 'text', required: true, placeholder: "m/44'/1'/0'/0/0" },
+        ],
+      },
+      walletDeriveKeyFromSeedWithExtendedPath: {
+        label: 'Derive Key from Seed with Extended Path',
+        description: 'Derive a key and its extended private/public keys along a DIP14 path that may contain 256-bit (0x-prefixed hex) indices, for the selected network.',
+        inputs: [
+          ...WALLET_MNEMONIC_INPUTS,
+          { name: 'path', label: 'Derivation Path', type: 'text', required: true, placeholder: "m/9'/1'/15'/0'/0x…'/0x…'/0", help: 'Accepts ordinary BIP32 indices and DIP14 256-bit indices written as 0x-prefixed hex.' },
+        ],
+      },
+      walletDeriveDashpayContactKey: {
+        label: 'Derive DashPay Contact Key',
+        description: 'Derive a DIP15 DashPay contact payment key for a sender/receiver identity pair, for the selected network.',
+        inputs: [
+          ...WALLET_MNEMONIC_INPUTS,
+          { name: 'senderIdentityId', label: 'Sender Identity ID', type: 'text', required: true },
+          { name: 'receiverIdentityId', label: 'Receiver Identity ID', type: 'text', required: true },
+          { name: 'account', label: 'Account', type: 'number', required: true, min: 0, value: 0, help: WALLET_INDEX_HELP },
+          { name: 'addressIndex', label: 'Address Index', type: 'number', required: true, min: 0, value: 0, help: WALLET_INDEX_HELP },
+        ],
+      },
+      walletDerivationPathBip44Mainnet: {
+        label: 'BIP44 Derivation Path (Mainnet)',
+        description: `Build the BIP44 path m/44'/5'/account'/change/index (coin type 5). ${WALLET_FIXED_NETWORK_HELP}`,
+        inputs: WALLET_BIP44_INPUTS,
+      },
+      walletDerivationPathBip44Testnet: {
+        label: 'BIP44 Derivation Path (Testnet)',
+        description: `Build the BIP44 path m/44'/1'/account'/change/index (coin type 1). ${WALLET_FIXED_NETWORK_HELP}`,
+        inputs: WALLET_BIP44_INPUTS,
+      },
+      walletDerivationPathDip9Mainnet: {
+        label: 'DIP9 Derivation Path (Mainnet)',
+        description: `Build a DIP9 feature path m/9'/5'/featureType'/account/index (coin type 5). ${WALLET_FIXED_NETWORK_HELP}`,
+        inputs: WALLET_DIP9_INPUTS,
+      },
+      walletDerivationPathDip9Testnet: {
+        label: 'DIP9 Derivation Path (Testnet)',
+        description: `Build a DIP9 feature path m/9'/1'/featureType'/account/index (coin type 1). ${WALLET_FIXED_NETWORK_HELP}`,
+        inputs: WALLET_DIP9_INPUTS,
+      },
+      walletDerivationPathDip13Mainnet: {
+        label: 'DIP13 Identity Path (Mainnet)',
+        description: `Build the DIP13 HD identity key path m/9'/5'/account' (coin type 5). ${WALLET_FIXED_NETWORK_HELP}`,
+        inputs: WALLET_DIP13_INPUTS,
+      },
+      walletDerivationPathDip13Testnet: {
+        label: 'DIP13 Identity Path (Testnet)',
+        description: `Build the DIP13 HD identity key path m/9'/1'/account' (coin type 1). ${WALLET_FIXED_NETWORK_HELP}`,
+        inputs: WALLET_DIP13_INPUTS,
+      },
+      walletDeriveChildPublicKey: {
+        label: 'Derive Child Public Key',
+        description: 'Derive a non-hardened child extended public key from an extended public key (xpub/tpub). Hardened children need the private key.',
+        inputs: [
+          { name: 'xpub', label: 'Extended Public Key', type: 'text', required: true, placeholder: 'tpubDC5FSnBiZDMm…' },
+          { name: 'index', label: 'Child Index', type: 'number', required: true, min: 0, value: 0, help: WALLET_INDEX_HELP },
+          { name: 'hardened', label: 'Hardened', type: 'checkbox', help: 'An extended public key cannot derive hardened children; the SDK rejects this.' },
+        ],
+      },
+      walletXprvToXpub: {
+        label: 'Extended Private to Public Key',
+        description: 'Convert an extended private key (xprv/tprv) to its extended public key (xpub/tpub).',
+        inputs: [
+          { name: 'xprv', label: 'Extended Private Key', type: 'password', required: true },
         ],
       },
     },
