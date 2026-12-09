@@ -65,6 +65,11 @@ export const PENDING_OPERATIONS = {
 // waitForStateTransitionResult query already covers status lookup.
 const RAW_STATE_TRANSITION_REASON = 'Deferred: takes a pre-signed StateTransition object; the site has no signed-payload import/export flow and these wrappers duplicate what every transition operation already does internally.';
 const NOT_YET_TRIAGED = 'Not yet exposed in the website UI; awaiting implementation.';
+// Document builders return an unsigned Document (or a derived ID or fee) for
+// the caller to publish through a separate document create; on their own they
+// show only a call shape, so the site leaves them out of the operation UI.
+const DOCUMENT_BUILDER_REASON = 'Out of scope: local document builder or helper with no standalone value in the operation UI; its output is only useful as input to a document create.';
+const CONTRACT_CACHE_REASON = 'Out of scope: only seeds the SDK client\'s contract cache; the site fetches contracts on demand, so a manual seeding form has no use in the operation UI.';
 export const PENDING_SDK_METHODS = {
   // contractGroups
   'contractGroups.forContract': NOT_YET_TRIAGED,
@@ -74,7 +79,7 @@ export const PENDING_SDK_METHODS = {
   'contractGroups.members': NOT_YET_TRIAGED,
   'contractGroups.membersWithProof': NOT_YET_TRIAGED,
   // contracts
-  'contracts.addKnown': NOT_YET_TRIAGED,
+  'contracts.addKnown': CONTRACT_CACHE_REASON,
   'contracts.banUser': NOT_YET_TRIAGED,
   'contracts.claimFees': NOT_YET_TRIAGED,
   'contracts.clearUserWarnings': NOT_YET_TRIAGED,
@@ -106,27 +111,27 @@ export const PENDING_SDK_METHODS = {
   'contracts.unsuspendUser': NOT_YET_TRIAGED,
   'contracts.warnUser': NOT_YET_TRIAGED,
   // decisionProposals
-  'decisionProposals.build': NOT_YET_TRIAGED,
-  'decisionProposals.buildEdit': NOT_YET_TRIAGED,
+  'decisionProposals.build': DOCUMENT_BUILDER_REASON,
+  'decisionProposals.buildEdit': DOCUMENT_BUILDER_REASON,
   'decisionProposals.byCreatedAt': NOT_YET_TRIAGED,
   'decisionProposals.byEndDate': NOT_YET_TRIAGED,
   'decisionProposals.byOwner': NOT_YET_TRIAGED,
   'decisionProposals.get': NOT_YET_TRIAGED,
   'decisionProposals.masternodeVote': NOT_YET_TRIAGED,
-  'decisionProposals.pollId': NOT_YET_TRIAGED,
+  'decisionProposals.pollId': DOCUMENT_BUILDER_REASON,
   'decisionProposals.pollState': NOT_YET_TRIAGED,
   'decisionProposals.vote': NOT_YET_TRIAGED,
   // decisionProposals.multipleChoice
-  'decisionProposals.multipleChoice.build': NOT_YET_TRIAGED,
-  'decisionProposals.multipleChoice.buildChoice': NOT_YET_TRIAGED,
-  'decisionProposals.multipleChoice.buildEdit': NOT_YET_TRIAGED,
+  'decisionProposals.multipleChoice.build': DOCUMENT_BUILDER_REASON,
+  'decisionProposals.multipleChoice.buildChoice': DOCUMENT_BUILDER_REASON,
+  'decisionProposals.multipleChoice.buildEdit': DOCUMENT_BUILDER_REASON,
   'decisionProposals.multipleChoice.byCreatedAt': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.byOwner': NOT_YET_TRIAGED,
-  'decisionProposals.multipleChoice.choiceFund': NOT_YET_TRIAGED,
+  'decisionProposals.multipleChoice.choiceFund': DOCUMENT_BUILDER_REASON,
   'decisionProposals.multipleChoice.get': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.keptChoice': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.masternodeVote': NOT_YET_TRIAGED,
-  'decisionProposals.multipleChoice.processingFee': NOT_YET_TRIAGED,
+  'decisionProposals.multipleChoice.processingFee': DOCUMENT_BUILDER_REASON,
   'decisionProposals.multipleChoice.vote': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.votePoll': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.voteState': NOT_YET_TRIAGED,
@@ -154,8 +159,8 @@ export const PENDING_SDK_METHODS = {
   'identities.keysRemainingBudgetsWithProof': NOT_YET_TRIAGED,
   'identities.updateKeyLimits': NOT_YET_TRIAGED,
   // moderationCharters
-  'moderationCharters.buildJoinRequest': NOT_YET_TRIAGED,
-  'moderationCharters.buildResignationRequest': NOT_YET_TRIAGED,
+  'moderationCharters.buildJoinRequest': DOCUMENT_BUILDER_REASON,
+  'moderationCharters.buildResignationRequest': DOCUMENT_BUILDER_REASON,
   'moderationCharters.joinRequests': NOT_YET_TRIAGED,
   'moderationCharters.pendingResignationRequests': NOT_YET_TRIAGED,
   'moderationCharters.seatedCharter': NOT_YET_TRIAGED,
