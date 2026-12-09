@@ -489,7 +489,9 @@ Returns:
 
 Example:
 ```javascript
-const result = await sdk.contracts.getByRange({ limit: 5, idsOnly: true });
+// With idsOnly every map value is undefined; the keys are the contract IDs.
+const contracts = await sdk.contracts.getByRange({ limit: 5, idsOnly: true })
+return [...contracts.keys()];
 ```
 
 **Get Data Contracts Latest Versions** - `contracts.getLatestVersions`
@@ -514,9 +516,11 @@ Returns:
 
 Example:
 ```javascript
-const result = await sdk.contracts.getLatestVersions({
+const versions = await sdk.contracts.getLatestVersions({
     contractIds: ['GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec', 'ALybvzfcCwMs7sinDwmtumw17NneuW7RgFtFHgjKmF3A']
-});
+})
+// Each value is a DataContractLatestVersion (undefined for an unknown ID).
+return Object.fromEntries([...versions].map(([id, latest]) => [id, latest ? latest.version : null]));
 ```
 
 #### Document Queries
@@ -3204,12 +3208,14 @@ Returns:
 
 Example:
 ```javascript
-// startPosition is a bigint; each entry's data is encrypted bytes.
-const result = await sdk.privateDocuments.entries(
+// startPosition is a bigint; each entry's data is encrypted bytes (shown as hex).
+const page = await sdk.privateDocuments.entries(
     'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
     'privateContactRequest',
     0n
-);
+)
+const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+return { ...page, entries: page.entries.map((entry) => ({ ...entry, data: toHex(entry.data) })) };
 ```
 
 ## State Transition Operations

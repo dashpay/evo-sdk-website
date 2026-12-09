@@ -631,12 +631,16 @@ def evo_example_for_query(key: str, inputs: List[dict]):
             return await sdk.identities.keysRemainingBudgets('{SDK_COVERAGE_TEST_DATA['budget_identity_id']}', [6])
         """),
         'getDataContractsByRange': example("""
-            return await sdk.contracts.getByRange({ limit: 5, idsOnly: true })
+            // With idsOnly every map value is undefined; the keys are the contract IDs.
+            const contracts = await sdk.contracts.getByRange({ limit: 5, idsOnly: true })
+            return [...contracts.keys()]
         """),
         'getDataContractsLatestVersions': example(f"""
-            return await sdk.contracts.getLatestVersions({{
+            const versions = await sdk.contracts.getLatestVersions({{
                 contractIds: ['{data['data_contract_id']}', '{data['token_contract_id']}']
             }})
+            // Each value is a DataContractLatestVersion (undefined for an unknown ID).
+            return Object.fromEntries([...versions].map(([id, latest]) => [id, latest ? latest.version : null]))
         """),
         'getDocumentsRanked': example(f"""
             // Most-liked posts: rank 'like' documents grouped by postId.
@@ -831,12 +835,14 @@ def evo_example_for_query(key: str, inputs: List[dict]):
             return await sdk.moderationCharters.pendingResignationRequests('{SDK_COVERAGE_TEST_DATA['elected_charter_id']}')
         """),
         'getPrivateDocumentEntries': example(f"""
-            // startPosition is a bigint; each entry's data is encrypted bytes.
-            return await sdk.privateDocuments.entries(
+            // startPosition is a bigint; each entry's data is encrypted bytes (shown as hex).
+            const page = await sdk.privateDocuments.entries(
                 '{SDK_COVERAGE_TEST_DATA['private_contract_id']}',
                 'privateContactRequest',
                 0n
             )
+            const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+            return {{ ...page, entries: page.entries.map((entry) => ({{ ...entry, data: toHex(entry.data) }})) }}
         """),
         # Wallet helpers: package-level `wallet` namespace, runs locally in
         # wasm without a platform connection. Key material shown here is a
