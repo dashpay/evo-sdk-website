@@ -1,3 +1,4 @@
+import { MAX_KEY_ID } from './auth-preview.js';
 import { namedArgs } from './form/collect.js';
 import { getSelectedNetwork, wallet } from './sdk-client.js';
 import { VotePoll } from './sdk-types.js';
@@ -106,8 +107,9 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
 
   const parseNonNegativeBigInt = (value, label) => {
     const raw = (value === undefined || value === null || value === '') ? '0' : String(value).trim();
-    if (!/^\d+$/.test(raw)) {
-      throw new Error(`${label} must be a non-negative integer.`);
+    // wasm-bindgen wraps 64-bit arguments modulo 2^64, so bound them here.
+    if (!/^\d+$/.test(raw) || BigInt(raw) > 0xFFFFFFFFFFFFFFFFn) {
+      throw new Error(`${label} must be an integer from 0 to 18446744073709551615.`);
     }
     return BigInt(raw);
   };
@@ -694,7 +696,13 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
 
     // Identity key budgets
     case 'getIdentityKeysRemainingBudgets': {
-      const keyIds = toNumberArray(n.keyIds);
+      const keyIds = toStringArray(n.keyIds).map((value) => {
+        const text = String(value).trim();
+        if (!/^\d+$/.test(text) || Number(text) > MAX_KEY_ID) {
+          throw new Error(`Invalid key ID "${text}": expected an integer from 0 to ${MAX_KEY_ID}.`);
+        }
+        return Number(text);
+      });
       if (!keyIds.length) {
         throw new Error('At least one key ID is required.');
       }

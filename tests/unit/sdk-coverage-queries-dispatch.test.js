@@ -77,7 +77,7 @@ const ID_B = 'GE83PfonUhL6H4q7hBNABEnkrJvwLPcbutWFG4gfBzeH';
 // [itemKey, sdk method, form values, expected SDK arguments, has proof variant]
 const DISPATCH_CASES = [
   ['getIdentityKeysRemainingBudgets', 'identities.keysRemainingBudgets',
-    { identityId: ID_A, keyIds: ['6', 'x', 7] }, [ID_A, [6, 7]], true],
+    { identityId: ID_A, keyIds: ['6', ' 0 ', 7] }, [ID_A, [6, 0, 7]], true],
   ['getDataContractsByRange', 'contracts.getByRange',
     { limit: 5, startAfter: ` ${ID_A} `, startAt: '', idsOnly: false },
     [{ limit: 5, startAfter: ID_A, startAt: undefined, idsOnly: undefined }], true],
@@ -211,6 +211,15 @@ describe('SDK coverage query dispatch', () => {
 });
 
 describe('SDK coverage query validation and conversion', () => {
+  it('getIdentityKeysRemainingBudgets rejects non-integer and out-of-range key IDs', async () => {
+    const c = makeClient(ALL_PATHS);
+    for (const bad of ['x', '1.5', '-1', '4294967296']) {
+      await expect(run(c, 'getIdentityKeysRemainingBudgets', { identityId: ID_A, keyIds: ['6', bad] }))
+        .rejects.toThrow(`Invalid key ID "${bad}"`);
+    }
+    expect(c.identities.keysRemainingBudgets).not.toHaveBeenCalled();
+  });
+
   it('getIdentityKeysRemainingBudgets requires at least one numeric key ID', async () => {
     await expect(run(makeClient(ALL_PATHS), 'getIdentityKeysRemainingBudgets', { identityId: ID_A, keyIds: [] }))
       .rejects.toThrow('At least one key ID is required');
@@ -491,12 +500,17 @@ describe('SDK coverage query validation and conversion', () => {
       expect(c.privateDocuments.entries).toHaveBeenLastCalledWith(ID_A, 'note', 0n);
     });
 
-    it('rejects a negative or non-integer start position', async () => {
+    it('rejects a negative, non-integer or above-u64 start position', async () => {
       const c = makeClient(ALL_PATHS);
-      await expect(run(c, 'getPrivateDocumentEntries', { dataContractId: ID_A, documentTypeName: 'note', startPosition: '-1' }))
-        .rejects.toThrow('Start position must be a non-negative integer');
-      await expect(run(c, 'getPrivateDocumentEntries', { dataContractId: ID_A, documentTypeName: 'note', startPosition: '1.5' }))
-        .rejects.toThrow('Start position must be a non-negative integer');
+      // wasm-bindgen would wrap 2^64 + 5 to 5 instead of rejecting it.
+      for (const startPosition of ['-1', '1.5', '18446744073709551621']) {
+        await expect(run(c, 'getPrivateDocumentEntries', { dataContractId: ID_A, documentTypeName: 'note', startPosition }))
+          .rejects.toThrow('Start position must be an integer from 0 to 18446744073709551615');
+      }
+      await run(c, 'getPrivateDocumentEntries', { dataContractId: ID_A, documentTypeName: 'note', startPosition: '18446744073709551615' });
+      expect(c.privateDocuments.entries).toHaveBeenLastCalledWith(ID_A, 'note', 18446744073709551615n);
+      c.privateDocuments.entries.mockClear();
+      await expect(run(c, 'getPrivateDocumentEntries', { dataContractId: ID_A, documentTypeName: 'note', startPosition: '-1' })).rejects.toThrow();
       expect(c.privateDocuments.entries).not.toHaveBeenCalled();
     });
   });
