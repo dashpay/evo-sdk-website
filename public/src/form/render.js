@@ -263,6 +263,7 @@ export function createControl(type, def, wrapper) {
       if (def.min !== undefined) control.min = def.min;
       if (def.max !== undefined) control.max = def.max;
       if (def.step !== undefined) control.step = def.step;
+      if (def.value !== undefined) control.value = String(def.value);
       break;
     }
     case 'checkbox': {
