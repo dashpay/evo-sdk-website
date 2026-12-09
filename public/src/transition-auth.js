@@ -1,11 +1,24 @@
+import { MAX_KEY_ID } from './auth-preview.js';
 import { IdentitySigner } from './sdk-types.js';
 
 export const DEFAULT_SECURITY_LEVELS = ['CRITICAL', 'HIGH', 'MEDIUM'];
 export const CONTRACT_SECURITY_LEVELS = ['CRITICAL', 'HIGH'];
 
+// Identity key IDs are u32. wasm-bindgen wraps out-of-range numbers (and
+// truncates fractions) instead of rejecting them, so getPublicKeyById(2 ** 32 + 1)
+// would silently return key 1. Validate before, and confirm after, every lookup.
+
+function lookupKeyById(identity, keyId) {
+  if (!Number.isInteger(keyId) || keyId < 0 || keyId > MAX_KEY_ID) {
+    throw new Error(`Identity key ID must be an integer from 0 to ${MAX_KEY_ID}`);
+  }
+  const key = identity.getPublicKeyById(keyId);
+  return key && key.keyId === keyId ? key : undefined;
+}
+
 export function getIdentityKey(identity, keyId, securityLevels = DEFAULT_SECURITY_LEVELS) {
   if (keyId !== undefined) {
-    const key = identity.getPublicKeyById(keyId);
+    const key = lookupKeyById(identity, keyId);
     if (!key) throw new Error(`Identity key not found: ${keyId}`);
     return key;
   }

@@ -13,4 +13,11 @@ describe('generated-code authentication preview', () => {
     expect(getPreviewKeyId('private-wif:-1', true)).toBeUndefined();
     expect(getPreviewKeyId('private-wif:', true)).toBeUndefined();
   });
+
+  it('ignores suffixes that would wrap or truncate at the u32 WASM boundary', () => {
+    expect(getPreviewKeyId('private-wif:4294967295', true)).toBe(4294967295);
+    for (const suffix of ['4294967296', '4294967297', '1.9', '1e3', '0x10', 'Infinity']) {
+      expect(getPreviewKeyId(`private-wif:${suffix}`, true)).toBeUndefined();
+    }
+  });
 });
