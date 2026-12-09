@@ -345,6 +345,27 @@
             }
           ],
           "sdk_method": "tokens.identitiesTokenInfos"
+        },
+        "getIdentityKeysRemainingBudgets": {
+          "label": "Get Identity Keys Remaining Budgets",
+          "description": "Fetch the remaining spending budget (in credits) of selected identity keys. Keys without a budget limit return null.",
+          "inputs": [
+            {
+              "name": "identityId",
+              "type": "text",
+              "label": "Identity ID",
+              "required": true,
+              "placeholder": "2esYu1iWUUyF9cCidBBWDUYqpLBsw5afyJUKjATjLGkf"
+            },
+            {
+              "name": "keyIds",
+              "type": "array",
+              "label": "Key IDs",
+              "required": true,
+              "placeholder": "[6]"
+            }
+          ],
+          "sdk_method": "identities.keysRemainingBudgets"
         }
       }
     },
@@ -402,6 +423,58 @@
             }
           ],
           "sdk_method": "contracts.getMany"
+        },
+        "getDataContractsByRange": {
+          "label": "Get Data Contracts By Range",
+          "description": "Page through every data contract on the network in identifier order. Enable \"IDs only\" to list identifiers without fetching contract bodies.",
+          "inputs": [
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "placeholder": "10",
+              "help": "Optional maximum number of contracts to return."
+            },
+            {
+              "name": "startAfter",
+              "type": "text",
+              "label": "Start After",
+              "help": "Exclusive contract ID to resume paging after."
+            },
+            {
+              "name": "startAt",
+              "type": "text",
+              "label": "Start At",
+              "help": "Inclusive contract ID to start from."
+            },
+            {
+              "name": "idsOnly",
+              "type": "checkbox",
+              "label": "IDs Only",
+              "help": "Return only contract identifiers."
+            }
+          ],
+          "sdk_method": "contracts.getByRange"
+        },
+        "getDataContractsLatestVersions": {
+          "label": "Get Data Contracts Latest Versions",
+          "description": "Fetch the latest version number of several data contracts, optionally with the contract bodies. Unknown IDs return null.",
+          "inputs": [
+            {
+              "name": "contractIds",
+              "type": "array",
+              "label": "Data Contract IDs",
+              "required": true,
+              "placeholder": "[\"GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec\", \"ALybvzfcCwMs7sinDwmtumw17NneuW7RgFtFHgjKmF3A\"]"
+            },
+            {
+              "name": "includeContracts",
+              "type": "checkbox",
+              "label": "Include Contracts",
+              "help": "Also return each contract at its latest version."
+            }
+          ],
+          "sdk_method": "contracts.getLatestVersions"
         }
       }
     },
@@ -738,6 +811,383 @@
             }
           ],
           "sdk_method": "documents.history"
+        },
+        "getDocumentsRanked": {
+          "label": "Get Ranked Documents",
+          "description": "Rank groups of documents by an aggregate (count, sum or average) over a ranked index, for example the most-liked posts.",
+          "inputs": [
+            {
+              "name": "dataContractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true,
+              "placeholder": "5Kucw9g9TsiSRXbns2mPumXKVkYW7jwVrTdjFuFhMEwU"
+            },
+            {
+              "name": "documentTypeName",
+              "type": "text",
+              "label": "Document Type",
+              "required": true,
+              "placeholder": "like"
+            },
+            {
+              "name": "groupBy",
+              "type": "text",
+              "label": "Group By Property",
+              "required": true,
+              "placeholder": "postId",
+              "help": "Indexed property whose values form the groups (the last property of a countable or summable index)."
+            },
+            {
+              "name": "aggregateType",
+              "type": "select",
+              "label": "Aggregate",
+              "required": true,
+              "options": [
+                {
+                  "value": "count",
+                  "label": "Count"
+                },
+                {
+                  "value": "sum",
+                  "label": "Sum"
+                },
+                {
+                  "value": "avg",
+                  "label": "Average"
+                }
+              ],
+              "value": "count"
+            },
+            {
+              "name": "aggregateProperty",
+              "type": "text",
+              "label": "Aggregate Property",
+              "placeholder": "amount",
+              "help": "Numeric property to sum or average.",
+              "dependsOn": {
+                "field": "aggregateType",
+                "values": [
+                  "sum",
+                  "avg"
+                ]
+              }
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "required": true,
+              "placeholder": "10",
+              "help": "Number of ranked groups to return."
+            },
+            {
+              "name": "direction",
+              "type": "select",
+              "label": "Direction",
+              "options": [
+                {
+                  "value": "desc",
+                  "label": "Descending"
+                },
+                {
+                  "value": "asc",
+                  "label": "Ascending"
+                }
+              ],
+              "value": "desc"
+            },
+            {
+              "name": "offset",
+              "type": "number",
+              "label": "Offset",
+              "help": "Optional number of ranked groups to skip."
+            },
+            {
+              "name": "where",
+              "type": "json",
+              "label": "Index Pins (JSON)",
+              "help": "Optional pins on the leading properties of the grouping index: ==, contains or in clauses."
+            },
+            {
+              "name": "timeRange",
+              "type": "json",
+              "label": "Time Range (JSON)",
+              "help": "Optional time-bucket selectors, e.g. [{\"field\": \"$createdAt\", \"selector\": \"newest\"}]."
+            },
+            {
+              "name": "integerRange",
+              "type": "json",
+              "label": "Integer Range (JSON)",
+              "help": "Optional integer-bucket selectors, e.g. [{\"field\": \"score\", \"start\": 0}]."
+            }
+          ],
+          "sdk_method": "documents.ranked"
+        },
+        "getDocumentsHaving": {
+          "label": "Get Documents Having",
+          "description": "Return groups of documents whose aggregate (count, sum or average) passes a HAVING bound, ranked by that aggregate.",
+          "inputs": [
+            {
+              "name": "dataContractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true,
+              "placeholder": "5Kucw9g9TsiSRXbns2mPumXKVkYW7jwVrTdjFuFhMEwU"
+            },
+            {
+              "name": "documentTypeName",
+              "type": "text",
+              "label": "Document Type",
+              "required": true,
+              "placeholder": "like"
+            },
+            {
+              "name": "groupBy",
+              "type": "text",
+              "label": "Group By Property",
+              "required": true,
+              "placeholder": "postId",
+              "help": "Indexed property whose values form the groups (the last property of a countable or summable index)."
+            },
+            {
+              "name": "aggregateType",
+              "type": "select",
+              "label": "Aggregate",
+              "required": true,
+              "options": [
+                {
+                  "value": "count",
+                  "label": "Count"
+                },
+                {
+                  "value": "sum",
+                  "label": "Sum"
+                },
+                {
+                  "value": "avg",
+                  "label": "Average"
+                }
+              ],
+              "value": "count"
+            },
+            {
+              "name": "aggregateProperty",
+              "type": "text",
+              "label": "Aggregate Property",
+              "placeholder": "amount",
+              "help": "Numeric property to sum or average.",
+              "dependsOn": {
+                "field": "aggregateType",
+                "values": [
+                  "sum",
+                  "avg"
+                ]
+              }
+            },
+            {
+              "name": "havingOperator",
+              "type": "select",
+              "label": "Having Operator",
+              "required": true,
+              "options": [
+                {
+                  "value": ">=",
+                  "label": ">="
+                },
+                {
+                  "value": ">",
+                  "label": ">"
+                },
+                {
+                  "value": "==",
+                  "label": "=="
+                },
+                {
+                  "value": "<",
+                  "label": "<"
+                },
+                {
+                  "value": "<=",
+                  "label": "<="
+                },
+                {
+                  "value": "between",
+                  "label": "between"
+                },
+                {
+                  "value": "BetweenExcludeBounds",
+                  "label": "between (exclude bounds)"
+                },
+                {
+                  "value": "BetweenExcludeLeft",
+                  "label": "between (exclude left)"
+                },
+                {
+                  "value": "BetweenExcludeRight",
+                  "label": "between (exclude right)"
+                }
+              ],
+              "value": ">="
+            },
+            {
+              "name": "havingValue",
+              "type": "text",
+              "label": "Having Value",
+              "required": true,
+              "placeholder": "2",
+              "help": "A number, or for the between operators two comma-separated numbers (e.g. 2,10)."
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "required": true,
+              "placeholder": "10",
+              "help": "Number of groups to return."
+            },
+            {
+              "name": "direction",
+              "type": "select",
+              "label": "Direction",
+              "options": [
+                {
+                  "value": "desc",
+                  "label": "Descending"
+                },
+                {
+                  "value": "asc",
+                  "label": "Ascending"
+                }
+              ],
+              "value": "desc"
+            },
+            {
+              "name": "where",
+              "type": "json",
+              "label": "Index Pins (JSON)",
+              "help": "Optional pins on the leading properties of the grouping index: ==, contains or in clauses."
+            },
+            {
+              "name": "timeRange",
+              "type": "json",
+              "label": "Time Range (JSON)",
+              "help": "Optional time-bucket selectors, e.g. [{\"field\": \"$createdAt\", \"selector\": \"newest\"}]."
+            },
+            {
+              "name": "integerRange",
+              "type": "json",
+              "label": "Integer Range (JSON)",
+              "help": "Optional integer-bucket selectors, e.g. [{\"field\": \"score\", \"start\": 0}]."
+            }
+          ],
+          "sdk_method": "documents.having"
+        },
+        "getDocumentsChained": {
+          "label": "Get Chained Documents",
+          "description": "Run a provable semi-join: query an indexOnly inner document type, then fetch the outer documents its join property refers to (for example the posts a set of likes point at).",
+          "inputs": [
+            {
+              "name": "dataContractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true,
+              "placeholder": "5Kucw9g9TsiSRXbns2mPumXKVkYW7jwVrTdjFuFhMEwU"
+            },
+            {
+              "name": "innerDocumentType",
+              "type": "text",
+              "label": "Inner Document Type",
+              "required": true,
+              "placeholder": "like",
+              "help": "An indexOnly document type."
+            },
+            {
+              "name": "where",
+              "type": "json",
+              "label": "Inner Where Clause (JSON)",
+              "placeholder": "[[\"postId\", \"==\", \"2jwhLDsxpLFUCAAHhFYY6bWNLu5wvMB9cEwMRnpYtCGU\"]]"
+            },
+            {
+              "name": "orderBy",
+              "type": "json",
+              "label": "Inner Order By (JSON)",
+              "placeholder": "[[\"$createdAt\", \"desc\"]]"
+            },
+            {
+              "name": "innerLimit",
+              "type": "number",
+              "label": "Inner Limit",
+              "required": true,
+              "placeholder": "5",
+              "help": "Page size of the inner query; it bounds the joined outer query."
+            },
+            {
+              "name": "joinProperty",
+              "type": "text",
+              "label": "Join Property",
+              "required": true,
+              "placeholder": "postId",
+              "help": "Inner property whose values are the outer document IDs."
+            },
+            {
+              "name": "outerDocumentType",
+              "type": "text",
+              "label": "Outer Document Type",
+              "required": true,
+              "placeholder": "post"
+            }
+          ],
+          "sdk_method": "documents.chained"
+        },
+        "getDocumentsComposite": {
+          "label": "Get Composite Documents",
+          "description": "Fetch a page of documents plus up to 10 bound sub-queries (joins, lookups or per-document counts) proven together in one request.",
+          "inputs": [
+            {
+              "name": "dataContractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true,
+              "placeholder": "5Kucw9g9TsiSRXbns2mPumXKVkYW7jwVrTdjFuFhMEwU"
+            },
+            {
+              "name": "documentType",
+              "type": "text",
+              "label": "Document Type",
+              "required": true,
+              "placeholder": "post"
+            },
+            {
+              "name": "where",
+              "type": "json",
+              "label": "Where Clause (JSON)",
+              "placeholder": "[[\"live\", \"==\", 1], [\"mod\", \"==\", null], [\"$ownerId\", \"==\", \"4VPNH3S1rpCryznciAPJgFYVhcx6YiTKqSPxvos9iris\"]]"
+            },
+            {
+              "name": "orderBy",
+              "type": "json",
+              "label": "Order By (JSON)",
+              "placeholder": "[[\"$createdAt\", \"desc\"]]"
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "required": true,
+              "placeholder": "3",
+              "help": "Page size; it bounds every derived sub-query clause."
+            },
+            {
+              "name": "subQueries",
+              "type": "json",
+              "label": "Sub-Queries (JSON)",
+              "required": true,
+              "placeholder": "[{\"documentType\": \"like\", \"kind\": \"counts\", \"bind\": {\"sourceProperty\": \"$id\", \"field\": \"postId\"}}]",
+              "help": "Array of 1 to 10 sub-queries: {documentType, kind?: \"documents\" | \"counts\", where?, orderBy?, limit?, dataContractId?, bind?: {source?, sourceProperty, field}}."
+            }
+          ],
+          "sdk_method": "documents.composite"
         }
       }
     },
@@ -860,6 +1310,21 @@
             }
           ],
           "sdk_method": "dpns.isContestedUsername"
+        },
+        "dpnsIsNameTombstoned": {
+          "label": "Is Name Tombstoned",
+          "description": "Check whether a DPNS name was deleted and tombstoned, which blocks it from being registered again.",
+          "inputs": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Name",
+              "required": true,
+              "placeholder": "qa-ka-t0mb-2611",
+              "help": "A label or full name (e.g. alice or alice.dash)."
+            }
+          ],
+          "sdk_method": "dpns.isNameTombstoned"
         }
       }
     },
@@ -1125,6 +1590,21 @@
             }
           ],
           "sdk_method": "voting.votePollsByEndDate"
+        },
+        "getYesNoVotePollState": {
+          "label": "Get Yes/No Vote Poll State",
+          "description": "Fetch the tally and status of a yes/no vote poll (such as a decision proposal poll) from its VotePoll JSON.",
+          "inputs": [
+            {
+              "name": "votePoll",
+              "type": "json",
+              "label": "Vote Poll (JSON)",
+              "required": true,
+              "placeholder": "{\"$type\": \"yesNoVotePoll\", \"purpose\": {\"$type\": \"decisionProposal\", \"documentId\": \"EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW\"}, \"supermajorityNumerator\": 60, \"supermajorityDenominator\": 100, \"minimumVotingPower\": {\"$type\": \"fractionOfTotal\", \"numerator\": 10, \"denominator\": 100, \"rounding\": \"up\"}}",
+              "help": "A yes/no VotePoll in its JSON form, for example from Get Vote Polls By End Date."
+            }
+          ],
+          "sdk_method": "voting.yesNoVotePollState"
         }
       }
     },
@@ -2099,6 +2579,760 @@
           ],
           "sdk_method": "wallet.signMessage",
           "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst signature = await wallet.signMessage('Hello Dash', 'cYourPrivateKeyWif…');"
+        }
+      }
+    },
+    "contractGroups": {
+      "label": "Contract Groups",
+      "queries": {
+        "getContractGroupInfo": {
+          "label": "Get Contract Group Info",
+          "description": "Fetch the owner, admins, name and description of a contract group (an identity-owned set of contracts, document types and tokens).",
+          "inputs": [
+            {
+              "name": "contractGroupId",
+              "type": "text",
+              "label": "Contract Group ID",
+              "required": true,
+              "placeholder": "9P6sbYpXKLsCGYCnQn1EifqXJtE9aeYeQq4mtUx18cHP"
+            }
+          ],
+          "sdk_method": "contractGroups.info"
+        },
+        "getContractGroupMembers": {
+          "label": "Get Contract Group Members",
+          "description": "List the contracts, document types or tokens that belong to a contract group.",
+          "inputs": [
+            {
+              "name": "contractGroupId",
+              "type": "text",
+              "label": "Contract Group ID",
+              "required": true,
+              "placeholder": "9P6sbYpXKLsCGYCnQn1EifqXJtE9aeYeQq4mtUx18cHP"
+            },
+            {
+              "name": "kind",
+              "type": "select",
+              "label": "Member Kind",
+              "required": true,
+              "options": [
+                {
+                  "value": "contracts",
+                  "label": "Contracts"
+                },
+                {
+                  "value": "documentTypes",
+                  "label": "Document Types"
+                },
+                {
+                  "value": "tokens",
+                  "label": "Tokens"
+                }
+              ],
+              "value": "contracts"
+            },
+            {
+              "name": "startAfterContractId",
+              "type": "text",
+              "label": "Start After Contract ID",
+              "help": "Optional paging cursor: the contract ID of the last member returned."
+            },
+            {
+              "name": "startAfterDocumentTypeName",
+              "type": "text",
+              "label": "Start After Document Type",
+              "help": "Paging cursor document type name (document type members).",
+              "dependsOn": {
+                "field": "kind",
+                "values": [
+                  "documentTypes"
+                ]
+              }
+            },
+            {
+              "name": "startAfterTokenPosition",
+              "type": "number",
+              "label": "Start After Token Position",
+              "help": "Paging cursor token position (token members).",
+              "dependsOn": {
+                "field": "kind",
+                "values": [
+                  "tokens"
+                ]
+              }
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "help": "Optional maximum number of results to return."
+            }
+          ],
+          "sdk_method": "contractGroups.members"
+        },
+        "getContractGroupsForContract": {
+          "label": "Get Contract Groups For Contract",
+          "description": "List the contract groups that include a contract, its document types or its tokens.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true,
+              "placeholder": "GE83PfonUhL6H4q7hBNABEnkrJvwLPcbutWFG4gfBzeH"
+            }
+          ],
+          "sdk_method": "contractGroups.forContract"
+        }
+      }
+    },
+    "contractModeration": {
+      "label": "Contract Moderation",
+      "queries": {
+        "getContractModerationStatus": {
+          "label": "Get Moderation Status",
+          "description": "Check whether an identity is banned, suspended or warned on a moderated contract.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true,
+              "placeholder": "xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq",
+              "help": "Must be a moderated contract."
+            },
+            {
+              "name": "identityId",
+              "type": "text",
+              "label": "Identity ID",
+              "required": true,
+              "placeholder": "5T9NKrPoBWrEDgyGfSHqaqDSKeTkHMr3otusqaxGmbyP"
+            },
+            {
+              "name": "lists",
+              "type": "multiselect",
+              "label": "Lists",
+              "options": [
+                {
+                  "value": "banlist",
+                  "label": "Ban list"
+                },
+                {
+                  "value": "suspensions",
+                  "label": "Suspensions"
+                },
+                {
+                  "value": "warnings",
+                  "label": "Warnings"
+                }
+              ],
+              "help": "Optional: restrict the check to these lists. Leave empty for every list the contract keeps."
+            }
+          ],
+          "sdk_method": "contracts.moderationStatus"
+        },
+        "getContractModerationEntries": {
+          "label": "Get Moderation Entries",
+          "description": "List the identities on one moderation list (ban list, suspensions or warnings) of a moderated contract.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true,
+              "placeholder": "xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq",
+              "help": "Must be a moderated contract that keeps the selected list."
+            },
+            {
+              "name": "list",
+              "type": "select",
+              "label": "List",
+              "required": true,
+              "options": [
+                {
+                  "value": "banlist",
+                  "label": "Ban list"
+                },
+                {
+                  "value": "suspensions",
+                  "label": "Suspensions"
+                },
+                {
+                  "value": "warnings",
+                  "label": "Warnings"
+                }
+              ],
+              "value": "banlist"
+            },
+            {
+              "name": "startAfter",
+              "type": "text",
+              "label": "Start After",
+              "help": "Exclusive identity ID to resume paging after."
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "help": "Optional maximum number of results to return."
+            }
+          ],
+          "sdk_method": "contracts.moderationEntries"
+        },
+        "getContractDocumentRemovals": {
+          "label": "Get Document Removals",
+          "description": "List the records of documents a contract's moderators removed from a document type.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true,
+              "placeholder": "DUQpJN25coBYRiH9f1eX3BRKq4tdFEAijeuYjwVcF5HD"
+            },
+            {
+              "name": "documentTypeName",
+              "type": "text",
+              "label": "Document Type",
+              "required": true,
+              "placeholder": "post",
+              "help": "A moderated document type that keeps removal records."
+            },
+            {
+              "name": "documentIds",
+              "type": "array",
+              "label": "Document IDs",
+              "help": "Optional: only these documents."
+            },
+            {
+              "name": "startAfter",
+              "type": "text",
+              "label": "Start After",
+              "help": "Exclusive document ID to resume paging after."
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "help": "Optional maximum number of results to return."
+            }
+          ],
+          "sdk_method": "contracts.documentRemovals"
+        },
+        "getContractTeamActions": {
+          "label": "Get Moderation Team Actions",
+          "description": "List the active or closed actions an elected moderation team proposed for a contract, with their approval counts.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true,
+              "placeholder": "DUQpJN25coBYRiH9f1eX3BRKq4tdFEAijeuYjwVcF5HD",
+              "help": "Must be a contract whose elected moderators keep team actions."
+            },
+            {
+              "name": "status",
+              "type": "select",
+              "label": "Status",
+              "required": true,
+              "options": [
+                {
+                  "value": "active",
+                  "label": "Active"
+                },
+                {
+                  "value": "closed",
+                  "label": "Closed"
+                }
+              ],
+              "value": "closed"
+            },
+            {
+              "name": "startAtActionId",
+              "type": "text",
+              "label": "Start At Action ID",
+              "help": "Optional action ID to start paging from."
+            },
+            {
+              "name": "startAtActionIdIncluded",
+              "type": "checkbox",
+              "label": "Include Start Action",
+              "value": true
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "help": "Optional maximum number of results to return."
+            }
+          ],
+          "sdk_method": "contracts.teamActions"
+        },
+        "getContractTeamActionSigners": {
+          "label": "Get Moderation Team Action Signers",
+          "description": "List the moderators who signed (approved) a moderation team action.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true,
+              "placeholder": "DUQpJN25coBYRiH9f1eX3BRKq4tdFEAijeuYjwVcF5HD"
+            },
+            {
+              "name": "status",
+              "type": "select",
+              "label": "Status",
+              "required": true,
+              "options": [
+                {
+                  "value": "active",
+                  "label": "Active"
+                },
+                {
+                  "value": "closed",
+                  "label": "Closed"
+                }
+              ],
+              "value": "closed"
+            },
+            {
+              "name": "actionId",
+              "type": "text",
+              "label": "Action ID",
+              "required": true,
+              "placeholder": "EQvrjC4rhCbjLnm6dVisYZQeLti31dC8Tu2ZfndZxgx6"
+            }
+          ],
+          "sdk_method": "contracts.teamActionSigners"
+        },
+        "getContractModerationActionCounts": {
+          "label": "Get Moderation Action Counts",
+          "description": "Fetch how many moderation actions each elected moderator of a contract has taken.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true,
+              "placeholder": "2t8D4GKrixvbqCxRBLovAY8V64T4u4qgseTykM1pu7Pp",
+              "help": "Must be a contract moderated by an elected team."
+            }
+          ],
+          "sdk_method": "contracts.moderationActionCounts"
+        },
+        "getContractFeePots": {
+          "label": "Get Contract Fee Pots",
+          "description": "Fetch the owner and moderator fee pots of a contract (credits accrued and the last claim).",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true,
+              "placeholder": "9Z5W23rzbMdwPBEn9e5pKKz6rmRVAkoCYDTWaqzLpWqS"
+            }
+          ],
+          "sdk_method": "contracts.feePots"
+        }
+      }
+    },
+    "decisionProposals": {
+      "label": "Decision Proposals",
+      "queries": {
+        "getDecisionProposal": {
+          "label": "Get Decision Proposal",
+          "description": "Fetch a yes/no decision proposal document by its ID.",
+          "inputs": [
+            {
+              "name": "proposalId",
+              "type": "text",
+              "label": "Proposal ID",
+              "required": true,
+              "placeholder": "EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW"
+            }
+          ],
+          "sdk_method": "decisionProposals.get"
+        },
+        "getDecisionProposalsByEndDate": {
+          "label": "Get Decision Proposals By End Date",
+          "description": "List yes/no decision proposals ordered by end date, optionally within a time window.",
+          "inputs": [
+            {
+              "name": "endDateFrom",
+              "type": "number",
+              "label": "End Date From (ms)",
+              "help": "Optional inclusive lower bound (Unix time in milliseconds)."
+            },
+            {
+              "name": "endDateTo",
+              "type": "number",
+              "label": "End Date To (ms)",
+              "help": "Optional upper bound (Unix time in milliseconds)."
+            },
+            {
+              "name": "startAfter",
+              "type": "text",
+              "label": "Start After",
+              "help": "Exclusive proposal ID to resume paging after."
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "help": "Optional maximum number of results to return."
+            }
+          ],
+          "sdk_method": "decisionProposals.byEndDate"
+        },
+        "getDecisionProposalsByOwner": {
+          "label": "Get Decision Proposals By Owner",
+          "description": "List the yes/no decision proposals created by an identity.",
+          "inputs": [
+            {
+              "name": "ownerId",
+              "type": "text",
+              "label": "Owner Identity ID",
+              "required": true,
+              "placeholder": "2esYu1iWUUyF9cCidBBWDUYqpLBsw5afyJUKjATjLGkf"
+            },
+            {
+              "name": "startAfter",
+              "type": "text",
+              "label": "Start After",
+              "help": "Exclusive proposal ID to resume paging after."
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "help": "Optional maximum number of results to return."
+            }
+          ],
+          "sdk_method": "decisionProposals.byOwner"
+        },
+        "getDecisionProposals": {
+          "label": "Get Decision Proposals",
+          "description": "List yes/no decision proposals, newest first.",
+          "inputs": [
+            {
+              "name": "startAfter",
+              "type": "text",
+              "label": "Start After",
+              "help": "Exclusive proposal ID to resume paging after."
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "help": "Optional maximum number of results to return."
+            }
+          ],
+          "sdk_method": "decisionProposals.byCreatedAt"
+        },
+        "getDecisionProposalPollState": {
+          "label": "Get Decision Proposal Poll State",
+          "description": "Fetch the vote tally, status and result of a yes/no decision proposal's poll.",
+          "inputs": [
+            {
+              "name": "proposalId",
+              "type": "text",
+              "label": "Proposal ID",
+              "required": true,
+              "placeholder": "EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW"
+            }
+          ],
+          "sdk_method": "decisionProposals.pollState"
+        },
+        "getDecisionProposalMasternodeVote": {
+          "label": "Get Masternode Decision Proposal Vote",
+          "description": "Fetch a masternode's vote on a yes/no decision proposal (empty if it has not voted).",
+          "inputs": [
+            {
+              "name": "proTxHash",
+              "type": "text",
+              "label": "Masternode ProTxHash",
+              "required": true,
+              "placeholder": "143dcd6a6b7684fde01e88a10e5d65de9a29244c5ecd586d14a342657025f113"
+            },
+            {
+              "name": "proposalId",
+              "type": "text",
+              "label": "Proposal ID",
+              "required": true,
+              "placeholder": "EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW"
+            }
+          ],
+          "sdk_method": "decisionProposals.masternodeVote"
+        },
+        "getMultipleChoiceProposal": {
+          "label": "Get Multiple-Choice Proposal",
+          "description": "Fetch a multiple-choice decision proposal document by its ID.",
+          "inputs": [
+            {
+              "name": "proposalId",
+              "type": "text",
+              "label": "Proposal ID",
+              "required": true,
+              "placeholder": "9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy"
+            }
+          ],
+          "sdk_method": "decisionProposals.multipleChoice.get"
+        },
+        "getMultipleChoiceProposalsByOwner": {
+          "label": "Get Multiple-Choice Proposals By Owner",
+          "description": "List the multiple-choice decision proposals created by an identity.",
+          "inputs": [
+            {
+              "name": "ownerId",
+              "type": "text",
+              "label": "Owner Identity ID",
+              "required": true,
+              "placeholder": "HTaFBYvWRR7mMmBktgsAWsuwsZircUKJk75XrDXRV9aJ"
+            },
+            {
+              "name": "startAfter",
+              "type": "text",
+              "label": "Start After",
+              "help": "Exclusive proposal ID to resume paging after."
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "help": "Optional maximum number of results to return."
+            }
+          ],
+          "sdk_method": "decisionProposals.multipleChoice.byOwner"
+        },
+        "getMultipleChoiceProposals": {
+          "label": "Get Multiple-Choice Proposals",
+          "description": "List multiple-choice decision proposals, newest first.",
+          "inputs": [
+            {
+              "name": "startAfter",
+              "type": "text",
+              "label": "Start After",
+              "help": "Exclusive proposal ID to resume paging after."
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "help": "Optional maximum number of results to return."
+            }
+          ],
+          "sdk_method": "decisionProposals.multipleChoice.byCreatedAt"
+        },
+        "getMultipleChoiceProposalVotePoll": {
+          "label": "Get Multiple-Choice Proposal Vote Poll",
+          "description": "Derive the contested-resource VotePoll of a multiple-choice proposal's choices (computed locally, no network call). Use it with the contested resource queries.",
+          "inputs": [
+            {
+              "name": "proposalId",
+              "type": "text",
+              "label": "Proposal ID",
+              "required": true,
+              "placeholder": "9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy"
+            }
+          ],
+          "sdk_method": "decisionProposals.multipleChoice.votePoll"
+        },
+        "getMultipleChoiceProposalVoteState": {
+          "label": "Get Multiple-Choice Proposal Vote State",
+          "description": "Fetch the per-choice vote tallies of a multiple-choice proposal and, once finished, the kept choice.",
+          "inputs": [
+            {
+              "name": "proposalId",
+              "type": "text",
+              "label": "Proposal ID",
+              "required": true,
+              "placeholder": "9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy"
+            }
+          ],
+          "sdk_method": "decisionProposals.multipleChoice.voteState"
+        },
+        "getMultipleChoiceProposalKeptChoice": {
+          "label": "Get Multiple-Choice Proposal Kept Choice",
+          "description": "Fetch the winning (kept) choice document of a finished multiple-choice proposal.",
+          "inputs": [
+            {
+              "name": "proposalId",
+              "type": "text",
+              "label": "Proposal ID",
+              "required": true,
+              "placeholder": "9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy"
+            }
+          ],
+          "sdk_method": "decisionProposals.multipleChoice.keptChoice"
+        },
+        "getMultipleChoiceProposalMasternodeVote": {
+          "label": "Get Masternode Multiple-Choice Vote",
+          "description": "Fetch a masternode's vote on a multiple-choice proposal (empty if it has not voted).",
+          "inputs": [
+            {
+              "name": "proTxHash",
+              "type": "text",
+              "label": "Masternode ProTxHash",
+              "required": true,
+              "placeholder": "143dcd6a6b7684fde01e88a10e5d65de9a29244c5ecd586d14a342657025f113"
+            },
+            {
+              "name": "proposalId",
+              "type": "text",
+              "label": "Proposal ID",
+              "required": true,
+              "placeholder": "9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy"
+            }
+          ],
+          "sdk_method": "decisionProposals.multipleChoice.masternodeVote"
+        }
+      }
+    },
+    "moderationCharters": {
+      "label": "Moderation Charters",
+      "queries": {
+        "getModerationSeatedCharter": {
+          "label": "Get Seated Charter",
+          "description": "Fetch the elected charter currently seated as a contract's moderation team.",
+          "inputs": [
+            {
+              "name": "targetContractId",
+              "type": "text",
+              "label": "Target Contract ID",
+              "required": true,
+              "placeholder": "2t8D4GKrixvbqCxRBLovAY8V64T4u4qgseTykM1pu7Pp"
+            }
+          ],
+          "sdk_method": "moderationCharters.seatedCharter"
+        },
+        "getModerationSubmittedCharter": {
+          "label": "Get Submitted Charter",
+          "description": "Fetch a submitted moderation charter document by its ID.",
+          "inputs": [
+            {
+              "name": "submittedCharterId",
+              "type": "text",
+              "label": "Submitted Charter ID",
+              "required": true,
+              "placeholder": "r8fQCVxZjfja9RAYbYWekmjdcvQkXNkoXkA3pjEDtHn"
+            }
+          ],
+          "sdk_method": "moderationCharters.submittedCharter"
+        },
+        "getModerationTeam": {
+          "label": "Get Moderation Team",
+          "description": "Fetch a contract's seated moderation team: leader, members and the charters behind it.",
+          "inputs": [
+            {
+              "name": "targetContractId",
+              "type": "text",
+              "label": "Target Contract ID",
+              "required": true,
+              "placeholder": "2t8D4GKrixvbqCxRBLovAY8V64T4u4qgseTykM1pu7Pp"
+            }
+          ],
+          "sdk_method": "moderationCharters.team"
+        },
+        "getModerationSubmittedCharters": {
+          "label": "Get Submitted Charters",
+          "description": "List the moderation charters submitted for a contract.",
+          "inputs": [
+            {
+              "name": "targetContractId",
+              "type": "text",
+              "label": "Target Contract ID",
+              "required": true,
+              "placeholder": "2t8D4GKrixvbqCxRBLovAY8V64T4u4qgseTykM1pu7Pp"
+            },
+            {
+              "name": "startAfter",
+              "type": "text",
+              "label": "Start After",
+              "help": "Exclusive charter ID to resume paging after."
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "help": "Optional maximum number of results to return."
+            }
+          ],
+          "sdk_method": "moderationCharters.submittedCharters"
+        },
+        "getModerationJoinRequests": {
+          "label": "Get Join Requests",
+          "description": "List the requests to join a submitted moderation charter.",
+          "inputs": [
+            {
+              "name": "submittedCharterId",
+              "type": "text",
+              "label": "Submitted Charter ID",
+              "required": true,
+              "placeholder": "r8fQCVxZjfja9RAYbYWekmjdcvQkXNkoXkA3pjEDtHn"
+            },
+            {
+              "name": "startAfter",
+              "type": "text",
+              "label": "Start After",
+              "help": "Exclusive join request ID to resume paging after."
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "label": "Limit",
+              "help": "Optional maximum number of results to return."
+            }
+          ],
+          "sdk_method": "moderationCharters.joinRequests"
+        },
+        "getModerationPendingResignationRequests": {
+          "label": "Get Pending Resignation Requests",
+          "description": "List the pending resignation requests of a seated (elected) charter.",
+          "inputs": [
+            {
+              "name": "electedCharterId",
+              "type": "text",
+              "label": "Elected Charter ID",
+              "required": true,
+              "placeholder": "8aAqmttkkZQbsGvofp3JPWAntnXNvHMY8DJemZAcU9Um"
+            }
+          ],
+          "sdk_method": "moderationCharters.pendingResignationRequests"
+        }
+      }
+    },
+    "privateDocuments": {
+      "label": "Private Documents",
+      "queries": {
+        "getPrivateDocumentEntries": {
+          "label": "Get Private Document Entries",
+          "description": "Fetch the encrypted entries of a private document type from a position onwards. Entry data is shown as hex.",
+          "inputs": [
+            {
+              "name": "dataContractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true,
+              "placeholder": "Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7"
+            },
+            {
+              "name": "documentTypeName",
+              "type": "text",
+              "label": "Private Document Type",
+              "required": true,
+              "placeholder": "privateContactRequest"
+            },
+            {
+              "name": "startPosition",
+              "type": "text",
+              "label": "Start Position",
+              "help": "Entry position to start from (non-negative integer).",
+              "value": "0"
+            }
+          ],
+          "sdk_method": "privateDocuments.entries"
         }
       }
     }

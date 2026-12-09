@@ -43,6 +43,11 @@ export function formatResult(value) {
       ['resourceVote', 'voteCount'],
       // VotePollsByEndDateEntry
       ['timestampMs', 'votePolls'],
+      // DataContractLatestVersion (contracts.getLatestVersions map values);
+      // dataContract is undefined unless includeContracts was requested
+      ['version', 'dataContract'],
+      // ModerationTeam (moderationCharters.team)
+      ['leaderId', 'members', 'electedMembers', 'electedCharterId', 'submittedCharterId'],
     ];
     for (const getterSet of knownGetters) {
       if (getterSet.every(prop => prop in val)) {
@@ -106,7 +111,11 @@ export function formatResult(value) {
         } else {
           key = String(k);
         }
-        obj[key] = toSerializable(v);
+        // An undefined value is meaningful in a result Map (an unknown ID, or
+        // an ID-only listing); keep the key as null instead of letting
+        // JSON.stringify drop it.
+        const serialized = toSerializable(v);
+        obj[key] = serialized === undefined ? null : serialized;
       }
       return obj;
     }

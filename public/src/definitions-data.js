@@ -30,6 +30,26 @@ export const SUPPORTED_QUERIES = new Set([
   'waitForStateTransitionResult',
   // Platform Addresses
   'getPlatformAddress', 'getPlatformAddresses',
+  // Identity, data contract, document, DPNS and voting reads (SDK coverage)
+  'getIdentityKeysRemainingBudgets', 'getDataContractsByRange', 'getDataContractsLatestVersions',
+  'getDocumentsRanked', 'getDocumentsHaving', 'getDocumentsChained', 'getDocumentsComposite',
+  'getYesNoVotePollState',
+  // Contract Groups
+  'getContractGroupInfo', 'getContractGroupMembers', 'getContractGroupsForContract',
+  // Contract Moderation
+  'getContractModerationStatus', 'getContractModerationEntries', 'getContractDocumentRemovals',
+  'getContractTeamActions', 'getContractTeamActionSigners', 'getContractModerationActionCounts', 'getContractFeePots',
+  // Decision Proposals
+  'getDecisionProposal', 'getDecisionProposalsByEndDate', 'getDecisionProposalsByOwner', 'getDecisionProposals',
+  'getDecisionProposalPollState', 'getDecisionProposalMasternodeVote',
+  'getMultipleChoiceProposal', 'getMultipleChoiceProposalsByOwner', 'getMultipleChoiceProposals',
+  'getMultipleChoiceProposalVotePoll', 'getMultipleChoiceProposalVoteState', 'getMultipleChoiceProposalKeptChoice',
+  'getMultipleChoiceProposalMasternodeVote',
+  // Moderation Charters
+  'getModerationSeatedCharter', 'getModerationSubmittedCharter', 'getModerationTeam', 'getModerationSubmittedCharters',
+  'getModerationJoinRequests', 'getModerationPendingResignationRequests',
+  // Private Documents
+  'getPrivateDocumentEntries',
 ]);
 
 export const SUPPORTED_TRANSITIONS = new Set([
@@ -71,84 +91,37 @@ const NOT_YET_TRIAGED = 'Not yet exposed in the website UI; awaiting implementat
 const DOCUMENT_BUILDER_REASON = 'Out of scope: local document builder with no standalone value in the operation UI; it returns an unsigned document that is only useful as input to documents.create or documents.replace.';
 const CONTRACT_CACHE_REASON = 'Out of scope: only seeds the SDK client\'s contract cache; the site fetches contracts on demand, so a manual seeding form has no use in the operation UI.';
 export const PENDING_SDK_METHODS = {
-  // contractGroups
-  'contractGroups.forContract': NOT_YET_TRIAGED,
-  'contractGroups.forContractWithProof': NOT_YET_TRIAGED,
-  'contractGroups.info': NOT_YET_TRIAGED,
-  'contractGroups.infoWithProof': NOT_YET_TRIAGED,
-  'contractGroups.members': NOT_YET_TRIAGED,
-  'contractGroups.membersWithProof': NOT_YET_TRIAGED,
   // contracts
   'contracts.addKnown': CONTRACT_CACHE_REASON,
   'contracts.banUser': NOT_YET_TRIAGED,
   'contracts.claimFees': NOT_YET_TRIAGED,
   'contracts.clearUserWarnings': NOT_YET_TRIAGED,
-  'contracts.documentRemovals': NOT_YET_TRIAGED,
-  'contracts.documentRemovalsWithProof': NOT_YET_TRIAGED,
-  'contracts.feePots': NOT_YET_TRIAGED,
-  'contracts.feePotsWithProof': NOT_YET_TRIAGED,
-  'contracts.getByRange': NOT_YET_TRIAGED,
-  'contracts.getByRangeWithProof': NOT_YET_TRIAGED,
-  'contracts.getLatestVersions': NOT_YET_TRIAGED,
-  'contracts.getLatestVersionsWithProof': NOT_YET_TRIAGED,
-  'contracts.moderationActionCounts': NOT_YET_TRIAGED,
-  'contracts.moderationActionCountsWithProof': NOT_YET_TRIAGED,
-  'contracts.moderationEntries': NOT_YET_TRIAGED,
-  'contracts.moderationEntriesWithProof': NOT_YET_TRIAGED,
-  'contracts.moderationStatus': NOT_YET_TRIAGED,
-  'contracts.moderationStatusWithProof': NOT_YET_TRIAGED,
   'contracts.moderatorApproveTeamAction': NOT_YET_TRIAGED,
   'contracts.moderatorChangeDocumentFields': NOT_YET_TRIAGED,
   'contracts.moderatorDeleteDocument': NOT_YET_TRIAGED,
   'contracts.moderatorDeleteSettledDocument': NOT_YET_TRIAGED,
   'contracts.moderatorRestoreDocument': NOT_YET_TRIAGED,
   'contracts.suspendUser': NOT_YET_TRIAGED,
-  'contracts.teamActionSigners': NOT_YET_TRIAGED,
-  'contracts.teamActionSignersWithProof': NOT_YET_TRIAGED,
-  'contracts.teamActions': NOT_YET_TRIAGED,
-  'contracts.teamActionsWithProof': NOT_YET_TRIAGED,
   'contracts.unbanUser': NOT_YET_TRIAGED,
   'contracts.unsuspendUser': NOT_YET_TRIAGED,
   'contracts.warnUser': NOT_YET_TRIAGED,
   // decisionProposals
   'decisionProposals.build': DOCUMENT_BUILDER_REASON,
   'decisionProposals.buildEdit': DOCUMENT_BUILDER_REASON,
-  'decisionProposals.byCreatedAt': NOT_YET_TRIAGED,
-  'decisionProposals.byEndDate': NOT_YET_TRIAGED,
-  'decisionProposals.byOwner': NOT_YET_TRIAGED,
-  'decisionProposals.get': NOT_YET_TRIAGED,
-  'decisionProposals.masternodeVote': NOT_YET_TRIAGED,
   'decisionProposals.pollId': NOT_YET_TRIAGED,
-  'decisionProposals.pollState': NOT_YET_TRIAGED,
   'decisionProposals.vote': NOT_YET_TRIAGED,
   // decisionProposals.multipleChoice
   'decisionProposals.multipleChoice.build': DOCUMENT_BUILDER_REASON,
   'decisionProposals.multipleChoice.buildChoice': DOCUMENT_BUILDER_REASON,
   'decisionProposals.multipleChoice.buildEdit': DOCUMENT_BUILDER_REASON,
-  'decisionProposals.multipleChoice.byCreatedAt': NOT_YET_TRIAGED,
-  'decisionProposals.multipleChoice.byOwner': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.choiceFund': NOT_YET_TRIAGED,
-  'decisionProposals.multipleChoice.get': NOT_YET_TRIAGED,
-  'decisionProposals.multipleChoice.keptChoice': NOT_YET_TRIAGED,
-  'decisionProposals.multipleChoice.masternodeVote': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.processingFee': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.vote': NOT_YET_TRIAGED,
-  'decisionProposals.multipleChoice.votePoll': NOT_YET_TRIAGED,
-  'decisionProposals.multipleChoice.voteState': NOT_YET_TRIAGED,
   // documents
-  'documents.chained': NOT_YET_TRIAGED,
-  'documents.chainedWithProof': NOT_YET_TRIAGED,
-  'documents.composite': NOT_YET_TRIAGED,
-  'documents.compositeWithProof': NOT_YET_TRIAGED,
   'documents.contestFundToJoin': NOT_YET_TRIAGED,
   'documents.erase': NOT_YET_TRIAGED,
-  'documents.having': NOT_YET_TRIAGED,
-  'documents.havingWithProof': NOT_YET_TRIAGED,
-  'documents.ranked': NOT_YET_TRIAGED,
-  'documents.rankedWithProof': NOT_YET_TRIAGED,
   // dpns
   'dpns.deleteName': NOT_YET_TRIAGED,
-  'dpns.isNameTombstoned': NOT_YET_TRIAGED,
   'dpns.tombstoneName': NOT_YET_TRIAGED,
   // encryptedFor
   'encryptedFor.decrypt': NOT_YET_TRIAGED,
@@ -158,20 +131,11 @@ export const PENDING_SDK_METHODS = {
   // Remove when the getIdentitiesContractKeys operation is enabled again; the
   // stale-entry check fails once it is.
   'identities.contractKeysWithProof': 'Blocked: the getIdentitiesContractKeys operation is disabled in the UI, so its proof toggle cannot run.',
-  'identities.keysRemainingBudgets': NOT_YET_TRIAGED,
-  'identities.keysRemainingBudgetsWithProof': NOT_YET_TRIAGED,
   'identities.updateKeyLimits': NOT_YET_TRIAGED,
   // moderationCharters
   'moderationCharters.buildJoinRequest': DOCUMENT_BUILDER_REASON,
   'moderationCharters.buildResignationRequest': DOCUMENT_BUILDER_REASON,
-  'moderationCharters.joinRequests': NOT_YET_TRIAGED,
-  'moderationCharters.pendingResignationRequests': NOT_YET_TRIAGED,
-  'moderationCharters.seatedCharter': NOT_YET_TRIAGED,
-  'moderationCharters.submittedCharter': NOT_YET_TRIAGED,
-  'moderationCharters.submittedCharters': NOT_YET_TRIAGED,
-  'moderationCharters.team': NOT_YET_TRIAGED,
   // privateDocuments
-  'privateDocuments.entries': NOT_YET_TRIAGED,
   'privateDocuments.scanContactRequests': NOT_YET_TRIAGED,
   'privateDocuments.sealContactRequest': NOT_YET_TRIAGED,
   // stateTransitions
@@ -185,8 +149,6 @@ export const PENDING_SDK_METHODS = {
   // voting
   'voting.masternodeYesNoVote': NOT_YET_TRIAGED,
   'voting.masternodeYesNoVoteWithProof': NOT_YET_TRIAGED,
-  'voting.yesNoVotePollState': NOT_YET_TRIAGED,
-  'voting.yesNoVotePollStateWithProof': NOT_YET_TRIAGED,
   // wallet
   'wallet.derivationPathBip44Mainnet': NOT_YET_TRIAGED,
   'wallet.derivationPathBip44Testnet': NOT_YET_TRIAGED,
@@ -266,6 +228,13 @@ export const DPNS_CATEGORY_DEFINITIONS = {
         description: 'Determine if a label is part of the contested DPNS namespace.',
         inputs: [
           { name: 'label', label: 'Label', type: 'text', required: true },
+        ],
+      },
+      dpnsIsNameTombstoned: {
+        label: 'Is Name Tombstoned',
+        description: 'Check whether a DPNS name was deleted and tombstoned, which blocks it from being registered again.',
+        inputs: [
+          { name: 'name', label: 'Name', type: 'text', required: true, placeholder: 'qa-ka-t0mb-2611', help: 'A label or full name (e.g. alice or alice.dash).' },
         ],
       },
     },
@@ -439,6 +408,15 @@ export const PROOF_CAPABLE = new Set([
   'getPlatformAddress', 'getPlatformAddresses',
   // System
   'getPrefundedSpecializedBalance', 'getTotalCreditsInPlatform', 'getPathElements',
+  // Identity, data contract, document and voting reads (SDK coverage)
+  'getIdentityKeysRemainingBudgets', 'getDataContractsByRange', 'getDataContractsLatestVersions',
+  'getDocumentsRanked', 'getDocumentsHaving', 'getDocumentsChained', 'getDocumentsComposite',
+  'getYesNoVotePollState',
+  // Contract Groups
+  'getContractGroupInfo', 'getContractGroupMembers', 'getContractGroupsForContract',
+  // Contract Moderation
+  'getContractModerationStatus', 'getContractModerationEntries', 'getContractDocumentRemovals',
+  'getContractTeamActions', 'getContractTeamActionSigners', 'getContractModerationActionCounts', 'getContractFeePots',
 ]);
 
 export function getTypeConfig(type) {

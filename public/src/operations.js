@@ -1,5 +1,6 @@
 import { namedArgs } from './form/collect.js';
 import { getSelectedNetwork, wallet } from './sdk-client.js';
+import { VotePoll } from './sdk-types.js';
 import { executeTransitionOperation } from './transitions/registry.js';
 
 export async function callEvo(client, groupKey, itemKey, defs, args, useProof, extraArgs = {}) {
@@ -72,6 +73,89 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
       return { data: convert(result.data), metadata: result.metadata, proof: result.proof };
     }
     return convert(result);
+  };
+
+  // Apply a display conversion to a query result, keeping proof metadata
+  // wrappers ({ data, metadata, proof }) intact.
+  const mapResultData = (result, convert) => {
+    if (result && typeof result === 'object' && 'data' in result && 'metadata' in result && 'proof' in result) {
+      return { data: convert(result.data), metadata: result.metadata, proof: result.proof };
+    }
+    return convert(result);
+  };
+
+  const optionalText = (value) => {
+    if (value === undefined || value === null) return undefined;
+    const trimmed = String(value).trim();
+    return trimmed || undefined;
+  };
+
+  const requirePositiveInteger = (value, label) => {
+    const num = toNumber(value);
+    if (num === null || !Number.isInteger(num) || num <= 0) {
+      throw new Error(`${label} must be a positive integer.`);
+    }
+    return num;
+  };
+
+  const parseNonNegativeBigInt = (value, label) => {
+    const raw = (value === undefined || value === null || value === '') ? '0' : String(value).trim();
+    if (!/^\d+$/.test(raw)) {
+      throw new Error(`${label} must be a non-negative integer.`);
+    }
+    return BigInt(raw);
+  };
+
+  // Aggregate select shared by documents.ranked / documents.having.
+  const aggregateSelect = () => {
+    const type = n.aggregateType || 'count';
+    if (type === 'count') return { type };
+    if (type !== 'sum' && type !== 'avg') {
+      throw new Error(`Unsupported aggregate type: ${type}`);
+    }
+    const property = optionalText(n.aggregateProperty);
+    if (!property) {
+      throw new Error('Aggregate property is required for sum and average.');
+    }
+    return { type, property };
+  };
+
+  const rankedQueryPayload = () => ({
+    dataContractId: n.dataContractId,
+    documentTypeName: n.documentTypeName,
+    groupBy: requireTrimmed(n.groupBy, 'Group by property'),
+    aggregate: aggregateSelect(),
+    limit: requirePositiveInteger(n.limit, 'Limit'),
+    direction: n.direction || undefined,
+    where: parseJson(n.where, 'Index Pins'),
+    timeRange: parseJson(n.timeRange, 'Time Range'),
+    integerRange: parseJson(n.integerRange, 'Integer Range'),
+  });
+
+  const HAVING_BETWEEN_OPERATORS = new Set(['between', 'Between', 'BetweenExcludeBounds', 'BetweenExcludeLeft', 'BetweenExcludeRight']);
+  const parseHavingNumber = (raw) => {
+    const text = String(raw).trim();
+    if (/^-?\d+$/.test(text)) {
+      const asNumber = Number(text);
+      return Number.isSafeInteger(asNumber) ? asNumber : BigInt(text);
+    }
+    const num = Number(text);
+    if (!text || !Number.isFinite(num)) {
+      throw new Error(`Having value "${text}" is not a number.`);
+    }
+    return num;
+  };
+  const havingBound = () => {
+    const operator = n.havingOperator || '>=';
+    const raw = requireTrimmed(n.havingValue, 'Having value');
+    if (HAVING_BETWEEN_OPERATORS.has(operator)) {
+      const parts = raw.split(',').map(part => part.trim());
+      if (parts.length !== 2) {
+        throw new Error('Between operators need two comma-separated values (e.g. 2,10).');
+      }
+      return { operator, value: [parseHavingNumber(parts[0]), parseHavingNumber(parts[1])] };
+    }
+    return { operator, value: parseHavingNumber(raw) };
   };
 
   const documentsQueryPayload = () => {
@@ -591,6 +675,228 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
         throw new Error('At least one nullifier is required.');
       }
       return useProof ? c.shielded.nullifiersWithProof(nullifiers) : c.shielded.nullifiers(nullifiers);
+    }
+
+    // Identity key budgets
+    case 'getIdentityKeysRemainingBudgets': {
+      const keyIds = toNumberArray(n.keyIds);
+      if (!keyIds.length) {
+        throw new Error('At least one key ID is required.');
+      }
+      return useProof
+        ? c.identities.keysRemainingBudgetsWithProof(n.identityId, keyIds)
+        : c.identities.keysRemainingBudgets(n.identityId, keyIds);
+    }
+
+    // Data contract range / version reads
+    case 'getDataContractsByRange': {
+      const query = {
+        limit: n.limit ?? undefined,
+        startAfter: optionalText(n.startAfter),
+        startAt: optionalText(n.startAt),
+        idsOnly: n.idsOnly ? true : undefined,
+      };
+      const result = useProof ? await c.contracts.getByRangeWithProof(query) : await c.contracts.getByRange(query);
+      // With idsOnly every map value is undefined: list the IDs instead.
+      return query.idsOnly ? mapResultData(result, (map) => (map instanceof Map ? [...map.keys()] : map)) : result;
+    }
+    case 'getDataContractsLatestVersions': {
+      const contractIds = toStringArray(n.contractIds);
+      if (!contractIds.length) {
+        throw new Error('At least one data contract ID is required.');
+      }
+      const query = { contractIds, includeContracts: n.includeContracts ? true : undefined };
+      return useProof ? c.contracts.getLatestVersionsWithProof(query) : c.contracts.getLatestVersions(query);
+    }
+
+    // Ranked / grouped / joined document queries
+    case 'getDocumentsRanked': {
+      const query = { ...rankedQueryPayload(), offset: n.offset ?? undefined };
+      return useProof ? c.documents.rankedWithProof(query) : c.documents.ranked(query);
+    }
+    case 'getDocumentsHaving': {
+      const query = { ...rankedQueryPayload(), having: havingBound() };
+      return useProof ? c.documents.havingWithProof(query) : c.documents.having(query);
+    }
+    case 'getDocumentsChained': {
+      const query = {
+        dataContractId: n.dataContractId,
+        innerDocumentType: n.innerDocumentType,
+        where: parseJson(n.where, 'Inner Where'),
+        orderBy: parseJson(n.orderBy, 'Inner Order By'),
+        innerLimit: requirePositiveInteger(n.innerLimit, 'Inner limit'),
+        joinProperty: requireTrimmed(n.joinProperty, 'Join property'),
+        outerDocumentType: n.outerDocumentType,
+      };
+      return useProof ? c.documents.chainedWithProof(query) : c.documents.chained(query);
+    }
+    case 'getDocumentsComposite': {
+      const subQueries = parseJson(n.subQueries, 'Sub-Queries');
+      if (!Array.isArray(subQueries) || subQueries.length < 1 || subQueries.length > 10) {
+        throw new Error('Sub-queries must be a JSON array of 1 to 10 sub-query objects.');
+      }
+      const query = {
+        dataContractId: n.dataContractId,
+        documentType: n.documentType,
+        where: parseJson(n.where, 'Where'),
+        orderBy: parseJson(n.orderBy, 'Order By'),
+        limit: requirePositiveInteger(n.limit, 'Limit'),
+        subQueries,
+      };
+      return useProof ? c.documents.compositeWithProof(query) : c.documents.composite(query);
+    }
+
+    // DPNS tombstones
+    case 'dpnsIsNameTombstoned':
+      return c.dpns.isNameTombstoned(requireTrimmed(n.name, 'Name'));
+
+    // Yes/no vote polls
+    case 'getYesNoVotePollState': {
+      const json = parseJson(n.votePoll, 'Vote Poll');
+      if (!json || typeof json !== 'object' || Array.isArray(json)) {
+        throw new Error('Vote poll must be a VotePoll JSON object.');
+      }
+      const votePoll = VotePoll.fromJSON(json);
+      return useProof ? c.voting.yesNoVotePollStateWithProof(votePoll) : c.voting.yesNoVotePollState(votePoll);
+    }
+
+    // Contract groups
+    case 'getContractGroupInfo':
+      return useProof ? c.contractGroups.infoWithProof(n.contractGroupId) : c.contractGroups.info(n.contractGroupId);
+    case 'getContractGroupMembers': {
+      const startAfterContractId = optionalText(n.startAfterContractId);
+      let startAfter;
+      if (startAfterContractId) {
+        startAfter = { contractId: startAfterContractId };
+        const documentTypeName = optionalText(n.startAfterDocumentTypeName);
+        if (documentTypeName) startAfter.documentTypeName = documentTypeName;
+        const tokenPosition = toNumber(n.startAfterTokenPosition);
+        if (tokenPosition !== null) startAfter.tokenPosition = tokenPosition;
+      }
+      const query = {
+        contractGroupId: n.contractGroupId,
+        kind: n.kind || 'contracts',
+        startAfter,
+        limit: n.limit ?? undefined,
+      };
+      return useProof ? c.contractGroups.membersWithProof(query) : c.contractGroups.members(query);
+    }
+    case 'getContractGroupsForContract':
+      return useProof ? c.contractGroups.forContractWithProof(n.contractId) : c.contractGroups.forContract(n.contractId);
+
+    // Contract moderation reads
+    case 'getContractModerationStatus': {
+      const lists = toStringArray(n.lists);
+      const query = { contractId: n.contractId, identityId: n.identityId, lists: lists.length ? lists : undefined };
+      return useProof ? c.contracts.moderationStatusWithProof(query) : c.contracts.moderationStatus(query);
+    }
+    case 'getContractModerationEntries': {
+      const query = {
+        contractId: n.contractId,
+        list: n.list,
+        startAfter: optionalText(n.startAfter),
+        limit: n.limit ?? undefined,
+      };
+      return useProof ? c.contracts.moderationEntriesWithProof(query) : c.contracts.moderationEntries(query);
+    }
+    case 'getContractDocumentRemovals': {
+      const documentIds = toStringArray(n.documentIds);
+      const query = {
+        contractId: n.contractId,
+        documentTypeName: n.documentTypeName,
+        documentIds: documentIds.length ? documentIds : undefined,
+        startAfter: optionalText(n.startAfter),
+        limit: n.limit ?? undefined,
+      };
+      return useProof ? c.contracts.documentRemovalsWithProof(query) : c.contracts.documentRemovals(query);
+    }
+    case 'getContractTeamActions': {
+      const startAtActionId = optionalText(n.startAtActionId);
+      const query = {
+        contractId: n.contractId,
+        status: n.status,
+        startAtActionId,
+        startAtActionIdIncluded: startAtActionId ? Boolean(n.startAtActionIdIncluded) : undefined,
+        limit: n.limit ?? undefined,
+      };
+      return useProof ? c.contracts.teamActionsWithProof(query) : c.contracts.teamActions(query);
+    }
+    case 'getContractTeamActionSigners': {
+      const query = { contractId: n.contractId, status: n.status, actionId: n.actionId };
+      return useProof ? c.contracts.teamActionSignersWithProof(query) : c.contracts.teamActionSigners(query);
+    }
+    case 'getContractModerationActionCounts':
+      return useProof ? c.contracts.moderationActionCountsWithProof(n.contractId) : c.contracts.moderationActionCounts(n.contractId);
+    case 'getContractFeePots':
+      return useProof ? c.contracts.feePotsWithProof(n.contractId) : c.contracts.feePots(n.contractId);
+
+    // Decision proposals (every read is proved; no proof-info variants)
+    case 'getDecisionProposal':
+      return c.decisionProposals.get(n.proposalId);
+    case 'getDecisionProposalsByEndDate':
+      return c.decisionProposals.byEndDate({
+        endDateFrom: n.endDateFrom ?? undefined,
+        endDateTo: n.endDateTo ?? undefined,
+        startAfter: optionalText(n.startAfter),
+        limit: n.limit ?? undefined,
+      });
+    case 'getDecisionProposalsByOwner':
+      return c.decisionProposals.byOwner({ ownerId: n.ownerId, startAfter: optionalText(n.startAfter), limit: n.limit ?? undefined });
+    case 'getDecisionProposals':
+      return c.decisionProposals.byCreatedAt({ startAfter: optionalText(n.startAfter), limit: n.limit ?? undefined });
+    case 'getDecisionProposalPollState':
+      return c.decisionProposals.pollState(n.proposalId);
+    case 'getDecisionProposalMasternodeVote':
+      return c.decisionProposals.masternodeVote(n.proTxHash, n.proposalId);
+    case 'getMultipleChoiceProposal':
+      return c.decisionProposals.multipleChoice.get(n.proposalId);
+    case 'getMultipleChoiceProposalsByOwner':
+      return c.decisionProposals.multipleChoice.byOwner({ ownerId: n.ownerId, startAfter: optionalText(n.startAfter), limit: n.limit ?? undefined });
+    case 'getMultipleChoiceProposals':
+      return c.decisionProposals.multipleChoice.byCreatedAt({ startAfter: optionalText(n.startAfter), limit: n.limit ?? undefined });
+    case 'getMultipleChoiceProposalVotePoll':
+      return c.decisionProposals.multipleChoice.votePoll(n.proposalId);
+    case 'getMultipleChoiceProposalVoteState':
+      return c.decisionProposals.multipleChoice.voteState(n.proposalId);
+    case 'getMultipleChoiceProposalKeptChoice':
+      return c.decisionProposals.multipleChoice.keptChoice(n.proposalId);
+    case 'getMultipleChoiceProposalMasternodeVote':
+      return c.decisionProposals.multipleChoice.masternodeVote(n.proTxHash, n.proposalId);
+
+    // Moderation charters (every read is proved; no proof-info variants)
+    case 'getModerationSeatedCharter':
+      return c.moderationCharters.seatedCharter(n.targetContractId);
+    case 'getModerationSubmittedCharter':
+      return c.moderationCharters.submittedCharter(n.submittedCharterId);
+    case 'getModerationTeam':
+      return c.moderationCharters.team(n.targetContractId);
+    case 'getModerationSubmittedCharters':
+      return c.moderationCharters.submittedCharters({
+        targetContractId: n.targetContractId,
+        startAfter: optionalText(n.startAfter),
+        limit: n.limit ?? undefined,
+      });
+    case 'getModerationJoinRequests':
+      return c.moderationCharters.joinRequests({
+        submittedCharterId: n.submittedCharterId,
+        startAfter: optionalText(n.startAfter),
+        limit: n.limit ?? undefined,
+      });
+    case 'getModerationPendingResignationRequests':
+      return c.moderationCharters.pendingResignationRequests(n.electedCharterId);
+
+    // Private documents
+    case 'getPrivateDocumentEntries': {
+      const startPosition = parseNonNegativeBigInt(n.startPosition, 'Start position');
+      const page = await c.privateDocuments.entries(n.dataContractId, n.documentTypeName, startPosition);
+      // Entry payloads are opaque encrypted bytes: show them as hex.
+      if (!page || !Array.isArray(page.entries)) return page;
+      return {
+        ...page,
+        entries: page.entries.map(entry => (entry && entry.data instanceof Uint8Array
+          ? { ...entry, data: bytesToHex(entry.data) }
+          : entry)),
+      };
     }
 
     default:

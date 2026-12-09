@@ -18,5 +18,6 @@ export {
   PrivateKey,
   Purpose,
   SecurityLevel,
+  VotePoll,
   wallet,
 } from '../dist/evo-sdk.module.js';
