@@ -59,6 +59,11 @@ export const PENDING_OPERATIONS = {
 // no catalog operation references yet. Proof variants (`fooWithProof`) count as
 // exposed when `foo` is exposed and the site calls `fooWithProof` for the proof
 // toggle. Every entry needs a reason; remove it when the method is exposed.
+// The site builds, signs and broadcasts transitions itself and never exports
+// signed bytes, so a raw-transport UI would need a signed-payload import flow and
+// per-variant rendering of StateTransitionProofResultType. The hash-based
+// waitForStateTransitionResult query already covers status lookup.
+const RAW_STATE_TRANSITION_REASON = 'Deferred: takes a pre-signed StateTransition object; the site has no signed-payload import/export flow and these wrappers duplicate what every transition operation already does internally.';
 const NOT_YET_TRIAGED = 'Not yet exposed in the website UI; awaiting implementation.';
 export const PENDING_SDK_METHODS = {
   // contractGroups
@@ -162,11 +167,11 @@ export const PENDING_SDK_METHODS = {
   'privateDocuments.scanContactRequests': NOT_YET_TRIAGED,
   'privateDocuments.sealContactRequest': NOT_YET_TRIAGED,
   // stateTransitions
-  'stateTransitions.broadcastAndWait': NOT_YET_TRIAGED,
-  'stateTransitions.broadcastAndWaitForAffectedState': NOT_YET_TRIAGED,
-  'stateTransitions.broadcastStateTransition': NOT_YET_TRIAGED,
-  'stateTransitions.waitForAffectedState': NOT_YET_TRIAGED,
-  'stateTransitions.waitForResponse': NOT_YET_TRIAGED,
+  'stateTransitions.broadcastAndWait': RAW_STATE_TRANSITION_REASON,
+  'stateTransitions.broadcastAndWaitForAffectedState': RAW_STATE_TRANSITION_REASON,
+  'stateTransitions.broadcastStateTransition': RAW_STATE_TRANSITION_REASON,
+  'stateTransitions.waitForAffectedState': RAW_STATE_TRANSITION_REASON,
+  'stateTransitions.waitForResponse': RAW_STATE_TRANSITION_REASON,
   // tokens
   'tokens.configUpdate': NOT_YET_TRIAGED,
   // voting
