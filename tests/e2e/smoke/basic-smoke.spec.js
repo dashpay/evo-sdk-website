@@ -407,6 +407,7 @@ test.describe('Query Categories and Types UI Tests', () => {
       'System & Utility',
       'Platform Address Queries',
       'Shielded Queries',
+      'Encrypted Fields',
       'Contract Groups',
       'Contract Moderation',
       'Decision Proposals',
@@ -481,6 +482,7 @@ test.describe('Query Categories and Types UI Tests', () => {
       'Get Document Sum',
       'Get Document Average',
       'Get Document History',
+      'Get Contest Fund to Join',
       'Get Ranked Documents',
       'Get Documents Having',
       'Get Chained Documents',
@@ -617,7 +619,8 @@ test.describe('Query Categories and Types UI Tests', () => {
       'Get Token Distribution Last Claim',
       'Get Token Total Supply',
       'Get Token Balances for Identity',
-      'Get Token Price by Contract'
+      'Get Token Price by Contract',
+      'Calculate Token ID'
     ];
 
     const missing = expected.filter(type => !queryTypes.includes(type));
@@ -780,7 +783,7 @@ test.describe('Query Categories and Types UI Tests', () => {
     {
       category: 'privateDocuments',
       label: 'Private Documents',
-      expected: ['Get Private Document Entries']
+      expected: ['Seal Private Contact Request', 'Scan Private Contact Requests', 'Get Private Document Entries']
     }
   ].forEach(({ category, label, expected }) => {
     test(`should populate ${label} query types correctly`, async () => {

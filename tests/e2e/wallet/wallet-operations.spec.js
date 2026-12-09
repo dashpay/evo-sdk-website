@@ -11,12 +11,21 @@ const { testData } = require('../fixtures/test-data');
  */
 
 const wallet = testData.wallet;
+const derivation = testData.walletDerivation;
 const CATEGORY = 'keyGeneration';
+const DERIVATION_CATEGORY = 'keyDerivation';
 
 async function runWalletOperation(evoSdkPage, operation, parameters = {}) {
   await evoSdkPage.setupQuery(CATEGORY, operation, parameters, { operationType: 'wallet' });
   return evoSdkPage.executeQueryAndGetResult();
 }
+
+async function runDerivation(evoSdkPage, operation, parameters = {}) {
+  await evoSdkPage.setupQuery(DERIVATION_CATEGORY, operation, parameters, { operationType: 'wallet' });
+  return evoSdkPage.executeQueryAndGetResult();
+}
+
+const unquote = result => result.replace(/^"|"$/g, '').trim();
 
 test.describe('Wallet operations', () => {
   let evoSdkPage;
@@ -246,6 +255,168 @@ test.describe('Wallet operations', () => {
     const { result, hasError } = await evoSdkPage.executeQueryAndGetResult();
     expect(hasError).toBe(false);
     expect(JSON.parse(result).network).toBe('testnet');
+    expect(externalRequests).toEqual([]);
+  });
+});
+
+test.describe('Wallet key derivation', () => {
+  let evoSdkPage;
+
+  test.beforeEach(async ({ page }) => {
+    evoSdkPage = new EvoSdkPage(page);
+    await evoSdkPage.initialize('testnet');
+  });
+
+  test('deriveKeyFromSeedPhrase matches the reference key for the selected network', async () => {
+    const testnetRun = await runDerivation(evoSdkPage, 'walletDeriveKeyFromSeedPhrase', { mnemonic: wallet.mnemonic });
+    expect(testnetRun.hasError).toBe(false);
+    expect(JSON.parse(testnetRun.result)).toEqual({
+      privateKeyWif: derivation.seedPhrase.testnet.privateKeyWif,
+      privateKeyHex: derivation.seedPhrase.privateKeyHex,
+      publicKey: derivation.seedPhrase.publicKey,
+      address: derivation.seedPhrase.testnet.address,
+      network: 'testnet'
+    });
+
+    const withPassphrase = await runDerivation(evoSdkPage, 'walletDeriveKeyFromSeedPhrase', {
+      mnemonic: wallet.mnemonic,
+      passphrase: 'TREZOR'
+    });
+    expect(withPassphrase.hasError).toBe(false);
+    expect(JSON.parse(withPassphrase.result).address).toBe(derivation.seedPhrase.trezorTestnetAddress);
+
+    await evoSdkPage.setNetwork('mainnet');
+    const mainnetRun = await runDerivation(evoSdkPage, 'walletDeriveKeyFromSeedPhrase', { mnemonic: wallet.mnemonic });
+    expect(mainnetRun.hasError).toBe(false);
+    const mainnetKey = JSON.parse(mainnetRun.result);
+    expect(mainnetKey.network).toBe('mainnet');
+    expect(mainnetKey.address).toBe(derivation.seedPhrase.mainnet.address);
+    expect(mainnetKey.privateKeyWif).toBe(derivation.seedPhrase.mainnet.privateKeyWif);
+  });
+
+  test('deriveKeyFromSeedWithPath derives the first BIP44 testnet address', async () => {
+    const { result, hasError } = await runDerivation(evoSdkPage, 'walletDeriveKeyFromSeedWithPath', {
+      mnemonic: wallet.mnemonic,
+      path: derivation.bip44FirstAddress.path
+    });
+    expect(hasError).toBe(false);
+    const key = JSON.parse(result);
+    expect(key.path).toBe(derivation.bip44FirstAddress.path);
+    expect(key.privateKeyWif).toBe(derivation.bip44FirstAddress.privateKeyWif);
+    expect(key.address).toBe(derivation.bip44FirstAddress.address);
+  });
+
+  test('deriveKeyFromSeedWithPath reports an invalid path', async () => {
+    const { result, hasError } = await runDerivation(evoSdkPage, 'walletDeriveKeyFromSeedWithPath', {
+      mnemonic: wallet.mnemonic,
+      path: 'not-a-path'
+    });
+    expect(hasError).toBe(true);
+    expect(result).toContain('Invalid derivation path');
+  });
+
+  test('extended keys chain: account xprv -> xpub -> child xpubs', async () => {
+    const account = await runDerivation(evoSdkPage, 'walletDeriveKeyFromSeedWithExtendedPath', {
+      mnemonic: wallet.mnemonic,
+      path: derivation.bip44Account.path
+    });
+    expect(account.hasError).toBe(false);
+    const accountKey = JSON.parse(account.result);
+    expect(accountKey.xprv).toBe(derivation.bip44Account.xprv);
+    expect(accountKey.xpub).toBe(derivation.bip44Account.xpub);
+
+    const converted = await runDerivation(evoSdkPage, 'walletXprvToXpub', { xprv: accountKey.xprv });
+    expect(converted.hasError).toBe(false);
+    expect(unquote(converted.result)).toBe(derivation.bip44Account.xpub);
+
+    const child0 = await runDerivation(evoSdkPage, 'walletDeriveChildPublicKey', { xpub: accountKey.xpub, index: 0 });
+    expect(child0.hasError).toBe(false);
+    expect(unquote(child0.result)).toBe(derivation.bip44Account.childXpub0);
+
+    const child1 = await runDerivation(evoSdkPage, 'walletDeriveChildPublicKey', { xpub: accountKey.xpub, index: 1 });
+    expect(child1.hasError).toBe(false);
+    expect(unquote(child1.result)).toBe(derivation.bip44Account.childXpub1);
+
+    // A public key cannot derive hardened children; the SDK error must surface.
+    const hardened = await runDerivation(evoSdkPage, 'walletDeriveChildPublicKey', {
+      xpub: accountKey.xpub, index: 0, hardened: true
+    });
+    expect(hardened.hasError).toBe(true);
+    expect(hardened.result).toContain('hardened');
+  });
+
+  test('deriveDashpayContactKey derives the DIP15 contact key', async () => {
+    const contact = derivation.dashpayContact;
+    const { result, hasError } = await runDerivation(evoSdkPage, 'walletDeriveDashpayContactKey', {
+      mnemonic: wallet.mnemonic,
+      senderIdentityId: contact.senderIdentityId,
+      receiverIdentityId: contact.receiverIdentityId,
+      account: 0,
+      addressIndex: 0
+    });
+    expect(hasError).toBe(false);
+    const key = JSON.parse(result);
+    expect(key.path).toBe(contact.path);
+    expect(key.privateKeyWif).toBe(contact.privateKeyWif);
+    expect(key.address).toBe(contact.address);
+    expect(key.dipStandard).toBe('DIP15');
+  });
+
+  test('derivation path builders use their own coin type regardless of the selector', async () => {
+    const cases = [
+      ['walletDerivationPathBip44Mainnet', { account: 0, change: 1, index: 7 }, "m/44'/5'/0'/1/7"],
+      ['walletDerivationPathBip44Testnet', { account: 2, change: 0, index: 3 }, "m/44'/1'/2'/0/3"],
+      ['walletDerivationPathDip9Mainnet', { featureType: 5, account: 0, index: 1 }, "m/9'/5'/5'/0/1"],
+      ['walletDerivationPathDip9Testnet', { featureType: 15, account: 0, index: 0 }, "m/9'/1'/15'/0/0"],
+      ['walletDerivationPathDip13Mainnet', { account: 3 }, "m/9'/5'/3'"],
+      ['walletDerivationPathDip13Testnet', { account: 0 }, "m/9'/1'/0'"]
+    ];
+    for (const [operation, parameters, expectedPath] of cases) {
+      const { result, hasError } = await runDerivation(evoSdkPage, operation, parameters);
+      expect(hasError, operation).toBe(false);
+      expect(JSON.parse(result).path, operation).toBe(expectedPath);
+    }
+  });
+
+  test('derivation path builders prefill their index defaults', async ({ page }) => {
+    await evoSdkPage.setupQuery(DERIVATION_CATEGORY, 'walletDerivationPathDip9Testnet', {}, { operationType: 'wallet' });
+    await expect(page.locator('[data-input-name="featureType"]')).toHaveValue('5');
+    await expect(page.locator('[data-input-name="account"]')).toHaveValue('0');
+    const { result, hasError } = await evoSdkPage.executeQueryAndGetResult();
+    expect(hasError).toBe(false);
+    expect(JSON.parse(result).path).toBe("m/9'/1'/5'/0/0");
+  });
+
+  test('derivation path builders reject indices the wasm boundary would wrap', async () => {
+    const { result, hasError } = await runDerivation(evoSdkPage, 'walletDerivationPathBip44Testnet', {
+      account: 2147483648, change: 0, index: 0
+    });
+    expect(hasError).toBe(true);
+    expect(result).toContain('Account must be an integer from 0 to 2147483647');
+  });
+
+  test('derivation helpers render secrets as password fields and issue no external requests', async ({ page }) => {
+    await evoSdkPage.setupQuery(DERIVATION_CATEGORY, 'walletXprvToXpub', {}, { operationType: 'wallet' });
+    await expect(page.locator('[data-input-name="xprv"]')).toHaveAttribute('type', 'password');
+
+    const externalRequests = [];
+    await page.route(/.*/, route => {
+      const url = new URL(route.request().url());
+      if (!['localhost', '127.0.0.1'].includes(url.hostname)) {
+        externalRequests.push(url.href);
+        return route.abort();
+      }
+      return route.continue();
+    });
+    await evoSdkPage.setupQuery(DERIVATION_CATEGORY, 'walletDeriveKeyFromSeedWithPath', {
+      mnemonic: wallet.mnemonic,
+      path: derivation.bip44FirstAddress.path
+    }, { operationType: 'wallet' });
+    await expect(page.locator('[data-input-name="mnemonic"]')).toHaveAttribute('type', 'password');
+    externalRequests.length = 0;
+    const { result, hasError } = await evoSdkPage.executeQueryAndGetResult();
+    expect(hasError).toBe(false);
+    expect(JSON.parse(result).address).toBe(derivation.bip44FirstAddress.address);
     expect(externalRequests).toEqual([]);
   });
 });
