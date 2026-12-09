@@ -2225,15 +2225,21 @@ Returns:
 
 Example:
 ```javascript
-import { IdentitySigner } from '@dashevo/evo-sdk';
-
-const identity = await sdk.identities.fetch("<identityId>");
-if (!identity) throw new Error('Identity not found');
+import { IdentityPublicKeyInCreation, IdentitySigner, PrivateKey } from '@dashevo/evo-sdk';
+const identity = await sdk.identities.fetch(identityId);
 const signer = new IdentitySigner();
 signer.addKeyFromWif(privateKeyWif);
-
-const disabledKeyIds = disablePublicKeys?.split(',').map(value => Number(value.trim()));
-await sdk.identities.update({ identity, addPublicKeys, disablePublicKeys: disabledKeyIds, signer });
+const newKey = PrivateKey.fromWIF(newKeyWif);
+signer.addKey(newKey);
+const addPublicKeys = [new IdentityPublicKeyInCreation({
+  keyId: Number(keyId),
+  purpose: 'AUTHENTICATION',
+  securityLevel: 'HIGH',
+  keyType: 'ECDSA_SECP256K1',
+  data: newKey.getPublicKey().toBytes(),
+  totalBudget: BigInt(totalBudget),
+})];
+await sdk.identities.update({ identity, addPublicKeys, signer });
 ```
 
 **Identity Credit Transfer** - `identities.creditTransfer`

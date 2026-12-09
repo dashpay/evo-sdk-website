@@ -2145,7 +2145,8 @@
               "type": "textarea",
               "label": "Keys to Add (JSON array)",
               "required": false,
-              "placeholder": "[{\"keyType\":\"ECDSA_HASH160\",\"purpose\":\"AUTHENTICATION\",\"data\":\"base64_key_data\"}]"
+              "placeholder": "[{\"keyId\":5,\"purpose\":\"AUTHENTICATION\",\"securityLevel\":\"HIGH\",\"keyType\":\"ECDSA_SECP256K1\",\"privateKeyWif\":\"NEW_KEY_WIF\",\"totalBudget\":\"1000000\"}]",
+              "help": "Sign the update with the identity's MASTER WIF. Each new key needs an unused keyId, purpose, securityLevel, keyType (ECDSA_SECP256K1 or ECDSA_HASH160), and its own privateKeyWif to prove possession. Optional fields include isReadOnly (boolean) and contractBounds ({ \"$type\": \"singleContract\", \"id\": \"BASE58_CONTRACT_ID\" }). Bounds may also use documentType (with documentTypeName) or contractGroup (protocol 14+). On protocol 14+, AUTHENTICATION keys below MASTER can set totalBudget (credits) and expiresAt (Unix time in milliseconds). Use decimal strings for these limits."
             },
             {
               "name": "disablePublicKeys",
@@ -2155,7 +2156,8 @@
               "placeholder": "2,3,5"
             }
           ],
-          "sdk_method": "identities.update"
+          "sdk_method": "identities.update",
+          "sdk_example": "import { IdentityPublicKeyInCreation, IdentitySigner, PrivateKey } from '@dashevo/evo-sdk';\nconst identity = await sdk.identities.fetch(identityId);\nconst signer = new IdentitySigner();\nsigner.addKeyFromWif(privateKeyWif);\nconst newKey = PrivateKey.fromWIF(newKeyWif);\nsigner.addKey(newKey);\nconst addPublicKeys = [new IdentityPublicKeyInCreation({\n  keyId: Number(keyId),\n  purpose: 'AUTHENTICATION',\n  securityLevel: 'HIGH',\n  keyType: 'ECDSA_SECP256K1',\n  data: newKey.getPublicKey().toBytes(),\n  totalBudget: BigInt(totalBudget),\n})];\nawait sdk.identities.update({ identity, addPublicKeys, signer });"
         },
         "identityCreditTransfer": {
           "label": "Identity Credit Transfer",

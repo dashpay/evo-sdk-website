@@ -1,4 +1,6 @@
+import { ContractBounds, IdentityPublicKeyInCreation, PrivateKey, Purpose, SecurityLevel } from '../sdk-types.js';
 import { createSigner } from '../transition-auth.js';
+import { hasValue, required, unsignedBigInt, unsignedInteger } from './inputs.js';
 
 const IDENTITY_FIELDS = [
   { name: 'addPublicKeys', group: 'Identity', produces: 'addPublicKeys' },
@@ -8,11 +10,6 @@ const IDENTITY_FIELDS = [
   { name: 'toAddress', group: 'SDK Options', produces: 'toAddress' },
   { name: 'coreFeePerByte', group: 'SDK Options', produces: 'coreFeePerByte' },
 ];
-
-function required(value, label) {
-  if (value === undefined || value === null || value === '') throw new Error(`${label} is required`);
-  return value;
-}
 
 export function parseDisablePublicKeyIds(value) {
   if (value === undefined || value === null || value === '') return undefined;
@@ -30,6 +27,71 @@ export function parseDisablePublicKeyIds(value) {
   });
 }
 
+function parseAddedKeyEntries(value) {
+  if (!hasValue(value)) return undefined;
+  let entries;
+  try {
+    entries = typeof value === 'string' ? JSON.parse(value) : value;
+  } catch {
+    throw new Error('Keys to add must be a valid JSON array');
+  }
+  if (!Array.isArray(entries)) throw new Error('Keys to add must be a JSON array');
+  return entries;
+}
+
+// Validates one key to add. The private key stays out of every error message.
+function prepareAddedKey(entry, index) {
+  const label = `Key to add #${index + 1}`;
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+    throw new Error(`${label} must be an object`);
+  }
+
+  const { purpose, securityLevel, keyType, isReadOnly, privateKeyWif } = entry;
+  const keyId = unsignedInteger(entry.keyId, `${label} keyId`, 0xffffffff);
+  if (typeof purpose !== 'string' || typeof Purpose[purpose] !== 'number') {
+    throw new Error(`${label} purpose must be a named SDK key purpose`);
+  }
+  if (typeof securityLevel !== 'string' || typeof SecurityLevel[securityLevel] !== 'number') {
+    throw new Error(`${label} securityLevel must be MASTER, CRITICAL, HIGH, or MEDIUM`);
+  }
+  if (keyType !== 'ECDSA_SECP256K1' && keyType !== 'ECDSA_HASH160') {
+    throw new Error(`${label} keyType must be ECDSA_SECP256K1 or ECDSA_HASH160`);
+  }
+  if (isReadOnly !== undefined && typeof isReadOnly !== 'boolean') {
+    throw new Error(`${label} isReadOnly must be a boolean`);
+  }
+
+  const options = { keyId, purpose, securityLevel, keyType, isReadOnly: isReadOnly ?? false };
+  if (hasValue(entry.totalBudget)) options.totalBudget = unsignedBigInt(entry.totalBudget, `${label} totalBudget`);
+  if (hasValue(entry.expiresAt)) options.expiresAt = unsignedBigInt(entry.expiresAt, `${label} expiresAt`);
+  if ((options.totalBudget !== undefined || options.expiresAt !== undefined)
+    && (purpose !== 'AUTHENTICATION' || securityLevel === 'MASTER')) {
+    throw new Error(`${label} limits require an AUTHENTICATION key below MASTER`);
+  }
+  if (hasValue(entry.contractBounds)) {
+    try {
+      options.contractBounds = ContractBounds.fromJSON(entry.contractBounds);
+    } catch {
+      throw new Error(`${label} contractBounds must contain a valid bound type and Base58 ID`);
+    }
+  }
+
+  if (typeof privateKeyWif !== 'string' || !privateKeyWif.trim()) {
+    throw new Error(`${label} privateKeyWif is required`);
+  }
+  let privateKey;
+  try {
+    privateKey = PrivateKey.fromWIF(privateKeyWif.trim());
+  } catch {
+    throw new Error(`${label} privateKeyWif must be a valid WIF`);
+  }
+  options.data = keyType === 'ECDSA_HASH160'
+    ? Uint8Array.from(privateKey.getPublicKeyHash().match(/../g), byte => parseInt(byte, 16))
+    : privateKey.getPublicKey().toBytes();
+
+  return { publicKey: new IdentityPublicKeyInCreation(options), privateKey };
+}
+
 async function identityContext(values, sdk) {
   const identityId = required(values.identityId, 'Identity ID');
   const identity = await sdk.identities.fetch(identityId);
@@ -37,9 +99,9 @@ async function identityContext(values, sdk) {
   return { identity, signer: createSigner(values.privateKeyWif), identityId };
 }
 
-function renderContext(values) {
+function renderContext(values, imports = 'IdentitySigner') {
   return [
-    "import { IdentitySigner } from '@dashevo/evo-sdk';",
+    `import { ${imports} } from '@dashevo/evo-sdk';`,
     '',
     `const identity = await sdk.identities.fetch(${JSON.stringify(values.identityId || '<identityId>')});`,
     "if (!identity) throw new Error('Identity not found');",
@@ -70,11 +132,37 @@ export const identityTransitionOperations = {
   identityUpdate: {
     sdkMethod: 'identities.update', fields: IDENTITY_FIELDS,
     async prepare(values, sdk) {
-      const { identity, signer, identityId } = await identityContext(values, sdk);
+      const keysToAdd = parseAddedKeyEntries(values.addPublicKeys)?.map(prepareAddedKey);
       const disablePublicKeys = parseDisablePublicKeyIds(values.disablePublicKeys);
-      return { options: { identity, addPublicKeys: values.addPublicKeys || undefined, disablePublicKeys, signer }, context: { identityId } };
+      const { identity, signer, identityId } = await identityContext(values, sdk);
+      // Each new key signs its own registration, so the signer needs it too.
+      keysToAdd?.forEach(({ privateKey }) => signer.addKey(privateKey));
+      const addPublicKeys = keysToAdd?.map(({ publicKey }) => publicKey);
+      return { options: { identity, addPublicKeys, disablePublicKeys, signer }, context: { identityId } };
     },
     async execute(prepared, sdk) { await sdk.identities.update(prepared.options); return { status: 'success', identityId: prepared.context.identityId, message: 'Identity updated successfully' }; },
-    renderCode(values) { return [...renderContext(values), '', "const disabledKeyIds = disablePublicKeys?.split(',').map(value => Number(value.trim()));", 'await sdk.identities.update({ identity, addPublicKeys, disablePublicKeys: disabledKeyIds, signer });'].join('\n'); },
+    renderCode(values) {
+      return [
+        ...renderContext(values, 'ContractBounds, IdentityPublicKeyInCreation, IdentitySigner, PrivateKey'),
+        '',
+        '// Set addPublicKeysJson and disablePublicKeys from the form inputs.',
+        'const addPublicKeys = addPublicKeysJson?.trim() ? JSON.parse(addPublicKeysJson).map(key => {',
+        '  const privateKey = PrivateKey.fromWIF(key.privateKeyWif.trim());',
+        '  const data = key.keyType === "ECDSA_HASH160"',
+        '    ? Uint8Array.from(privateKey.getPublicKeyHash().match(/../g), byte => parseInt(byte, 16))',
+        '    : privateKey.getPublicKey().toBytes();',
+        '  signer.addKey(privateKey);',
+        '  return new IdentityPublicKeyInCreation({',
+        '    keyId: Number(key.keyId), purpose: key.purpose, securityLevel: key.securityLevel,',
+        '    keyType: key.keyType, data, isReadOnly: key.isReadOnly ?? false,',
+        '    contractBounds: key.contractBounds ? ContractBounds.fromJSON(key.contractBounds) : undefined,',
+        '    totalBudget: key.totalBudget == null || key.totalBudget === "" ? undefined : BigInt(key.totalBudget),',
+        '    expiresAt: key.expiresAt == null || key.expiresAt === "" ? undefined : BigInt(key.expiresAt),',
+        '  });',
+        '}) : undefined;',
+        "const disabledKeyIds = disablePublicKeys?.trim() ? disablePublicKeys.split(',').map(value => Number(value.trim())) : undefined;",
+        'await sdk.identities.update({ identity, addPublicKeys, disablePublicKeys: disabledKeyIds, signer });',
+      ].join('\n');
+    },
   },
 };

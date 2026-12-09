@@ -1,5 +1,6 @@
 export {
   AssetLockProof,
+  ContractBounds,
   CoreScript,
   DataContract,
   Document,
