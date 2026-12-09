@@ -39,6 +39,15 @@ export async function ensureClient(force = false) {
   return client;
 }
 
+// Client for operations that run entirely in the local wasm runtime (for
+// example tokens.calculateId and encryptedFor.*): their facade methods only
+// initialize wasm and never use the connection, so reuse the current client
+// when there is one and otherwise hand back a disconnected instance instead
+// of opening a platform connection that the operation would not use.
+export function getLocalClient() {
+  return state.client || new EvoSDK(buildClientOptions());
+}
+
 export function applyAdvancedConfig() {
   const options = {};
   const platformVersion = parseInt(elements.platformVersion?.value || '', 10);
