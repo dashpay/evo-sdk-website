@@ -265,6 +265,12 @@ test('rejects a nested example that calls the parent facade instead', () => {
   })), /must call decisionProposals\.multipleChoice\.get exactly once/);
 });
 
+test('rejects a nested example that skips the parent facade', () => {
+  assert.throws(() => extractTypes(surfaceFixture({
+    input: { sdk_example: "const result = await sdk.multipleChoice.get('id');" },
+  })), /must call decisionProposals\.multipleChoice\.get exactly once/);
+});
+
 test('fails for an unknown nested facade path', () => {
   assert.throws(() => extractTypes(surfaceFixture({ sdkMethod: 'decisionProposals.missing.get' })), /Invalid sdk_method/);
 });

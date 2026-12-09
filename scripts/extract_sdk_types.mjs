@@ -69,7 +69,10 @@ function findClass(source, className) {
 // Enumerate every public facade method reachable from the EvoSDK class (for
 // example `contracts.fetch` or `decisionProposals.multipleChoice.get`) plus the
 // package-level namespaces in NAMESPACE_FILES. The coverage test uses this to
-// require that every SDK method is exposed or recorded as pending.
+// require that every SDK method is exposed or recorded as pending. Static
+// members (EvoSDK factories, setLogLevel, ranked-query constants) and the
+// client lifecycle methods on EvoSDK itself are configuration, not
+// operations, and are intentionally outside the surface.
 export function sdkSurface(dist) {
   const surface = {};
   const sdkFile = path.join(dist, 'sdk.d.ts');
@@ -252,22 +255,36 @@ function validateInputMappings(entry, method) {
 function validateSdkExample(entry, method) {
   if (!entry.sdkExample) return;
   const source = ts.createSourceFile('example.ts', entry.sdkExample, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  // Nested facades (`decisionProposals.multipleChoice.get`) are matched on
-  // their last two segments: `sdk.decisionProposals.multipleChoice.get()`.
-  const [expectedNamespace, expectedMethod] = entry.sdkMethod.split('.').slice(-2);
+  // The call's property-access chain must end with the full sdk_method path,
+  // so nested facades need `sdk.decisionProposals.multipleChoice.get()`, not
+  // just `x.multipleChoice.get()`.
+  const expectedPath = entry.sdkMethod.split('.');
+  const namespace = expectedPath.slice(0, -1).join('.');
   let matchingCalls = 0;
-  // Instance-method examples must use the three-part `sdk.namespace.method()`
-  // shape; only package-level namespaces (NAMESPACE_FILES) may call the
-  // namespace identifier directly (`wallet.method()`), so a stray two-part
-  // call on any other namespace still fails validation.
-  const packageLevel = Object.prototype.hasOwnProperty.call(NAMESPACE_FILES, expectedNamespace);
+  // Instance-method examples must use the `sdk.namespace.method()` shape; only
+  // package-level namespaces (NAMESPACE_FILES) may call the namespace
+  // identifier directly (`wallet.method()`), so a stray two-part call on any
+  // other namespace still fails validation.
+  const packageLevel = Object.prototype.hasOwnProperty.call(NAMESPACE_FILES, namespace);
+  function accessChain(expression) {
+    const names = [];
+    let current = expression;
+    while (ts.isPropertyAccessExpression(current)) {
+      names.unshift(current.name.text);
+      current = current.expression;
+    }
+    return { names, root: current };
+  }
+  function matchesExpectedCall(callee) {
+    const { names, root } = accessChain(callee);
+    if (names.length >= expectedPath.length
+      && expectedPath.every((part, i) => names[names.length - expectedPath.length + i] === part)) return true;
+    return packageLevel && expectedPath.length === 2 && ts.isIdentifier(root)
+      && root.text === expectedPath[0] && names.length === 1 && names[0] === expectedPath[1];
+  }
   function visit(node) {
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
-      && node.expression.name.text === expectedMethod
-      && ((ts.isPropertyAccessExpression(node.expression.expression)
-        && node.expression.expression.name.text === expectedNamespace)
-        || (packageLevel && ts.isIdentifier(node.expression.expression)
-          && node.expression.expression.text === expectedNamespace))) {
+      && matchesExpectedCall(node.expression)) {
       matchingCalls += 1;
       const argument = node.arguments[0];
       const options = method.parameters[0];

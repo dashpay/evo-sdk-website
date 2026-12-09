@@ -68,7 +68,7 @@ describe('SDK facade surface coverage', () => {
   const source = readSourceTree(new URL('../../public/src/', import.meta.url));
   const isProofVariantOfExposed = ({ namespace, method }) => method.endsWith('WithProof')
     && referenced.has(`${namespace}.${method.slice(0, -'WithProof'.length)}`)
-    && new RegExp(`\\b${method}\\b`).test(source);
+    && new RegExp(`\\.${method}\\(`).test(source);
 
   it('enumerates the installed SDK facades, including nested facades', () => {
     expect(Object.keys(catalog.surface)).toEqual(expect.arrayContaining(['identities', 'documents', 'wallet']));
