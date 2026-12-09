@@ -115,7 +115,7 @@ Playwright config defines 4 test projects: `site-tests`, `smoke-tests`, `paralle
 3. Run `yarn generate` to update documentation
 4. Add test parameters to `tests/e2e/fixtures/test-data.js`
 
-Every operation in `sdk-operation-catalog.json` must either be exposed in the UI or listed in `PENDING_OPERATIONS` in `public/src/definitions-data.js` with a reason. `tests/unit/definitions-data.test.js` enforces this, so an SDK upgrade that adds methods fails unit tests until each new method is implemented or recorded as pending.
+Every operation in `sdk-operation-catalog.json` must either be exposed in the UI or listed in `PENDING_OPERATIONS` in `public/src/definitions-data.js` with a reason. In addition, every public SDK facade method in the catalog's declaration-derived `surface` (including nested facades such as `decisionProposals.multipleChoice`) must be referenced by an operation's `sdk_method`, be a wired `*WithProof` variant of an exposed method, or be listed in `PENDING_SDK_METHODS` with a reason. `tests/unit/definitions-data.test.js` enforces both, so an SDK upgrade that adds methods fails unit tests until each new method is implemented or recorded as pending.
 
 ### Documentation Generation
 

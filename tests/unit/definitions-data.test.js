@@ -5,6 +5,7 @@ import {
   getTypeConfig,
   filterDefinitions,
   PENDING_OPERATIONS,
+  PENDING_SDK_METHODS,
   SUPPORTED_QUERIES,
   SUPPORTED_TRANSITIONS,
   WALLET_CATEGORY_DEFINITIONS,
@@ -41,11 +42,61 @@ describe('SDK operation UI coverage', () => {
   });
 
   it('records a useful reason for every pending operation', () => {
+    for (const reason of Object.values(PENDING_SDK_METHODS)) {
+      expect(reason.trim().length).toBeGreaterThan(10);
+    }
     for (const pending of Object.values(PENDING_OPERATIONS)) {
       for (const reason of Object.values(pending)) {
         expect(reason.trim().length).toBeGreaterThan(10);
       }
     }
+  });
+});
+
+function readSourceTree(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).map(entry => {
+    const target = new URL(`${entry.name}${entry.isDirectory() ? '/' : ''}`, dir);
+    if (entry.isDirectory()) return readSourceTree(target);
+    return entry.name.endsWith('.js') ? fs.readFileSync(target, 'utf8') : '';
+  }).join('\n');
+}
+
+describe('SDK facade surface coverage', () => {
+  const surface = Object.entries(catalog.surface).flatMap(([namespace, entry]) =>
+    entry.methods.map(method => ({ namespace, method, key: `${namespace}.${method}` })));
+  const referenced = new Set(catalog.operations.map(operation => operation.sdkMethod));
+  const source = readSourceTree(new URL('../../public/src/', import.meta.url));
+  const isProofVariantOfExposed = ({ namespace, method }) => method.endsWith('WithProof')
+    && referenced.has(`${namespace}.${method.slice(0, -'WithProof'.length)}`)
+    && new RegExp(`\\b${method}\\b`).test(source);
+
+  it('enumerates the installed SDK facades, including nested facades', () => {
+    expect(Object.keys(catalog.surface)).toEqual(expect.arrayContaining(['identities', 'documents', 'wallet']));
+    expect(surface.length).toBeGreaterThan(100);
+  });
+
+  it('classifies every public SDK method as exposed or pending', () => {
+    const unclassified = surface
+      .filter(item => !referenced.has(item.key) && !isProofVariantOfExposed(item) && !(item.key in PENDING_SDK_METHODS))
+      .map(item => item.key);
+    expect(unclassified).toEqual([]);
+  });
+
+  it('lists only real, still-unexposed SDK methods as pending', () => {
+    const surfaceKeys = new Set(surface.map(item => item.key));
+    const stale = Object.keys(PENDING_SDK_METHODS).filter(key => !surfaceKeys.has(key) || referenced.has(key)
+      || isProofVariantOfExposed({ namespace: key.slice(0, key.lastIndexOf('.')), method: key.slice(key.lastIndexOf('.') + 1) }));
+    expect(stale).toEqual([]);
+  });
+
+  it('wires the proof variant whenever an exposed method has one', () => {
+    const unwired = surface
+      .filter(({ namespace, method }) => method.endsWith('WithProof')
+        && referenced.has(`${namespace}.${method.slice(0, -'WithProof'.length)}`)
+        && !isProofVariantOfExposed({ namespace, method })
+        && !(`${namespace}.${method}` in PENDING_SDK_METHODS))
+      .map(item => item.key);
+    expect(unwired).toEqual([]);
   });
 });
 
