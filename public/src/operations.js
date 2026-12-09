@@ -90,6 +90,12 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
     return trimmed || undefined;
   };
 
+  // The wasm query deserializers reject explicit undefined (sent as null)
+  // for non-optional fields such as booleans, so omit unset keys entirely.
+  const compact = (object) => Object.fromEntries(
+    Object.entries(object).filter(([, value]) => value !== undefined),
+  );
+
   const requirePositiveInteger = (value, label) => {
     const num = toNumber(value);
     if (num === null || !Number.isInteger(num) || num <= 0) {
@@ -690,12 +696,12 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
 
     // Data contract range / version reads
     case 'getDataContractsByRange': {
-      const query = {
+      const query = compact({
         limit: n.limit ?? undefined,
         startAfter: optionalText(n.startAfter),
         startAt: optionalText(n.startAt),
         idsOnly: n.idsOnly ? true : undefined,
-      };
+      });
       const result = useProof ? await c.contracts.getByRangeWithProof(query) : await c.contracts.getByRange(query);
       // With idsOnly every map value is undefined: list the IDs instead.
       return query.idsOnly ? mapResultData(result, (map) => (map instanceof Map ? [...map.keys()] : map)) : result;
@@ -705,21 +711,21 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
       if (!contractIds.length) {
         throw new Error('At least one data contract ID is required.');
       }
-      const query = { contractIds, includeContracts: n.includeContracts ? true : undefined };
+      const query = compact({ contractIds, includeContracts: n.includeContracts ? true : undefined });
       return useProof ? c.contracts.getLatestVersionsWithProof(query) : c.contracts.getLatestVersions(query);
     }
 
     // Ranked / grouped / joined document queries
     case 'getDocumentsRanked': {
-      const query = { ...rankedQueryPayload(), offset: n.offset ?? undefined };
+      const query = compact({ ...rankedQueryPayload(), offset: n.offset ?? undefined });
       return useProof ? c.documents.rankedWithProof(query) : c.documents.ranked(query);
     }
     case 'getDocumentsHaving': {
-      const query = { ...rankedQueryPayload(), having: havingBound() };
+      const query = compact({ ...rankedQueryPayload(), having: havingBound() });
       return useProof ? c.documents.havingWithProof(query) : c.documents.having(query);
     }
     case 'getDocumentsChained': {
-      const query = {
+      const query = compact({
         dataContractId: n.dataContractId,
         innerDocumentType: n.innerDocumentType,
         where: parseJson(n.where, 'Inner Where'),
@@ -727,7 +733,7 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
         innerLimit: requirePositiveInteger(n.innerLimit, 'Inner limit'),
         joinProperty: requireTrimmed(n.joinProperty, 'Join property'),
         outerDocumentType: n.outerDocumentType,
-      };
+      });
       return useProof ? c.documents.chainedWithProof(query) : c.documents.chained(query);
     }
     case 'getDocumentsComposite': {
@@ -735,14 +741,14 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
       if (!Array.isArray(subQueries) || subQueries.length < 1 || subQueries.length > 10) {
         throw new Error('Sub-queries must be a JSON array of 1 to 10 sub-query objects.');
       }
-      const query = {
+      const query = compact({
         dataContractId: n.dataContractId,
         documentType: n.documentType,
         where: parseJson(n.where, 'Where'),
         orderBy: parseJson(n.orderBy, 'Order By'),
         limit: requirePositiveInteger(n.limit, 'Limit'),
         subQueries,
-      };
+      });
       return useProof ? c.documents.compositeWithProof(query) : c.documents.composite(query);
     }
 
@@ -773,12 +779,12 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
         const tokenPosition = toNumber(n.startAfterTokenPosition);
         if (tokenPosition !== null) startAfter.tokenPosition = tokenPosition;
       }
-      const query = {
+      const query = compact({
         contractGroupId: n.contractGroupId,
         kind: n.kind || 'contracts',
         startAfter,
         limit: n.limit ?? undefined,
-      };
+      });
       return useProof ? c.contractGroups.membersWithProof(query) : c.contractGroups.members(query);
     }
     case 'getContractGroupsForContract':
@@ -787,42 +793,42 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
     // Contract moderation reads
     case 'getContractModerationStatus': {
       const lists = toStringArray(n.lists);
-      const query = { contractId: n.contractId, identityId: n.identityId, lists: lists.length ? lists : undefined };
+      const query = compact({ contractId: n.contractId, identityId: n.identityId, lists: lists.length ? lists : undefined });
       return useProof ? c.contracts.moderationStatusWithProof(query) : c.contracts.moderationStatus(query);
     }
     case 'getContractModerationEntries': {
-      const query = {
+      const query = compact({
         contractId: n.contractId,
         list: n.list,
         startAfter: optionalText(n.startAfter),
         limit: n.limit ?? undefined,
-      };
+      });
       return useProof ? c.contracts.moderationEntriesWithProof(query) : c.contracts.moderationEntries(query);
     }
     case 'getContractDocumentRemovals': {
       const documentIds = toStringArray(n.documentIds);
-      const query = {
+      const query = compact({
         contractId: n.contractId,
         documentTypeName: n.documentTypeName,
         documentIds: documentIds.length ? documentIds : undefined,
         startAfter: optionalText(n.startAfter),
         limit: n.limit ?? undefined,
-      };
+      });
       return useProof ? c.contracts.documentRemovalsWithProof(query) : c.contracts.documentRemovals(query);
     }
     case 'getContractTeamActions': {
       const startAtActionId = optionalText(n.startAtActionId);
-      const query = {
+      const query = compact({
         contractId: n.contractId,
         status: n.status,
         startAtActionId,
         startAtActionIdIncluded: startAtActionId ? Boolean(n.startAtActionIdIncluded) : undefined,
         limit: n.limit ?? undefined,
-      };
+      });
       return useProof ? c.contracts.teamActionsWithProof(query) : c.contracts.teamActions(query);
     }
     case 'getContractTeamActionSigners': {
-      const query = { contractId: n.contractId, status: n.status, actionId: n.actionId };
+      const query = compact({ contractId: n.contractId, status: n.status, actionId: n.actionId });
       return useProof ? c.contracts.teamActionSignersWithProof(query) : c.contracts.teamActionSigners(query);
     }
     case 'getContractModerationActionCounts':
@@ -834,16 +840,16 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
     case 'getDecisionProposal':
       return c.decisionProposals.get(n.proposalId);
     case 'getDecisionProposalsByEndDate':
-      return c.decisionProposals.byEndDate({
+      return c.decisionProposals.byEndDate(compact({
         endDateFrom: n.endDateFrom ?? undefined,
         endDateTo: n.endDateTo ?? undefined,
         startAfter: optionalText(n.startAfter),
         limit: n.limit ?? undefined,
-      });
+      }));
     case 'getDecisionProposalsByOwner':
-      return c.decisionProposals.byOwner({ ownerId: n.ownerId, startAfter: optionalText(n.startAfter), limit: n.limit ?? undefined });
+      return c.decisionProposals.byOwner(compact({ ownerId: n.ownerId, startAfter: optionalText(n.startAfter), limit: n.limit ?? undefined }));
     case 'getDecisionProposals':
-      return c.decisionProposals.byCreatedAt({ startAfter: optionalText(n.startAfter), limit: n.limit ?? undefined });
+      return c.decisionProposals.byCreatedAt(compact({ startAfter: optionalText(n.startAfter), limit: n.limit ?? undefined }));
     case 'getDecisionProposalPollState':
       return c.decisionProposals.pollState(n.proposalId);
     case 'getDecisionProposalMasternodeVote':
@@ -851,9 +857,9 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
     case 'getMultipleChoiceProposal':
       return c.decisionProposals.multipleChoice.get(n.proposalId);
     case 'getMultipleChoiceProposalsByOwner':
-      return c.decisionProposals.multipleChoice.byOwner({ ownerId: n.ownerId, startAfter: optionalText(n.startAfter), limit: n.limit ?? undefined });
+      return c.decisionProposals.multipleChoice.byOwner(compact({ ownerId: n.ownerId, startAfter: optionalText(n.startAfter), limit: n.limit ?? undefined }));
     case 'getMultipleChoiceProposals':
-      return c.decisionProposals.multipleChoice.byCreatedAt({ startAfter: optionalText(n.startAfter), limit: n.limit ?? undefined });
+      return c.decisionProposals.multipleChoice.byCreatedAt(compact({ startAfter: optionalText(n.startAfter), limit: n.limit ?? undefined }));
     case 'getMultipleChoiceProposalVotePoll':
       return c.decisionProposals.multipleChoice.votePoll(n.proposalId);
     case 'getMultipleChoiceProposalVoteState':
@@ -871,17 +877,17 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
     case 'getModerationTeam':
       return c.moderationCharters.team(n.targetContractId);
     case 'getModerationSubmittedCharters':
-      return c.moderationCharters.submittedCharters({
+      return c.moderationCharters.submittedCharters(compact({
         targetContractId: n.targetContractId,
         startAfter: optionalText(n.startAfter),
         limit: n.limit ?? undefined,
-      });
+      }));
     case 'getModerationJoinRequests':
-      return c.moderationCharters.joinRequests({
+      return c.moderationCharters.joinRequests(compact({
         submittedCharterId: n.submittedCharterId,
         startAfter: optionalText(n.startAfter),
         limit: n.limit ?? undefined,
-      });
+      }));
     case 'getModerationPendingResignationRequests':
       return c.moderationCharters.pendingResignationRequests(n.electedCharterId);
 

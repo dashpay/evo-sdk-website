@@ -56,6 +56,17 @@ function fnAt(client, path) {
   return path.split('.').reduce((node, part) => node[part], client);
 }
 
+// The wasm query deserializers reject an explicit undefined (it arrives as
+// null) for non-optional fields, and toEqual() ignores undefined-valued keys,
+// so assert separately that no query object carries one.
+function expectNoUndefinedKeys(args) {
+  for (const arg of args) {
+    if (!arg || typeof arg !== 'object' || Array.isArray(arg)) continue;
+    const undefinedKeys = Object.entries(arg).filter(([, value]) => value === undefined).map(([key]) => key);
+    expect(undefinedKeys).toEqual([]);
+  }
+}
+
 function run(client, itemKey, values = {}, useProof = false) {
   return callEvo(client, 'queries', itemKey, [], [], useProof, values);
 }
@@ -161,6 +172,7 @@ describe('SDK coverage query dispatch', () => {
     await expect(run(c, itemKey, values)).resolves.toBe(`result:${path}`);
     expect(fnAt(c, path)).toHaveBeenCalledTimes(1);
     expect(fnAt(c, path).mock.calls[0]).toEqual(expected);
+    expectNoUndefinedKeys(fnAt(c, path).mock.calls[0]);
 
     if (hasProof) {
       await expect(run(c, itemKey, values, true)).resolves.toBe(`result:${path}WithProof`);
@@ -206,6 +218,12 @@ describe('SDK coverage query validation and conversion', () => {
   it('getDataContractsLatestVersions requires at least one ID', async () => {
     await expect(run(makeClient(ALL_PATHS), 'getDataContractsLatestVersions', { contractIds: [] }))
       .rejects.toThrow('At least one data contract ID is required');
+  });
+
+  it('getDataContractsLatestVersions omits includeContracts when unchecked', async () => {
+    const c = makeClient(ALL_PATHS);
+    await run(c, 'getDataContractsLatestVersions', { contractIds: [ID_A], includeContracts: false }, true);
+    expect(c.contracts.getLatestVersionsWithProof.mock.calls[0][0]).toStrictEqual({ contractIds: [ID_A] });
   });
 
   it('getDataContractsByRange with idsOnly lists the map keys (plain and proof-wrapped)', async () => {
@@ -286,6 +304,7 @@ describe('SDK coverage query validation and conversion', () => {
       expect(c.documents.ranked).toHaveBeenCalledWith({ ...expectedBase, offset: 2 });
       await run(c, 'getDocumentsRanked', { ...base, offset: null }, true);
       expect(c.documents.rankedWithProof).toHaveBeenCalledWith({ ...expectedBase, offset: undefined });
+      expectNoUndefinedKeys(c.documents.rankedWithProof.mock.calls[0]);
     });
 
     it('ranked builds sum/avg aggregates with their property and parses JSON range inputs', async () => {
@@ -321,6 +340,7 @@ describe('SDK coverage query validation and conversion', () => {
       const c = makeClient(ALL_PATHS);
       await run(c, 'getDocumentsHaving', { ...base, havingOperator: '>=', havingValue: '2' });
       expect(c.documents.having).toHaveBeenLastCalledWith({ ...expectedBase, having: { operator: '>=', value: 2 } });
+      expectNoUndefinedKeys(c.documents.having.mock.calls[0]);
 
       await run(c, 'getDocumentsHaving', { ...base, havingOperator: 'between', havingValue: '2, 10' }, true);
       expect(c.documents.havingWithProof).toHaveBeenLastCalledWith({ ...expectedBase, having: { operator: 'between', value: [2, 10] } });
