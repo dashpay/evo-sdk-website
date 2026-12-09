@@ -1638,6 +1638,7 @@ const coverageTransitionCases = [
   ['contractModeration', 'moderatorRestoreDocument', 'documentSnapshot', 'contracts.moderatorRestoreDocument'],
   ['contractModeration', 'moderatorChangeDocumentFields', 'fields', 'contracts.moderatorChangeDocumentFields'],
   ['contractModeration', 'claimFees', 'pot', 'contracts.claimFees'],
+  ['identity', 'identityUpdate', 'addPublicKeys', 'identities.update'],
   ['identity', 'identityUpdateKeyLimits', 'keyId', 'identities.updateKeyLimits'],
   ['document', 'documentErase', 'ownerId', 'documents.erase'],
   ['document', 'dpnsRegister', 'contestFund', 'dpns.registerName'],

@@ -1,3 +1,4 @@
+const { randomBytes } = require('node:crypto');
 const { test, expect } = require('@playwright/test');
 const { EvoSdkPage } = require('../utils/sdk-page');
 const { ParameterInjector } = require('../utils/parameter-injector');
@@ -526,7 +527,6 @@ function validateFetchedIdentity(identity, expectedIdentityId) {
 }
 
 async function generateTestnetPrivateKeyWif() {
-  const { randomBytes } = require('node:crypto');
   const { ensureInitialized, PrivateKey } = await import('@dashevo/evo-sdk');
   await ensureInitialized();
   return PrivateKey.fromBytes(randomBytes(32), 'testnet').toWIF();
@@ -631,19 +631,6 @@ test.describe('Evo SDK State Transition Tests', () => {
         testParams.toAddress,
         testParams.amount
       );
-    });
-
-    // Skip: Requires master key for the identity (key ID 0)
-    test.skip('should execute identity update transition', async () => {
-      const result = await executeStateTransitionWithCustomParams(
-        evoSdkPage,
-        parameterInjector,
-        'identity',
-        'identityUpdate',
-        'testnet'
-      );
-
-      validateBasicStateTransitionResult(result);
     });
 
     test('should show authentication inputs for identity transitions', async () => {
@@ -1437,6 +1424,54 @@ test.describe('Evo SDK State Transition Tests', () => {
   });
 });
 
+async function executeCoverageTransition(sdkPage, category, operation, { authId, privateKey, inputs, contestedResource }) {
+  const { page } = sdkPage;
+  await sdkPage.setupStateTransition(category, operation);
+  await sdkPage.fillAuthentication(authId, privateKey);
+  // Fill controlling selects first so their dependent fields become visible.
+  const { voteChoice, configItemType, ...otherInputs } = inputs;
+  for (const [name, value] of Object.entries({ voteChoice, configItemType, ...otherInputs })) {
+    if (value === undefined) continue;
+    const field = page.locator(`[data-input-name="${name}"]`);
+    await sdkPage.fillInputByType(field, value);
+  }
+
+  if (operation === 'masternodeVote') {
+    await page.getByRole('button', { name: 'Get Contested Resources' }).click();
+    await page.locator('.contested-resource-select').selectOption({ label: contestedResource.label });
+    await page.locator('.index-values-group textarea').fill(JSON.stringify(contestedResource.indexValues));
+  }
+
+  const result = await sdkPage.executeStateTransitionAndGetResult();
+  validateBasicStateTransitionResult(result);
+  return result;
+}
+
+// 28 characters with a fixed digit, so DPNS never treats the label as contested.
+function randomNonContestedLabel() {
+  return `sdk5${randomBytes(12).toString('hex')}`;
+}
+
+// Generate a fresh WIF for each key to add when the fixture gives none, so
+// identityUpdate can add a new key on every run. Platform assigns the key IDs.
+async function prepareKeysToAdd(addPublicKeys, addPublicKeyWifs) {
+  const entries = typeof addPublicKeys === 'string' ? JSON.parse(addPublicKeys) : addPublicKeys;
+  const wifs = addPublicKeyWifs
+    ? String(addPublicKeyWifs).split(',').map(wif => wif.trim())
+    : await Promise.all(entries.map(() => generateTestnetPrivateKeyWif()));
+  return { entries, wifs };
+}
+
+// The newest enabled budget-limited authentication key, for top-ups when the
+// fixture names no key ID.
+function latestBudgetedKeyId(identity) {
+  // Identity JSON encodes the AUTHENTICATION purpose as 0.
+  const keys = identity.publicKeys.filter(key => (key.purpose === 0 || key.purpose === 'AUTHENTICATION')
+    && key.disabledAt == null && key.totalBudget != null);
+  if (keys.length === 0) throw new Error('No budget-limited key found. Run identityUpdate first.');
+  return Math.max(...keys.map(key => key.id));
+}
+
 test.describe('SDK coverage state transitions', () => {
   for (const [category, operation] of coverageTransitionCases) {
     const fixture = getCoverageTransitionFixture(operation);
@@ -1444,30 +1479,66 @@ test.describe('SDK coverage state transitions', () => {
     run(`should execute ${operation} with a disposable testnet fixture`, async ({ page }) => {
       const sdkPage = new EvoSdkPage(page);
       await sdkPage.initialize('testnet');
-      await sdkPage.setupStateTransition(category, operation);
-      const { authId, privateKey, inputs, contestedResource } = fixture;
-      await sdkPage.fillAuthentication(authId, privateKey);
-      // Fill controlling selects first so their dependent fields become visible.
-      const { voteChoice, configItemType, ...otherInputs } = inputs;
-      for (const [name, value] of Object.entries({ voteChoice, configItemType, ...otherInputs })) {
-        if (value === undefined) continue;
-        const field = page.locator(`[data-input-name="${name}"]`);
-        await sdkPage.fillInputByType(field, value);
+      const inputs = { ...fixture.inputs };
+      if (operation === 'dpnsRegister') {
+        inputs.label ||= randomNonContestedLabel();
+      }
+      if ((operation === 'dpnsDeleteName' || operation === 'dpnsTombstoneName') && !inputs.name) {
+        const label = randomNonContestedLabel();
+        const registration = await executeCoverageTransition(sdkPage, category, 'dpnsRegister', {
+          ...fixture, inputs: { label },
+        });
+        expect(JSON.parse(registration.result)).toHaveProperty('domainDocumentId');
+        inputs.name = `${label}.dash`;
       }
 
-      if (operation === 'masternodeVote') {
-        await page.getByRole('button', { name: 'Get Contested Resources' }).click();
-        await page.locator('.contested-resource-select').selectOption({ label: contestedResource.label });
-        await page.locator('.index-values-group textarea').fill(JSON.stringify(contestedResource.indexValues));
+      let keysToAdd;
+      if (operation === 'identityUpdate' && inputs.addPublicKeys) {
+        keysToAdd = await prepareKeysToAdd(inputs.addPublicKeys, inputs.addPublicKeyWifs);
+        inputs.addPublicKeys = JSON.stringify(keysToAdd.entries);
+        inputs.addPublicKeyWifs = keysToAdd.wifs.join(',');
       }
 
-      const result = await sdkPage.executeStateTransitionAndGetResult();
-      validateBasicStateTransitionResult(result);
+      let previousBudget;
+      if (operation === 'identityUpdateKeyLimits') {
+        const identity = await queryIdentity(sdkPage, fixture.authId);
+        inputs.keyId ??= latestBudgetedKeyId(identity);
+        const key = identity.publicKeys.find(candidate => candidate.id === Number(inputs.keyId));
+        if (inputs.addBudget != null) {
+          expect(key?.totalBudget).toBeDefined();
+          previousBudget = BigInt(key.totalBudget);
+        }
+      }
+
+      const result = await executeCoverageTransition(sdkPage, category, operation, { ...fixture, inputs });
       if (operation === 'tokenConfigUpdate') {
         expect(JSON.parse(result.result)).toMatchObject({ status: 'success' });
       }
       if (operation === 'dpnsRegister') {
         expect(JSON.parse(result.result)).toHaveProperty('domainDocumentId');
+      }
+      if (keysToAdd) {
+        const code = await page.locator('#generatedCode').textContent();
+        for (const wif of keysToAdd.wifs) {
+          expect(code.includes(wif)).toBe(false);
+          expect(result.result.includes(wif)).toBe(false);
+        }
+        const { addedKeyIds } = JSON.parse(result.result);
+        expect(addedKeyIds).toHaveLength(keysToAdd.entries.length);
+        const identity = await queryIdentity(sdkPage, fixture.authId);
+        keysToAdd.entries.forEach((entry, index) => {
+          const key = identity.publicKeys.find(candidate => candidate.id === addedKeyIds[index]);
+          expect(key).toBeDefined();
+          if (entry.totalBudget != null) expect(BigInt(key.totalBudget)).toBe(BigInt(entry.totalBudget));
+        });
+      }
+      if (operation === 'identityUpdateKeyLimits') {
+        const key = JSON.parse(result.result);
+        expect(key.id).toBe(Number(inputs.keyId));
+        if (previousBudget !== undefined) {
+          expect(BigInt(key.totalBudget)).toBe(previousBudget + BigInt(inputs.addBudget));
+        }
+        if (inputs.expiresAt != null) expect(BigInt(key.expiresAt)).toBe(BigInt(inputs.expiresAt));
       }
     });
   }
