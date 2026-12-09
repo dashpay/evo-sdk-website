@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { EvoSdkPage } = require('../utils/sdk-page');
 const { ParameterInjector } = require('../utils/parameter-injector');
+const { coverageTransitionCases, getCoverageTransitionFixture } = require('../fixtures/test-data');
 
 /**
  * Helper function to execute a state transition
@@ -456,18 +457,6 @@ function validateTokenDirectPurchaseResult(resultStr, expectedAmount) {
   console.log(`✅ Token direct purchase successful: ${purchaseResponse.message}`);
 
   return purchaseResponse;
-}
-
-function validateTokenConfigUpdateResult(resultStr, expectedConfigType, expectedConfigValue) {
-  expect(() => JSON.parse(resultStr)).not.toThrow();
-  const configUpdateResponse = JSON.parse(resultStr);
-  expect(configUpdateResponse).toBeDefined();
-  expect(configUpdateResponse).toBeInstanceOf(Object);
-
-  // Token config update returns an empty object {} on success
-  console.log(`✅ Token config update transaction submitted successfully - Type: ${expectedConfigType}, Value: ${expectedConfigValue}`);
-
-  return configUpdateResponse;
 }
 
 function validateTokenEmergencyActionResult(resultStr, expectedActionType) {
@@ -1231,28 +1220,6 @@ test.describe('Evo SDK State Transition Tests', () => {
       validateTokenClaimResult(result.result, testParams.distributionType);
     });
 
-    // Skip: tokenConfigUpdate was inadvertently removed in SDK 3.0 but will return in the next release
-    test.skip('should execute token config update transition', async () => {
-      // Set up the token config update transition
-      await evoSdkPage.setupStateTransition('token', 'tokenConfigUpdate');
-
-      // Inject parameters (contractId, tokenPosition, configItemType, configValue, privateKey)
-      const success = await parameterInjector.injectStateTransitionParameters('token', 'tokenConfigUpdate', 'testnet');
-      expect(success).toBe(true);
-
-      // Execute the config update
-      const result = await evoSdkPage.executeStateTransitionAndGetResult();
-
-      // Validate basic result structure
-      validateBasicStateTransitionResult(result);
-
-      // Get test parameters for validation
-      const testParams = parameterInjector.testData.stateTransitionParameters.token.tokenConfigUpdate.testnet[0];
-
-      // Validate token config update specific result
-      validateTokenConfigUpdateResult(result.result, testParams.configItemType, testParams.configValue);
-    });
-
     test('should execute token emergency action transition (pause and resume)', async () => {
       const performEmergencyAction = async (actionType) => {
         await evoSdkPage.setupStateTransition('token', 'tokenEmergencyAction');
@@ -1290,21 +1257,6 @@ test.describe('Evo SDK State Transition Tests', () => {
         validateBasicStateTransitionResult(result);
         validateTokenEmergencyActionResult(result.result, 'resume');
       });
-    });
-  });
-
-  test.describe('Voting State Transitions', () => {
-    // Skip: Requires masternode setup
-    test.skip('should execute masternode vote transition', async () => {
-      const result = await executeStateTransitionWithCustomParams(
-        evoSdkPage,
-        parameterInjector,
-        'voting',
-        'masternodeVote',
-        'testnet'
-      );
-
-      validateBasicStateTransitionResult(result);
     });
   });
 
@@ -1483,4 +1435,40 @@ test.describe('Evo SDK State Transition Tests', () => {
       expect(String(result.statusText).toLowerCase()).toMatch(/error|invalid|failed/);
     });
   });
+});
+
+test.describe('SDK coverage state transitions', () => {
+  for (const [category, operation] of coverageTransitionCases) {
+    const fixture = getCoverageTransitionFixture(operation);
+    const run = fixture?.privateKey ? test : test.skip;
+    run(`should execute ${operation} with a disposable testnet fixture`, async ({ page }) => {
+      const sdkPage = new EvoSdkPage(page);
+      await sdkPage.initialize('testnet');
+      await sdkPage.setupStateTransition(category, operation);
+      const { authId, privateKey, inputs, contestedResource } = fixture;
+      await sdkPage.fillAuthentication(authId, privateKey);
+      // Fill controlling selects first so their dependent fields become visible.
+      const { voteChoice, configItemType, ...otherInputs } = inputs;
+      for (const [name, value] of Object.entries({ voteChoice, configItemType, ...otherInputs })) {
+        if (value === undefined) continue;
+        const field = page.locator(`[data-input-name="${name}"]`);
+        await sdkPage.fillInputByType(field, value);
+      }
+
+      if (operation === 'masternodeVote') {
+        await page.getByRole('button', { name: 'Get Contested Resources' }).click();
+        await page.locator('.contested-resource-select').selectOption({ label: contestedResource.label });
+        await page.locator('.index-values-group textarea').fill(JSON.stringify(contestedResource.indexValues));
+      }
+
+      const result = await sdkPage.executeStateTransitionAndGetResult();
+      validateBasicStateTransitionResult(result);
+      if (operation === 'tokenConfigUpdate') {
+        expect(JSON.parse(result.result)).toMatchObject({ status: 'success' });
+      }
+      if (operation === 'dpnsRegister') {
+        expect(JSON.parse(result.result)).toHaveProperty('domainDocumentId');
+      }
+    });
+  }
 });

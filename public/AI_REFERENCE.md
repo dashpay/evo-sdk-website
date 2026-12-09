@@ -3733,6 +3733,40 @@ await sdk.identities.creditWithdrawal({
 });
 ```
 
+**Identity Update Key Limits** - `identities.updateKeyLimits`
+*Raise an existing authentication key’s spending budget or extend its expiry. Sign with the identity’s MASTER key or an unlimited, unbounded CRITICAL authentication key. Requires protocol 14.*
+
+Signature: `updateKeyLimits(options: wasm.IdentityKeyLimitsUpdateOptions): Promise<wasm.IdentityPublicKey>`
+
+Parameters:
+- `options`: `wasm.IdentityKeyLimitsUpdateOptions` (required)
+  - Type declarations: [`wasm.IdentityKeyLimitsUpdateOptions`](TYPE_REFERENCE.md#type-identitykeylimitsupdateoptions)
+  - `identity`: `Identity` (required)
+    - The identity holding the key: the new total is computed from the key as it holds it
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `keyId`: `number` (required)
+    - The key whose limits are raised
+  - `addBudget`: `bigint` (optional)
+    - Credits added to the key's total budget, and to what is left of it
+  - `expiresAt`: `bigint` (optional)
+    - The new expiry of the key in milliseconds, later than its current one
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding a MASTER key, or a CRITICAL authentication key without limits and without contract bounds, of the identity
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional broadcast settings
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+
+Returns:
+
+- `Promise<wasm.IdentityPublicKey>`
+  - Type declarations: [`wasm.IdentityPublicKey`](TYPE_REFERENCE.md#type-identitypublickey)
+
+Example:
+```javascript
+const result = await sdk.identities.updateKeyLimits({ identity, keyId, addBudget: BigInt(addBudget), signer });
+```
+
 #### Data Contract Transitions
 
 **Data Contract Create** - `contracts.publish`
@@ -4214,9 +4248,7 @@ await sdk.documents.setPrice({ document, price: BigInt(price), identityKey, sign
 ```
 
 **DPNS Register Name** - `dpns.registerName`
-*Register a new DPNS username*
-
-**Disabled:** Typed preorder and registration flow is not covered by a usable credential fixture.
+*Register a DPNS username. The SDK handles the preorder and domain submission. Enter the owner identity and its DPNS authentication key in the shared fields.*
 
 Signature: `registerName(options: wasm.DpnsRegisterNameOptions): Promise<wasm.RegisterDpnsNameResult>`
 
@@ -4257,7 +4289,113 @@ Returns:
 
 Example:
 ```javascript
-const result = await sdk.dpns.registerName({ label, identity, identityKey, signer, preorderCallback });
+const result = await sdk.dpns.registerName({ label, identity, identityKey, signer });
+```
+
+**Document Erase** - `documents.erase`
+*Permanently erase one history chunk of an already deleted document of an erasable type. Requires protocol 15. The owner signs the first erase. A funded identity can sign subsequent erases by entering its ID in the shared field.*
+
+Signature: `erase(options: wasm.DocumentEraseOptions): Promise<void>`
+
+Parameters:
+- `options`: `wasm.DocumentEraseOptions` (required)
+  - Type declarations: [`wasm.DocumentEraseOptions`](TYPE_REFERENCE.md#type-documenteraseoptions)
+  - `document`: `Document | { id: IdentifierLike; ownerId: IdentifierLike; dataContractId: IdentifierLike; documentTypeName: string; }` (required)
+    - The document to erase, or the identifiers that name it. The document is
+already invisible to ordinary reads, so its identifiers are all that is
+needed.
+  - Type declarations: [`Document`](TYPE_REFERENCE.md#type-document), [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `identityId`: `IdentifierLike` (optional)
+    - The identity submitting and paying for this erase. It is the identity the
+key and signer below belong to, and its contract nonce is consumed.
+Defaults to the document's owner, which is who the first erase must come
+from; the erases after it may come from any identity, which then names
+itself here.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `identityKey`: `IdentityPublicKey` (required)
+    - The identity public key to use for signing the transition.
+The first erase must be signed by the document's owner; any identity may
+sign the ones after it.
+  - Type declarations: [`IdentityPublicKey`](TYPE_REFERENCE.md#type-identitypublickey)
+  - `signer`: `IdentitySigner` (required)
+    - Signer containing the private key that corresponds to the identity key.
+Use IdentitySigner to add the private key before calling.
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional settings for the broadcast operation.
+Includes retries, timeouts, userFeeIncrease, etc.
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+
+Returns:
+
+- `Promise<void>`
+
+Example:
+```javascript
+const document = { id: documentId, ownerId, dataContractId, documentTypeName };
+await sdk.documents.erase({ document, identityId, identityKey, signer });
+```
+
+**DPNS Delete Name** - `dpns.deleteName`
+*Delete a DPNS name and release it for registration. The name must be non-contested and held by the signing identity. Requires protocol 15.*
+
+Signature: `deleteName(options: wasm.DpnsDeleteNameOptions): Promise<wasm.Identifier>`
+
+Parameters:
+- `options`: `wasm.DpnsDeleteNameOptions` (required)
+  - Type declarations: [`wasm.DpnsDeleteNameOptions`](TYPE_REFERENCE.md#type-dpnsdeletenameoptions)
+  - `name`: `string` (required)
+    - The name to delete: its label ("alice") or the full name ("alice.dash").
+  - `identityKey`: `IdentityPublicKey` (required)
+    - The key of the identity holding the name that signs the delete.
+Get this from the identity's public keys.
+  - Type declarations: [`IdentityPublicKey`](TYPE_REFERENCE.md#type-identitypublickey)
+  - `signer`: `IdentitySigner` (required)
+    - Signer containing the private key that corresponds to the identity key.
+Use IdentitySigner to add the private key before calling.
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+
+Returns:
+
+- `Promise<wasm.Identifier>`
+  - Type declarations: [`wasm.Identifier`](TYPE_REFERENCE.md#type-identifier)
+
+Example:
+```javascript
+const result = await sdk.dpns.deleteName({ name, identityKey, signer });
+```
+
+**DPNS Tombstone Name** - `dpns.tombstoneName`
+*Irreversible. Tombstoning deletes the owner’s DPNS name and blocks re-registration. Includes names won in a contest. Requires protocol 15.*
+
+Signature: `tombstoneName(options: wasm.DpnsTombstoneNameOptions): Promise<wasm.Document>`
+
+Parameters:
+- `options`: `wasm.DpnsTombstoneNameOptions` (required)
+  - Type declarations: [`wasm.DpnsTombstoneNameOptions`](TYPE_REFERENCE.md#type-dpnstombstonenameoptions)
+  - `name`: `string` (required)
+    - The name to tombstone: its label ("alice") or the full name ("alice.dash").
+  - `identity`: `Identity` (required)
+    - The identity holding the name.
+Fetch the identity first using `getIdentity()`.
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `identityKey`: `IdentityPublicKey` (required)
+    - The key of that identity that signs the tombstone.
+Get this from the identity's public keys.
+  - Type declarations: [`IdentityPublicKey`](TYPE_REFERENCE.md#type-identitypublickey)
+  - `signer`: `IdentitySigner` (required)
+    - Signer containing the private key that corresponds to the identity key.
+Use IdentitySigner to add the private key before calling.
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+
+Returns:
+
+- `Promise<wasm.Document>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+const result = await sdk.dpns.tombstoneName({ name, identity, identityKey, signer });
 ```
 
 #### Token Transitions
@@ -4927,12 +5065,65 @@ await sdk.tokens.destroyFrozen({
 });
 ```
 
+**Token Configuration Update** - `tokens.configUpdate`
+*Update maximum supply or whether minting can choose a destination. Sign with the authorized identity’s CRITICAL authentication key. The SDK also supports conventions, perpetual distribution, marketplace trade mode, the default mint destination, manual mint and burn authority, freeze and unfreeze authority, frozen-fund destruction, emergency action authority, and admin and control groups. This form supports direct updates for the two changes shown.*
+
+Signature: `configUpdate(options: wasm.TokenConfigUpdateOptions): Promise<wasm.TokenConfigUpdateResult>`
+
+Parameters:
+- `options`: `wasm.TokenConfigUpdateOptions` (required)
+  - Type declarations: [`wasm.TokenConfigUpdateOptions`](TYPE_REFERENCE.md#type-tokenconfigupdateoptions)
+  - `dataContractId`: `Identifier` (required)
+    - The ID of the data contract containing the token.
+  - Type declarations: [`Identifier`](TYPE_REFERENCE.md#type-identifier)
+  - `tokenPosition`: `number` (required)
+    - The position of the token in the contract (0-indexed).
+  - `identityId`: `Identifier` (required)
+    - The identity ID of the token owner performing the update.
+  - Type declarations: [`Identifier`](TYPE_REFERENCE.md#type-identifier)
+  - `configurationChangeItem`: `TokenConfigurationChangeItem` (required)
+    - The configuration change to apply.
+Use TokenConfigurationChangeItem static methods to create this value.
+  - Type declarations: [`TokenConfigurationChangeItem`](TYPE_REFERENCE.md#type-tokenconfigurationchangeitem)
+  - `publicNote`: `string` (optional)
+    - Optional public note for the config update.
+Only the proposer of a group action writes a note: it is left off when signing
+someone else's action (`GroupStateTransitionInfoStatus.otherSigner()` as a
+non-proposer), and the action keeps the proposer's note.
+  - `identityKey`: `IdentityPublicKey` (required)
+    - The identity public key to use for signing the transition.
+  - Type declarations: [`IdentityPublicKey`](TYPE_REFERENCE.md#type-identitypublickey)
+  - `signer`: `IdentitySigner` (required)
+    - Signer containing the private key that corresponds to the identity key.
+Use IdentitySigner to add the private key before calling.
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `groupInfo`: `GroupStateTransitionInfoStatus` (optional)
+    - Optional group action info for group-managed config updates.
+Use GroupStateTransitionInfoStatus.proposer() to propose a new group action,
+or GroupStateTransitionInfoStatus.otherSigner() to vote on an existing action.
+  - Type declarations: [`GroupStateTransitionInfoStatus`](TYPE_REFERENCE.md#type-groupstatetransitioninfostatus)
+  - `settings`: `PutSettings` (optional)
+    - Optional settings for the broadcast operation.
+Includes retries, timeouts, userFeeIncrease, etc.
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+
+Returns:
+
+- `Promise<wasm.TokenConfigUpdateResult>`
+  - Type declarations: [`wasm.TokenConfigUpdateResult`](TYPE_REFERENCE.md#type-tokenconfigupdateresult)
+
+Example:
+```javascript
+const configurationChangeItem = configItemType === 'max_supply'
+  ? TokenConfigurationChangeItem.MaxSupplyItem(configValue ? BigInt(configValue) : null)
+  : TokenConfigurationChangeItem.MintingAllowChoosingDestinationItem(allowChoosingDestination);
+await sdk.tokens.configUpdate({ dataContractId: Identifier.fromBase58(dataContractId), tokenPosition, identityId: Identifier.fromBase58(identityId), configurationChangeItem, identityKey, signer });
+```
+
 #### Voting Transitions
 
-**DPNS Username** - `voting.masternodeVote`
-*Cast a vote for a contested DPNS username*
-
-**Disabled:** Typed masternode voting flow is not covered by a usable voting-key fixture.
+**DPNS Username Vote** - `voting.masternodeVote`
+*Cast a vote for a contested DPNS username. Enter the masternode ProTxHash in the shared Identity ID field and its registered voting WIF in the Private Key field.*
 
 Signature: `masternodeVote(options: wasm.MasternodeVoteOptions): Promise<wasm.Vote>`
 
@@ -4977,9 +5168,7 @@ const result = await sdk.voting.masternodeVote({ masternodeProTxHash, votePoll, 
 ```
 
 **Contested Resource** - `voting.masternodeVote`
-*Cast a vote for contested resources as a masternode*
-
-**Disabled:** Typed masternode voting flow is not covered by a usable voting-key fixture.
+*Cast a vote for contested resources as a masternode. Enter the masternode ProTxHash in the shared Identity ID field and its registered voting WIF in the Private Key field.*
 
 Signature: `masternodeVote(options: wasm.MasternodeVoteOptions): Promise<wasm.Vote>`
 
@@ -5021,6 +5210,83 @@ Returns:
 Example:
 ```javascript
 const result = await sdk.voting.masternodeVote({ masternodeProTxHash, votePoll, voteChoice, votingKey, signer });
+```
+
+**Decision Proposal Vote** - `decisionProposals.vote`
+*Cast a yes, no, or abstain vote on an active decision proposal. Requires protocol 15. Enter the masternode ProTxHash in the shared Identity ID field and its registered voting WIF in the Private Key field.*
+
+Signature: `vote(options: wasm.DecisionProposalVoteOptions): Promise<wasm.Vote>`
+
+Parameters:
+- `options`: `wasm.DecisionProposalVoteOptions` (required)
+  - Type declarations: [`wasm.DecisionProposalVoteOptions`](TYPE_REFERENCE.md#type-decisionproposalvoteoptions)
+  - `masternodeProTxHash`: `IdentifierLike` (required)
+    - The ProTxHash of the masternode: an Identifier, its 32 bytes, the hex Core's RPC shows,
+or base58.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `proposalId`: `IdentifierLike` (required)
+    - The proposal.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `voteChoice`: `YesNoAbstainVoteChoiceName` (required)
+    - The answer. A masternode may vote 5 times on a proposal, but not give the answer it
+already gave.
+  - Type declarations: [`YesNoAbstainVoteChoiceName`](TYPE_REFERENCE.md#type-yesnoabstainvotechoicename)
+  - `votingKey`: `IdentityPublicKey` (required)
+    - The masternode's voting public key.
+  - Type declarations: [`IdentityPublicKey`](TYPE_REFERENCE.md#type-identitypublickey)
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding the private key of the voting key.
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional settings for the broadcast.
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+
+Returns:
+
+- `Promise<wasm.Vote>`
+  - Type declarations: [`wasm.Vote`](TYPE_REFERENCE.md#type-vote)
+
+Example:
+```javascript
+const result = await sdk.decisionProposals.vote({ masternodeProTxHash, proposalId, voteChoice: 'yes', votingKey, signer });
+```
+
+**Multiple-choice Proposal Vote** - `decisionProposals.multipleChoice.vote`
+*Cast a vote on an active multiple-choice proposal. Requires protocol 15. Enter the masternode ProTxHash in the shared Identity ID field and its registered voting WIF in the Private Key field.*
+
+Signature: `vote(options: wasm.MultipleChoiceProposalVoteOptions): Promise<wasm.Vote>`
+
+Parameters:
+- `options`: `wasm.MultipleChoiceProposalVoteOptions` (required)
+  - Type declarations: [`wasm.MultipleChoiceProposalVoteOptions`](TYPE_REFERENCE.md#type-multiplechoiceproposalvoteoptions)
+  - `masternodeProTxHash`: `IdentifierLike` (required)
+    - The ProTxHash of the masternode: an Identifier, its 32 bytes, the hex Core's RPC shows,
+or base58.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `proposalId`: `IdentifierLike` (required)
+    - The proposal.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `voteChoice`: `MultipleChoiceVoteChoice` (required)
+    - The answer.
+  - Type declarations: [`MultipleChoiceVoteChoice`](TYPE_REFERENCE.md#type-multiplechoicevotechoice)
+  - `votingKey`: `IdentityPublicKey` (required)
+    - The masternode's voting public key.
+  - Type declarations: [`IdentityPublicKey`](TYPE_REFERENCE.md#type-identitypublickey)
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding the private key of the voting key.
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional settings for the broadcast.
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+
+Returns:
+
+- `Promise<wasm.Vote>`
+  - Type declarations: [`wasm.Vote`](TYPE_REFERENCE.md#type-vote)
+
+Example:
+```javascript
+const result = await sdk.decisionProposals.multipleChoice.vote({ masternodeProTxHash, proposalId, voteChoice: { choiceId }, votingKey, signer });
 ```
 
 #### Platform Address Transitions
@@ -5341,6 +5607,455 @@ const inputs = [{ address: derivedAddress.toBech32m(network), amount: BigInt(amo
 const identitySigner = new IdentitySigner();
 identitySigner.addKey(identityPrivateKey);
 await sdk.addresses.createIdentity({ identity, inputs, identitySigner, addressSigner });
+```
+
+#### Contract Moderation
+
+**Ban User** - `contracts.banUser`
+*Ban a target identity on a contract that enables bans. An active suspension is removed. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.*
+
+Signature: `banUser(options: wasm.ContractBanOptions): Promise<wasm.ContractModerationResult>`
+
+Parameters:
+- `options`: `wasm.ContractBanOptions` (required)
+  - Type declarations: [`wasm.ContractBanOptions`](TYPE_REFERENCE.md#type-contractbanoptions)
+  - `identity`: `Identity` (required)
+    - The moderating identity: the contract owner or a named moderator
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `contractId`: `IdentifierLike` (required)
+    - The moderated contract
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `identityId`: `IdentifierLike` (required)
+    - The identity to moderate
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding a CRITICAL authentication key without contract bounds of the identity
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional broadcast settings
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+  - `reason`: `ContractModerationReason` (required)
+    - Why. Stored with the banlist entry, so anyone reading the list reads it.
+  - Type declarations: [`ContractModerationReason`](TYPE_REFERENCE.md#type-contractmoderationreason)
+
+Returns:
+
+- `Promise<wasm.ContractModerationResult>`
+  - Type declarations: [`wasm.ContractModerationResult`](TYPE_REFERENCE.md#type-contractmoderationresult)
+
+Example:
+```javascript
+const result = await sdk.contracts.banUser({ identity, contractId, signer, identityId, reason });
+```
+
+**Unban User** - `contracts.unbanUser`
+*Remove a target identity from a contract banlist. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.*
+
+Signature: `unbanUser(options: wasm.ContractModerationOptions): Promise<wasm.ContractModerationResult>`
+
+Parameters:
+- `options`: `wasm.ContractModerationOptions` (required)
+  - Type declarations: [`wasm.ContractModerationOptions`](TYPE_REFERENCE.md#type-contractmoderationoptions)
+  - `identity`: `Identity` (required)
+    - The moderating identity: the contract owner or a named moderator
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `contractId`: `IdentifierLike` (required)
+    - The moderated contract
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `identityId`: `IdentifierLike` (required)
+    - The identity to moderate
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding a CRITICAL authentication key without contract bounds of the identity
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional broadcast settings
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+
+Returns:
+
+- `Promise<wasm.ContractModerationResult>`
+  - Type declarations: [`wasm.ContractModerationResult`](TYPE_REFERENCE.md#type-contractmoderationresult)
+
+Example:
+```javascript
+const result = await sdk.contracts.unbanUser({ identity, contractId, signer, identityId });
+```
+
+**Suspend User** - `contracts.suspendUser`
+*Suspend a target identity until the specified block time. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.*
+
+Signature: `suspendUser(options: wasm.ContractSuspendOptions): Promise<wasm.ContractModerationResult>`
+
+Parameters:
+- `options`: `wasm.ContractSuspendOptions` (required)
+  - Type declarations: [`wasm.ContractSuspendOptions`](TYPE_REFERENCE.md#type-contractsuspendoptions)
+  - `identity`: `Identity` (required)
+    - The moderating identity: the contract owner or a named moderator
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `contractId`: `IdentifierLike` (required)
+    - The moderated contract
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `identityId`: `IdentifierLike` (required)
+    - The identity to moderate
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding a CRITICAL authentication key without contract bounds of the identity
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional broadcast settings
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+  - `until`: `bigint` (required)
+    - The block time, in milliseconds, at which the suspension lapses
+  - `reason`: `ContractModerationReason` (required)
+    - Why. Stored with the suspension list entry, so anyone reading the list reads it.
+  - Type declarations: [`ContractModerationReason`](TYPE_REFERENCE.md#type-contractmoderationreason)
+
+Returns:
+
+- `Promise<wasm.ContractModerationResult>`
+  - Type declarations: [`wasm.ContractModerationResult`](TYPE_REFERENCE.md#type-contractmoderationresult)
+
+Example:
+```javascript
+const result = await sdk.contracts.suspendUser({ identity, contractId, signer, identityId, until: BigInt(until), reason });
+```
+
+**Unsuspend User** - `contracts.unsuspendUser`
+*End a target identity’s suspension on the contract. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.*
+
+Signature: `unsuspendUser(options: wasm.ContractModerationOptions): Promise<wasm.ContractModerationResult>`
+
+Parameters:
+- `options`: `wasm.ContractModerationOptions` (required)
+  - Type declarations: [`wasm.ContractModerationOptions`](TYPE_REFERENCE.md#type-contractmoderationoptions)
+  - `identity`: `Identity` (required)
+    - The moderating identity: the contract owner or a named moderator
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `contractId`: `IdentifierLike` (required)
+    - The moderated contract
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `identityId`: `IdentifierLike` (required)
+    - The identity to moderate
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding a CRITICAL authentication key without contract bounds of the identity
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional broadcast settings
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+
+Returns:
+
+- `Promise<wasm.ContractModerationResult>`
+  - Type declarations: [`wasm.ContractModerationResult`](TYPE_REFERENCE.md#type-contractmoderationresult)
+
+Example:
+```javascript
+const result = await sdk.contracts.unsuspendUser({ identity, contractId, signer, identityId });
+```
+
+**Warn User** - `contracts.warnUser`
+*Add a warning for a target identity on a contract that enables warnings. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.*
+
+Signature: `warnUser(options: wasm.ContractWarnOptions): Promise<wasm.ContractModerationResult>`
+
+Parameters:
+- `options`: `wasm.ContractWarnOptions` (required)
+  - Type declarations: [`wasm.ContractWarnOptions`](TYPE_REFERENCE.md#type-contractwarnoptions)
+  - `identity`: `Identity` (required)
+    - The moderating identity: the contract owner or a named moderator
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `contractId`: `IdentifierLike` (required)
+    - The moderated contract
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `identityId`: `IdentifierLike` (required)
+    - The identity to moderate
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding a CRITICAL authentication key without contract bounds of the identity
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional broadcast settings
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+  - `reason`: `ContractModerationReason` (required)
+    - Why. Stored with the warning, so anyone reading the list reads it.
+  - Type declarations: [`ContractModerationReason`](TYPE_REFERENCE.md#type-contractmoderationreason)
+
+Returns:
+
+- `Promise<wasm.ContractModerationResult>`
+  - Type declarations: [`wasm.ContractModerationResult`](TYPE_REFERENCE.md#type-contractmoderationresult)
+
+Example:
+```javascript
+const result = await sdk.contracts.warnUser({ identity, contractId, signer, identityId, reason });
+```
+
+**Clear User Warnings** - `contracts.clearUserWarnings`
+*Clear all warnings for the target identity on the contract. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.*
+
+Signature: `clearUserWarnings(options: wasm.ContractModerationOptions): Promise<wasm.ContractModerationResult>`
+
+Parameters:
+- `options`: `wasm.ContractModerationOptions` (required)
+  - Type declarations: [`wasm.ContractModerationOptions`](TYPE_REFERENCE.md#type-contractmoderationoptions)
+  - `identity`: `Identity` (required)
+    - The moderating identity: the contract owner or a named moderator
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `contractId`: `IdentifierLike` (required)
+    - The moderated contract
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `identityId`: `IdentifierLike` (required)
+    - The identity to moderate
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding a CRITICAL authentication key without contract bounds of the identity
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional broadcast settings
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+
+Returns:
+
+- `Promise<wasm.ContractModerationResult>`
+  - Type declarations: [`wasm.ContractModerationResult`](TYPE_REFERENCE.md#type-contractmoderationresult)
+
+Example:
+```javascript
+const result = await sdk.contracts.clearUserWarnings({ identity, contractId, signer, identityId });
+```
+
+**Moderator Delete Document** - `contracts.moderatorDeleteDocument`
+*Delete a document within the document type’s moderator deletion window. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.*
+
+Signature: `moderatorDeleteDocument(options: wasm.ContractDeleteDocumentOptions): Promise<wasm.ContractDocumentRemovalResult | undefined>`
+
+Parameters:
+- `options`: `wasm.ContractDeleteDocumentOptions` (required)
+  - Type declarations: [`wasm.ContractDeleteDocumentOptions`](TYPE_REFERENCE.md#type-contractdeletedocumentoptions)
+  - `identity`: `Identity` (required)
+    - The moderating identity: the contract owner or a named moderator
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `contractId`: `IdentifierLike` (required)
+    - The moderated contract
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `documentTypeName`: `string` (required)
+    - The document type of the document
+  - `documentId`: `IdentifierLike` (required)
+    - The document to delete
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `reason`: `ContractModerationReason` (optional)
+    - Why. Stored with the removal record, so anyone reading the records reads it. Both of its
+parts are optional for a deletion: left out, no code and an empty text are stored.
+  - Type declarations: [`ContractModerationReason`](TYPE_REFERENCE.md#type-contractmoderationreason)
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding a CRITICAL authentication key without contract bounds of the identity
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional broadcast settings
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+
+Returns:
+
+- `Promise<wasm.ContractDocumentRemovalResult | undefined>`
+  - Type declarations: [`wasm.ContractDocumentRemovalResult`](TYPE_REFERENCE.md#type-contractdocumentremovalresult)
+
+Example:
+```javascript
+const result = await sdk.contracts.moderatorDeleteDocument({ identity, contractId, signer, documentTypeName, documentId, reason });
+```
+
+**Moderator Propose Settled Document Deletion** - `contracts.moderatorDeleteSettledDocument`
+*Propose a seated team action to delete a document past its moderator deletion window. The proposal counts as the first approval. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.*
+
+Signature: `moderatorDeleteSettledDocument(options: wasm.ContractDeleteSettledDocumentOptions): Promise<wasm.ContractTeamActionSignatureResult>`
+
+Parameters:
+- `options`: `wasm.ContractDeleteSettledDocumentOptions` (required)
+  - Type declarations: [`wasm.ContractDeleteSettledDocumentOptions`](TYPE_REFERENCE.md#type-contractdeletesettleddocumentoptions)
+  - `identity`: `Identity` (required)
+    - The proposing identity: a member of the contract's seated moderation team
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `contractId`: `IdentifierLike` (required)
+    - The moderated contract
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `documentTypeName`: `string` (required)
+    - The document type of the document
+  - `documentId`: `IdentifierLike` (required)
+    - The settled document to delete
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `reason`: `ContractModerationReason` (required)
+    - Why. Needed: it names a reason document the seated team's proposal lists (41203). Stored
+with the team action and with the removal record the deletion leaves, so anyone reading
+them reads it.
+  - Type declarations: [`ContractModerationReason`](TYPE_REFERENCE.md#type-contractmoderationreason)
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding a CRITICAL authentication key without contract bounds of the identity
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional broadcast settings
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+
+Returns:
+
+- `Promise<wasm.ContractTeamActionSignatureResult>`
+  - Type declarations: [`wasm.ContractTeamActionSignatureResult`](TYPE_REFERENCE.md#type-contractteamactionsignatureresult)
+
+Example:
+```javascript
+const result = await sdk.contracts.moderatorDeleteSettledDocument({ identity, contractId, signer, documentTypeName, documentId, reason });
+```
+
+**Moderator Approve Team Action** - `contracts.moderatorApproveTeamAction`
+*Approve an open moderation team action. The final required approval executes the action. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.*
+
+Signature: `moderatorApproveTeamAction(options: wasm.ContractApproveTeamActionOptions): Promise<wasm.ContractTeamActionSignatureResult>`
+
+Parameters:
+- `options`: `wasm.ContractApproveTeamActionOptions` (required)
+  - Type declarations: [`wasm.ContractApproveTeamActionOptions`](TYPE_REFERENCE.md#type-contractapproveteamactionoptions)
+  - `identity`: `Identity` (required)
+    - The approving identity: a member of the contract's seated moderation team
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `contractId`: `IdentifierLike` (required)
+    - The moderated contract
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `actionId`: `IdentifierLike` (required)
+    - The team action to approve, by the id its proposal returned
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding a CRITICAL authentication key without contract bounds of the identity
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional broadcast settings
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+
+Returns:
+
+- `Promise<wasm.ContractTeamActionSignatureResult>`
+  - Type declarations: [`wasm.ContractTeamActionSignatureResult`](TYPE_REFERENCE.md#type-contractteamactionsignatureresult)
+
+Example:
+```javascript
+const result = await sdk.contracts.moderatorApproveTeamAction({ identity, contractId, signer, actionId });
+```
+
+**Moderator Restore Document** - `contracts.moderatorRestoreDocument`
+*Restore a document from its pre-deletion snapshot within one week of a moderator deletion that kept a removal record. Settled team deletions are permanent. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.*
+
+Signature: `moderatorRestoreDocument(options: wasm.ContractRestoreDocumentOptions): Promise<wasm.ContractDocumentRemovalResult>`
+
+Parameters:
+- `options`: `wasm.ContractRestoreDocumentOptions` (required)
+  - Type declarations: [`wasm.ContractRestoreDocumentOptions`](TYPE_REFERENCE.md#type-contractrestoredocumentoptions)
+  - `identity`: `Identity` (required)
+    - The moderating identity: the contract owner or a named moderator
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `contractId`: `IdentifierLike` (required)
+    - The moderated contract
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `documentTypeName`: `string` (required)
+    - The document type of the document
+  - `document`: `Document` (required)
+    - The document to bring back, as it was when it was deleted: the document as fetched before
+the deletion. It is serialized under the contract's current document type and must hash
+to what its removal record holds.
+  - Type declarations: [`Document`](TYPE_REFERENCE.md#type-document)
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding a CRITICAL authentication key without contract bounds of the identity
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional broadcast settings
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+
+Returns:
+
+- `Promise<wasm.ContractDocumentRemovalResult>`
+  - Type declarations: [`wasm.ContractDocumentRemovalResult`](TYPE_REFERENCE.md#type-contractdocumentremovalresult)
+
+Example:
+```javascript
+const contract = await sdk.contracts.fetch(contractId);
+const document = Document.fromBase64(documentSnapshot, contract, documentTypeName, sdk.version());
+await sdk.contracts.moderatorRestoreDocument({ identity, contractId, signer, documentTypeName, document });
+```
+
+**Moderator Change Document Fields** - `contracts.moderatorChangeDocumentFields`
+*Change top-level fields reserved for moderators by the document type. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.*
+
+Signature: `moderatorChangeDocumentFields(options: wasm.ContractChangeDocumentFieldsOptions): Promise<wasm.Document>`
+
+Parameters:
+- `options`: `wasm.ContractChangeDocumentFieldsOptions` (required)
+  - Type declarations: [`wasm.ContractChangeDocumentFieldsOptions`](TYPE_REFERENCE.md#type-contractchangedocumentfieldsoptions)
+  - `identity`: `Identity` (required)
+    - The moderating identity: the contract owner, a named moderator or a seated team's member
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `contractId`: `IdentifierLike` (required)
+    - The moderated contract
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `documentTypeName`: `string` (required)
+    - The document type of the document
+  - `documentId`: `IdentifierLike` (required)
+    - The document to change
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `fields`: `Record<string, unknown>` (required)
+    - Each field to set, by its top-level property name, `null` removing it. Values are read as
+the document type's properties are: an identifier as a base58 string, bytes as base64.
+  - `reason`: `ContractModerationReason` (optional)
+    - Why. A seated team names a reason document its proposal lists; both parts are otherwise
+optional, and left out, no code and an empty text are sent.
+  - Type declarations: [`ContractModerationReason`](TYPE_REFERENCE.md#type-contractmoderationreason)
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding a CRITICAL authentication key without contract bounds of the identity
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional broadcast settings
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+
+Returns:
+
+- `Promise<wasm.Document>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+const result = await sdk.contracts.moderatorChangeDocumentFields({ identity, contractId, signer, documentTypeName, documentId, fields, reason });
+```
+
+**Claim Contract Fees** - `contracts.claimFees`
+*Claim an eligible contract fee pot once per epoch. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.*
+
+Signature: `claimFees(options: wasm.ContractClaimFeesOptions): Promise<wasm.ContractClaimFeesResult>`
+
+Parameters:
+- `options`: `wasm.ContractClaimFeesOptions` (required)
+  - Type declarations: [`wasm.ContractClaimFeesOptions`](TYPE_REFERENCE.md#type-contractclaimfeesoptions)
+  - `identity`: `Identity` (required)
+    - The claiming identity
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `contractId`: `IdentifierLike` (required)
+    - The contract whose pot is paid out
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `pot`: `ContractFeePotKind` (required)
+    - The pot to pay out
+  - Type declarations: [`ContractFeePotKind`](TYPE_REFERENCE.md#type-contractfeepotkind)
+  - `signer`: `IdentitySigner` (required)
+    - Signer holding a CRITICAL authentication key without contract bounds of the identity
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `settings`: `PutSettings` (optional)
+    - Optional broadcast settings
+  - Type declarations: [`PutSettings`](TYPE_REFERENCE.md#type-putsettings)
+
+Returns:
+
+- `Promise<wasm.ContractClaimFeesResult>`
+  - Type declarations: [`wasm.ContractClaimFeesResult`](TYPE_REFERENCE.md#type-contractclaimfeesresult)
+
+Example:
+```javascript
+const result = await sdk.contracts.claimFees({ identity, contractId, signer, pot });
 ```
 
 ## Wallet Helpers

@@ -496,6 +496,208 @@ export interface ContestedResourceVotersForIdentityQuery {
 }
 ```
 
+<a id="type-contractapproveteamactionoptions"></a>
+## `ContractApproveTeamActionOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractApproveTeamActionOptions {
+    /** The approving identity: a member of the contract's seated moderation team */
+    identity: Identity;
+    /** The moderated contract */
+    contractId: IdentifierLike;
+    /** The team action to approve, by the id its proposal returned */
+    actionId: IdentifierLike;
+    /** Signer holding a CRITICAL authentication key without contract bounds of the identity */
+    signer: IdentitySigner;
+    /** Optional broadcast settings */
+    settings?: PutSettings;
+}
+```
+
+<a id="type-contractbanoptions"></a>
+## `ContractBanOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractBanOptions extends ContractModerationOptions {
+    /** Why. Stored with the banlist entry, so anyone reading the list reads it. */
+    reason: ContractModerationReason;
+}
+```
+
+<a id="type-contractchangedocumentfieldsoptions"></a>
+## `ContractChangeDocumentFieldsOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractChangeDocumentFieldsOptions {
+    /** The moderating identity: the contract owner, a named moderator or a seated team's member */
+    identity: Identity;
+    /** The moderated contract */
+    contractId: IdentifierLike;
+    /** The document type of the document */
+    documentTypeName: string;
+    /** The document to change */
+    documentId: IdentifierLike;
+    /**
+     * Each field to set, by its top-level property name, `null` removing it. Values are read as
+     * the document type's properties are: an identifier as a base58 string, bytes as base64.
+     */
+    fields: Record<string, unknown>;
+    /**
+     * Why. A seated team names a reason document its proposal lists; both parts are otherwise
+     * optional, and left out, no code and an empty text are sent.
+     */
+    reason?: ContractModerationReason;
+    /** Signer holding a CRITICAL authentication key without contract bounds of the identity */
+    signer: IdentitySigner;
+    /** Optional broadcast settings */
+    settings?: PutSettings;
+}
+```
+
+<a id="type-contractclaimfeesoptions"></a>
+## `ContractClaimFeesOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractClaimFeesOptions {
+    /** The claiming identity */
+    identity: Identity;
+    /** The contract whose pot is paid out */
+    contractId: IdentifierLike;
+    /** The pot to pay out */
+    pot: ContractFeePotKind;
+    /** Signer holding a CRITICAL authentication key without contract bounds of the identity */
+    signer: IdentitySigner;
+    /** Optional broadcast settings */
+    settings?: PutSettings;
+}
+```
+
+<a id="type-contractclaimfeesresult"></a>
+## `ContractClaimFeesResult`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractClaimFeesResult {
+    contractId: Identifier;
+    pot: ContractFeePotKind;
+    /** The epoch the pot was last paid out in: the epoch of this claim, unless it was claimed again since */
+    lastClaimEpoch: number;
+    /** The time, in milliseconds, of the block that last paid the pot out */
+    lastClaimTimeMs: bigint;
+    /** The identity that signed the last claim of the pot: the claiming identity, unless it was claimed again since */
+    lastClaimantId: Identifier;
+    /** The credits left in the pot: what the split left over, and any fee collected since */
+    remainingCredits: bigint;
+    /**
+     * The balance, after the claim, of every identity the contract names as a recipient of the
+     * pot, keyed by base58 identity id; for a claim by a member of an elected contract's seated
+     * team, which the contract does not name, the claimant's balance alone
+     */
+    balances: Map<string, bigint>;
+}
+```
+
+<a id="type-contractdeletedocumentoptions"></a>
+## `ContractDeleteDocumentOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractDeleteDocumentOptions {
+    /** The moderating identity: the contract owner or a named moderator */
+    identity: Identity;
+    /** The moderated contract */
+    contractId: IdentifierLike;
+    /** The document type of the document */
+    documentTypeName: string;
+    /** The document to delete */
+    documentId: IdentifierLike;
+    /**
+     * Why. Stored with the removal record, so anyone reading the records reads it. Both of its
+     * parts are optional for a deletion: left out, no code and an empty text are stored.
+     */
+    reason?: ContractModerationReason;
+    /** Signer holding a CRITICAL authentication key without contract bounds of the identity */
+    signer: IdentitySigner;
+    /** Optional broadcast settings */
+    settings?: PutSettings;
+}
+```
+
+<a id="type-contractdeletesettleddocumentoptions"></a>
+## `ContractDeleteSettledDocumentOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractDeleteSettledDocumentOptions {
+    /** The proposing identity: a member of the contract's seated moderation team */
+    identity: Identity;
+    /** The moderated contract */
+    contractId: IdentifierLike;
+    /** The document type of the document */
+    documentTypeName: string;
+    /** The settled document to delete */
+    documentId: IdentifierLike;
+    /**
+     * Why. Needed: it names a reason document the seated team's proposal lists (41203). Stored
+     * with the team action and with the removal record the deletion leaves, so anyone reading
+     * them reads it.
+     */
+    reason: ContractModerationReason;
+    /** Signer holding a CRITICAL authentication key without contract bounds of the identity */
+    signer: IdentitySigner;
+    /** Optional broadcast settings */
+    settings?: PutSettings;
+}
+```
+
+<a id="type-contractdocumentremovalresult"></a>
+## `ContractDocumentRemovalResult`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractDocumentRemovalResult {
+    contractId: Identifier;
+    documentTypeName: string;
+    documentId: Identifier;
+    /** The identity that owned the document when it was removed */
+    documentOwnerId: Identifier;
+    /** The moderating identity */
+    moderatorId: Identifier;
+    /** Why, as it was stored */
+    reason: ContractModerationReason;
+    /** The time of the block that removed the document, in milliseconds */
+    removedAt: bigint;
+    /**
+     * A double SHA-256 of the document as it was serialized under its type when it was removed,
+     * as 64 hex characters: what a restore must bring back byte for byte
+     */
+    documentHash: string;
+    /** The contract owner or moderator that restored the document; absent while the removal stands */
+    restoredBy?: Identifier;
+    /** The time of the block that restored it, in milliseconds; absent while the removal stands */
+    restoredAt?: bigint;
+    /**
+     * The values the record keeps of the document, by the property path its type lists under
+     * `moderatorAbilities.deleteKeepsFields`, shown as the document's `properties` show them:
+     * what of it stays public once it is gone. Empty when the type keeps none; a path the
+     * document held no value at is absent
+     */
+    keptFields: Record<string, unknown>;
+}
+```
+
 <a id="type-contractdocumentremovalspage"></a>
 ## `ContractDocumentRemovalsPage`
 
@@ -535,6 +737,15 @@ export interface ContractDocumentRemovalsQuery {
      */
     limit?: number;
 }
+```
+
+<a id="type-contractfeepotkind"></a>
+## `ContractFeePotKind`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type ContractFeePotKind = 'owner' | 'moderators';
 ```
 
 <a id="type-contractfeepots"></a>
@@ -710,6 +921,87 @@ Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
 export type ContractModerationListKind = 'banlist' | 'suspensions' | 'warnings';
 ```
 
+<a id="type-contractmoderationoptions"></a>
+## `ContractModerationOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractModerationOptions {
+    /** The moderating identity: the contract owner or a named moderator */
+    identity: Identity;
+    /** The moderated contract */
+    contractId: IdentifierLike;
+    /** The identity to moderate */
+    identityId: IdentifierLike;
+    /** Signer holding a CRITICAL authentication key without contract bounds of the identity */
+    signer: IdentitySigner;
+    /** Optional broadcast settings */
+    settings?: PutSettings;
+}
+```
+
+<a id="type-contractmoderationreason"></a>
+## `ContractModerationReason`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractModerationReason {
+    /**
+     * Reserved for the ban codes a contract may declare in a later protocol version: a u16,
+     * expected to be left out today. A value is stored as written and never checked. A reason
+     * read back always carries it, `null` when there is none.
+     */
+    code?: number | null;
+    /** Free text, at most 1024 bytes of UTF-8. May be empty. */
+    text: string;
+    /**
+     * The documents the reason is about: the posts a warning or a ban is for. At most 16,
+     * none twice. A reason read back carries it only when there are any.
+     */
+    documents?: ContractModerationDocument[];
+    /**
+     * The `reason` document of the moderation charters contract the action is taken on, as a
+     * base58 string. A seated elected team's ban, suspension, warning, document deletion or
+     * proposal of a settled document's deletion must name one its proposal lists; for every
+     * other moderator it is stored as written. A reason read back carries it only when there
+     * is one.
+     */
+    reasonDocumentId?: string;
+}
+```
+
+<a id="type-contractmoderationresult"></a>
+## `ContractModerationResult`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractModerationResult {
+    contractId: Identifier;
+    identityId: Identifier;
+    /** The lists the proof covers, the only ones this result describes */
+    lists: ContractModerationListKind[];
+    /** Set when `lists` includes `banlist`: the identity is on the banlist */
+    banned?: boolean;
+    /** When the identity is banned: why */
+    banReason?: ContractModerationReason;
+    /**
+     * When `lists` includes `suspensions`: the block time, in milliseconds, until which the
+     * identity is suspended; undefined when it is not suspended
+     */
+    suspendedUntil?: bigint;
+    /** When the identity is suspended: why */
+    suspensionReason?: ContractModerationReason;
+    /**
+     * When `lists` includes `warnings`: the identity's warnings, oldest first, an empty array
+     * after a clearWarnings
+     */
+    warnings?: ContractWarning[];
+}
+```
+
 <a id="type-contractmoderationstatus"></a>
 ## `ContractModerationStatus`
 
@@ -789,6 +1081,64 @@ export interface ContractPublishOptions {
      * Includes retries, timeouts, userFeeIncrease, etc.
      */
     settings?: PutSettings;
+}
+```
+
+<a id="type-contractrestoredocumentoptions"></a>
+## `ContractRestoreDocumentOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractRestoreDocumentOptions {
+    /** The moderating identity: the contract owner or a named moderator */
+    identity: Identity;
+    /** The moderated contract */
+    contractId: IdentifierLike;
+    /** The document type of the document */
+    documentTypeName: string;
+    /**
+     * The document to bring back, as it was when it was deleted: the document as fetched before
+     * the deletion. It is serialized under the contract's current document type and must hash
+     * to what its removal record holds.
+     */
+    document: Document;
+    /** Signer holding a CRITICAL authentication key without contract bounds of the identity */
+    signer: IdentitySigner;
+    /** Optional broadcast settings */
+    settings?: PutSettings;
+}
+```
+
+<a id="type-contractsuspendoptions"></a>
+## `ContractSuspendOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractSuspendOptions extends ContractModerationOptions {
+    /** The block time, in milliseconds, at which the suspension lapses */
+    until: bigint;
+    /** Why. Stored with the suspension list entry, so anyone reading the list reads it. */
+    reason: ContractModerationReason;
+}
+```
+
+<a id="type-contractteamactionsignatureresult"></a>
+## `ContractTeamActionSignatureResult`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractTeamActionSignatureResult {
+    contractId: Identifier;
+    /**
+     * The action proposed or approved. For a proposal, the id the other members approve it by,
+     * computed from the contract, the proposer, its contract nonce, the document and the reason,
+     * so every proposal has its own
+     */
+    actionId: Identifier;
+    status: ContractTeamActionStatus;
 }
 ```
 
@@ -901,6 +1251,18 @@ export interface ContractUpdateOptions {
      * Includes retries, timeouts, userFeeIncrease, etc.
      */
     settings?: PutSettings;
+}
+```
+
+<a id="type-contractwarnoptions"></a>
+## `ContractWarnOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractWarnOptions extends ContractModerationOptions {
+    /** Why. Stored with the warning, so anyone reading the list reads it. */
+    reason: ContractModerationReason;
 }
 ```
 
@@ -1295,6 +1657,34 @@ export interface DataContractsLatestVersionsQuery {
      * @default false
      */
     includeContracts?: boolean;
+}
+```
+
+<a id="type-decisionproposalvoteoptions"></a>
+## `DecisionProposalVoteOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DecisionProposalVoteOptions {
+    /**
+     * The ProTxHash of the masternode: an Identifier, its 32 bytes, the hex Core's RPC shows,
+     * or base58.
+     */
+    masternodeProTxHash: IdentifierLike;
+    /** The proposal. */
+    proposalId: IdentifierLike;
+    /**
+     * The answer. A masternode may vote 5 times on a proposal, but not give the answer it
+     * already gave.
+     */
+    voteChoice: YesNoAbstainVoteChoiceName;
+    /** The masternode's voting public key. */
+    votingKey: IdentityPublicKey;
+    /** Signer holding the private key of the voting key. */
+    signer: IdentitySigner;
+    /** Optional settings for the broadcast. */
+    settings?: PutSettings;
 }
 ```
 
@@ -1756,6 +2146,55 @@ export interface DocumentDeleteOptions {
      * builds it from that contract.
      */
     actionFeeAgreement?: DocumentActionFeeAgreement;
+
+    /**
+     * Optional settings for the broadcast operation.
+     * Includes retries, timeouts, userFeeIncrease, etc.
+     */
+    settings?: PutSettings;
+}
+```
+
+<a id="type-documenteraseoptions"></a>
+## `DocumentEraseOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DocumentEraseOptions {
+    /**
+     * The document to erase, or the identifiers that name it. The document is
+     * already invisible to ordinary reads, so its identifiers are all that is
+     * needed.
+     */
+    document: Document | {
+        id: IdentifierLike;
+        ownerId: IdentifierLike;
+        dataContractId: IdentifierLike;
+        documentTypeName: string;
+    };
+
+    /**
+     * The identity submitting and paying for this erase. It is the identity the
+     * key and signer below belong to, and its contract nonce is consumed.
+     * Defaults to the document's owner, which is who the first erase must come
+     * from; the erases after it may come from any identity, which then names
+     * itself here.
+     */
+    identityId?: IdentifierLike;
+
+    /**
+     * The identity public key to use for signing the transition.
+     * The first erase must be signed by the document's owner; any identity may
+     * sign the ones after it.
+     */
+    identityKey: IdentityPublicKey;
+
+    /**
+     * Signer containing the private key that corresponds to the identity key.
+     * Use IdentitySigner to add the private key before calling.
+     */
+    signer: IdentitySigner;
 
     /**
      * Optional settings for the broadcast operation.
@@ -2575,6 +3014,32 @@ export interface DocumentsRankedResult {
 }
 ```
 
+<a id="type-dpnsdeletenameoptions"></a>
+## `DpnsDeleteNameOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DpnsDeleteNameOptions {
+    /**
+     * The name to delete: its label ("alice") or the full name ("alice.dash").
+     */
+    name: string;
+
+    /**
+     * The key of the identity holding the name that signs the delete.
+     * Get this from the identity's public keys.
+     */
+    identityKey: IdentityPublicKey;
+
+    /**
+     * Signer containing the private key that corresponds to the identity key.
+     * Use IdentitySigner to add the private key before calling.
+     */
+    signer: IdentitySigner;
+}
+```
+
 <a id="type-dpnsregisternameoptions"></a>
 ## `DpnsRegisterNameOptions`
 
@@ -2621,6 +3086,38 @@ export interface DpnsRegisterNameOptions {
      * join read just before the domain is submitted.
      */
     contestFund?: bigint;
+}
+```
+
+<a id="type-dpnstombstonenameoptions"></a>
+## `DpnsTombstoneNameOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DpnsTombstoneNameOptions {
+    /**
+     * The name to tombstone: its label ("alice") or the full name ("alice.dash").
+     */
+    name: string;
+
+    /**
+     * The identity holding the name.
+     * Fetch the identity first using `getIdentity()`.
+     */
+    identity: Identity;
+
+    /**
+     * The key of that identity that signs the tombstone.
+     * Get this from the identity's public keys.
+     */
+    identityKey: IdentityPublicKey;
+
+    /**
+     * Signer containing the private key that corresponds to the identity key.
+     * Use IdentitySigner to add the private key before calling.
+     */
+    signer: IdentitySigner;
 }
 ```
 
@@ -3626,6 +4123,28 @@ export interface IdentityGroupsQuery {
 }
 ```
 
+<a id="type-identitykeylimitsupdateoptions"></a>
+## `IdentityKeyLimitsUpdateOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface IdentityKeyLimitsUpdateOptions {
+    /** The identity holding the key: the new total is computed from the key as it holds it */
+    identity: Identity;
+    /** The key whose limits are raised */
+    keyId: number;
+    /** Credits added to the key's total budget, and to what is left of it */
+    addBudget?: bigint;
+    /** The new expiry of the key in milliseconds, later than its current one */
+    expiresAt?: bigint;
+    /** Signer holding a MASTER key, or a CRITICAL authentication key without limits and without contract bounds, of the identity */
+    signer: IdentitySigner;
+    /** Optional broadcast settings */
+    settings?: PutSettings;
+}
+```
+
 <a id="type-identitykeysquery"></a>
 ## `IdentityKeysQuery`
 
@@ -4279,6 +4798,43 @@ export interface MultipleChoiceProposalVote {
         finalizationBlock: YesNoVotePollBlock;
     };
 }
+```
+
+<a id="type-multiplechoiceproposalvoteoptions"></a>
+## `MultipleChoiceProposalVoteOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface MultipleChoiceProposalVoteOptions {
+    /**
+     * The ProTxHash of the masternode: an Identifier, its 32 bytes, the hex Core's RPC shows,
+     * or base58.
+     */
+    masternodeProTxHash: IdentifierLike;
+    /** The proposal. */
+    proposalId: IdentifierLike;
+    /** The answer. */
+    voteChoice: MultipleChoiceVoteChoice;
+    /** The masternode's voting public key. */
+    votingKey: IdentityPublicKey;
+    /** Signer holding the private key of the voting key. */
+    signer: IdentitySigner;
+    /** Optional settings for the broadcast. */
+    settings?: PutSettings;
+}
+```
+
+<a id="type-multiplechoicevotechoice"></a>
+## `MultipleChoiceVoteChoice`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type MultipleChoiceVoteChoice =
+| { choiceId: IdentifierLike }
+| 'abstain'
+| 'noneOfTheChoices';
 ```
 
 <a id="type-networklike"></a>
@@ -5214,6 +5770,150 @@ export class TokenClaimResult {
      * For group actions
      */
     set groupPower(value: number | null | undefined);
+}
+```
+
+<a id="type-tokenconfigupdateoptions"></a>
+## `TokenConfigUpdateOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface TokenConfigUpdateOptions {
+    /**
+     * The ID of the data contract containing the token.
+     */
+    dataContractId: Identifier;
+
+    /**
+     * The position of the token in the contract (0-indexed).
+     */
+    tokenPosition: number;
+
+    /**
+     * The identity ID of the token owner performing the update.
+     */
+    identityId: Identifier;
+
+    /**
+     * The configuration change to apply.
+     * Use TokenConfigurationChangeItem static methods to create this value.
+     */
+    configurationChangeItem: TokenConfigurationChangeItem;
+
+    /**
+     * Optional public note for the config update.
+     * Only the proposer of a group action writes a note: it is left off when signing
+     * someone else's action (`GroupStateTransitionInfoStatus.otherSigner()` as a
+     * non-proposer), and the action keeps the proposer's note.
+     */
+    publicNote?: string;
+
+    /**
+     * The identity public key to use for signing the transition.
+     */
+    identityKey: IdentityPublicKey;
+
+    /**
+     * Signer containing the private key that corresponds to the identity key.
+     * Use IdentitySigner to add the private key before calling.
+     */
+    signer: IdentitySigner;
+
+    /**
+     * Optional group action info for group-managed config updates.
+     * Use GroupStateTransitionInfoStatus.proposer() to propose a new group action,
+     * or GroupStateTransitionInfoStatus.otherSigner() to vote on an existing action.
+     */
+    groupInfo?: GroupStateTransitionInfoStatus;
+
+    /**
+     * Optional settings for the broadcast operation.
+     * Includes retries, timeouts, userFeeIncrease, etc.
+     */
+    settings?: PutSettings;
+}
+```
+
+<a id="type-tokenconfigupdateresult"></a>
+## `TokenConfigUpdateResult`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class TokenConfigUpdateResult {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    static fromJSON(js: object, platform_version: PlatformVersionLike): TokenConfigUpdateResult;
+    static fromObject(obj: object, platform_version: PlatformVersionLike): TokenConfigUpdateResult;
+    toJSON(platform_version: PlatformVersionLike): any;
+    toObject(): any;
+    /**
+     * The document
+     */
+    get document(): Document | undefined;
+    /**
+     * The document
+     */
+    set document(value: Document | null | undefined);
+    /**
+     * For group actions
+     */
+    get groupPower(): number | undefined;
+    /**
+     * For group actions
+     */
+    set groupPower(value: number | null | undefined);
+}
+```
+
+<a id="type-tokenconfigurationchangeitem"></a>
+## `TokenConfigurationChangeItem`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class TokenConfigurationChangeItem {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    static ConventionsAdminGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static ConventionsControlGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static DestroyFrozenFundsAdminGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static DestroyFrozenFundsItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static EmergencyActionAdminGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static EmergencyActionItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static FreezeAdminGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static FreezeItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static MainControlGroupItem(group_contract_position?: number | null): TokenConfigurationChangeItem;
+    static ManualBurningAdminGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static ManualBurningItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static ManualMintingAdminGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static ManualMintingItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static MarketplaceTradeModeAdminGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static MarketplaceTradeModeControlGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static MarketplaceTradeModeItem(trade_mode: TokenTradeMode): TokenConfigurationChangeItem;
+    static MaxSupplyAdminGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static MaxSupplyControlGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static MaxSupplyItem(supply?: bigint | null): TokenConfigurationChangeItem;
+    static MintingAllowChoosingDestinationAdminGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static MintingAllowChoosingDestinationControlGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static MintingAllowChoosingDestinationItem(flag: boolean): TokenConfigurationChangeItem;
+    static NewTokensDestinationIdentityAdminGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static NewTokensDestinationIdentityControlGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static NewTokensDestinationIdentityItem(identity_id: IdentifierLikeOrUndefined): TokenConfigurationChangeItem;
+    static PerpetualDistributionAdminGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static PerpetualDistributionConfigurationItem(perpetual_distribution?: TokenPerpetualDistribution | null): TokenConfigurationChangeItem;
+    static PerpetualDistributionControlGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static UnfreezeAdminGroupItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static UnfreezeItem(action_taker: AuthorizedActionTakers): TokenConfigurationChangeItem;
+    static conventionsItem(convention: TokenConfigurationConvention): TokenConfigurationChangeItem;
+    static noChangeItem(): TokenConfigurationChangeItem;
+    readonly item: TokenConfigurationChangeItemValue;
+    readonly itemName: string;
+    static readonly __struct: string;
+    readonly __type: string;
 }
 ```
 
@@ -6661,34 +7361,17 @@ export interface ContractModerationEntry {
 }
 ```
 
-<a id="type-contractmoderationreason"></a>
-## `ContractModerationReason`
+<a id="type-contractmoderationdocument"></a>
+## `ContractModerationDocument`
 
 Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
 
 ```typescript
-export interface ContractModerationReason {
-    /**
-     * Reserved for the ban codes a contract may declare in a later protocol version: a u16,
-     * expected to be left out today. A value is stored as written and never checked. A reason
-     * read back always carries it, `null` when there is none.
-     */
-    code?: number | null;
-    /** Free text, at most 1024 bytes of UTF-8. May be empty. */
-    text: string;
-    /**
-     * The documents the reason is about: the posts a warning or a ban is for. At most 16,
-     * none twice. A reason read back carries it only when there are any.
-     */
-    documents?: ContractModerationDocument[];
-    /**
-     * The `reason` document of the moderation charters contract the action is taken on, as a
-     * base58 string. A seated elected team's ban, suspension, warning, document deletion or
-     * proposal of a settled document's deletion must name one its proposal lists; for every
-     * other moderator it is stored as written. A reason read back carries it only when there
-     * is one.
-     */
-    reasonDocumentId?: string;
+export interface ContractModerationDocument {
+    /** The document type of the document, on the moderated contract. */
+    documentTypeName: string;
+    /** The document's id, as a base58 string. */
+    documentId: string;
 }
 ```
 
@@ -8462,6 +9145,112 @@ export class StatusVersion {
 }
 ```
 
+<a id="type-authorizedactiontakers"></a>
+## `AuthorizedActionTakers`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class AuthorizedActionTakers {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    static ContractOwner(): AuthorizedActionTakers;
+    static Group(group_contract_position: number): AuthorizedActionTakers;
+    static Identity(identity_id: IdentifierLike): AuthorizedActionTakers;
+    static MainGroup(): AuthorizedActionTakers;
+    static NoOne(): AuthorizedActionTakers;
+    static readonly __struct: string;
+    readonly takerType: string;
+    readonly __type: string;
+    readonly value: Identifier | number | undefined;
+}
+```
+
+<a id="type-identifierlikeorundefined"></a>
+## `IdentifierLikeOrUndefined`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type IdentifierLikeOrUndefined = Identifier | Uint8Array | string | undefined;
+```
+
+<a id="type-tokenconfigurationchangeitemvalue"></a>
+## `TokenConfigurationChangeItemValue`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type TokenConfigurationChangeItemValue =
+| "TokenConfigurationNoChange"
+| TokenConfigurationConvention
+| AuthorizedActionTakers
+| bigint
+| TokenPerpetualDistribution
+| Identifier
+| boolean
+| TokenTradeMode
+| number
+| null;
+```
+
+<a id="type-tokenconfigurationconvention"></a>
+## `TokenConfigurationConvention`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class TokenConfigurationConvention {
+    free(): void;
+    [Symbol.dispose](): void;
+    constructor(localizations: any, decimals: number);
+    decimals: number;
+    localizations: Record<string, TokenConfigurationLocalization>;
+    static readonly __struct: string;
+    readonly __type: string;
+}
+```
+
+<a id="type-tokenperpetualdistribution"></a>
+## `TokenPerpetualDistribution`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class TokenPerpetualDistribution {
+    free(): void;
+    [Symbol.dispose](): void;
+    constructor(distributionType: RewardDistributionType, recipient: TokenDistributionRecipient);
+    distributionType: RewardDistributionType;
+    distributionRecipient: TokenDistributionRecipient;
+    static readonly __struct: string;
+    readonly __type: string;
+}
+```
+
+<a id="type-tokentrademode"></a>
+## `TokenTradeMode`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class TokenTradeMode {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    static NotTradeable(): TokenTradeMode;
+    /**
+     * Holders may list the token and make offers for it. Admitted from protocol version 16:
+     * earlier versions refuse a contract or a configuration update that uses it.
+     */
+    static Tradeable(): TokenTradeMode;
+    static readonly __struct: string;
+    readonly __type: string;
+    readonly value: string;
+}
+```
+
 <a id="type-tokencontractinfojson"></a>
 ## `TokenContractInfoJSON`
 
@@ -8760,20 +9549,6 @@ export class ContestedDocumentVotePollWinnerInfo {
     readonly kind: string;
     static readonly __struct: string;
     readonly __type: string;
-}
-```
-
-<a id="type-contractmoderationdocument"></a>
-## `ContractModerationDocument`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export interface ContractModerationDocument {
-    /** The document type of the document, on the moderated contract. */
-    documentTypeName: string;
-    /** The document's id, as a base58 string. */
-    documentId: string;
 }
 ```
 
@@ -9214,28 +9989,6 @@ export class PlatformVersion {
 }
 ```
 
-<a id="type-authorizedactiontakers"></a>
-## `AuthorizedActionTakers`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export class AuthorizedActionTakers {
-    private constructor();
-    free(): void;
-    [Symbol.dispose](): void;
-    static ContractOwner(): AuthorizedActionTakers;
-    static Group(group_contract_position: number): AuthorizedActionTakers;
-    static Identity(identity_id: IdentifierLike): AuthorizedActionTakers;
-    static MainGroup(): AuthorizedActionTakers;
-    static NoOne(): AuthorizedActionTakers;
-    static readonly __struct: string;
-    readonly takerType: string;
-    readonly __type: string;
-    readonly value: Identifier | number | undefined;
-}
-```
-
 <a id="type-changecontrolrules"></a>
 ## `ChangeControlRules`
 
@@ -9252,23 +10005,6 @@ export class ChangeControlRules {
     isChangingAdminActionTakersToNoOneAllowed: boolean;
     isChangingAuthorizedActionTakersToNoOneAllowed: boolean;
     isSelfChangingAdminActionTakersAllowed: boolean;
-    static readonly __struct: string;
-    readonly __type: string;
-}
-```
-
-<a id="type-tokenconfigurationconvention"></a>
-## `TokenConfigurationConvention`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export class TokenConfigurationConvention {
-    free(): void;
-    [Symbol.dispose](): void;
-    constructor(localizations: any, decimals: number);
-    decimals: number;
-    localizations: Record<string, TokenConfigurationLocalization>;
     static readonly __struct: string;
     readonly __type: string;
 }
@@ -9617,6 +10353,67 @@ export class StatusSoftware {
     set drive(value: string | null | undefined);
     get tenderdash(): string | undefined;
     set tenderdash(value: string | null | undefined);
+}
+```
+
+<a id="type-tokenconfigurationlocalization"></a>
+## `TokenConfigurationLocalization`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class TokenConfigurationLocalization {
+    free(): void;
+    [Symbol.dispose](): void;
+    constructor(shouldCapitalize: boolean, singularForm: string, pluralForm: string);
+    static fromJSON(js: TokenConfigurationLocalizationJSON): TokenConfigurationLocalization;
+    static fromObject(obj: TokenConfigurationLocalizationObject): TokenConfigurationLocalization;
+    toJSON(): TokenConfigurationLocalizationJSON;
+    toObject(): TokenConfigurationLocalizationObject;
+    pluralForm: string;
+    shouldCapitalize: boolean;
+    singularForm: string;
+    static readonly __struct: string;
+    readonly __type: string;
+}
+```
+
+<a id="type-rewarddistributiontype"></a>
+## `RewardDistributionType`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class RewardDistributionType {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    static BlockBasedDistribution(interval: bigint, _function: DistributionFunction): RewardDistributionType;
+    static EpochBasedDistribution(interval: number, _function: DistributionFunction): RewardDistributionType;
+    static TimeBasedDistribution(interval: bigint, _function: DistributionFunction): RewardDistributionType;
+    readonly distribution: RewardDistributionValue;
+    static readonly __struct: string;
+    readonly __type: string;
+}
+```
+
+<a id="type-tokendistributionrecipient"></a>
+## `TokenDistributionRecipient`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class TokenDistributionRecipient {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    static ContractOwner(): TokenDistributionRecipient;
+    static EvonodesByParticipation(): TokenDistributionRecipient;
+    static Identity(identityId: IdentifierLike): TokenDistributionRecipient;
+    readonly recipientType: string;
+    static readonly __struct: string;
+    readonly __type: string;
+    readonly value: Identifier | undefined;
 }
 ```
 
@@ -9987,37 +10784,6 @@ export interface ChangeControlRulesOptions {
 }
 ```
 
-<a id="type-tokenconfigurationlocalization"></a>
-## `TokenConfigurationLocalization`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export class TokenConfigurationLocalization {
-    free(): void;
-    [Symbol.dispose](): void;
-    constructor(shouldCapitalize: boolean, singularForm: string, pluralForm: string);
-    static fromJSON(js: TokenConfigurationLocalizationJSON): TokenConfigurationLocalization;
-    static fromObject(obj: TokenConfigurationLocalizationObject): TokenConfigurationLocalization;
-    toJSON(): TokenConfigurationLocalizationJSON;
-    toObject(): TokenConfigurationLocalizationObject;
-    pluralForm: string;
-    shouldCapitalize: boolean;
-    singularForm: string;
-    static readonly __struct: string;
-    readonly __type: string;
-}
-```
-
-<a id="type-identifierlikeorundefined"></a>
-## `IdentifierLikeOrUndefined`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export type IdentifierLikeOrUndefined = Identifier | Uint8Array | string | undefined;
-```
-
 <a id="type-tokendistributionrulesoptions"></a>
 ## `TokenDistributionRulesOptions`
 
@@ -10058,23 +10824,6 @@ export class TokenOncePerIdentityDistribution {
 }
 ```
 
-<a id="type-tokenperpetualdistribution"></a>
-## `TokenPerpetualDistribution`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export class TokenPerpetualDistribution {
-    free(): void;
-    [Symbol.dispose](): void;
-    constructor(distributionType: RewardDistributionType, recipient: TokenDistributionRecipient);
-    distributionType: RewardDistributionType;
-    distributionRecipient: TokenDistributionRecipient;
-    static readonly __struct: string;
-    readonly __type: string;
-}
-```
-
 <a id="type-tokenpreprogrammeddistribution"></a>
 ## `TokenPreProgrammedDistribution`
 
@@ -10104,28 +10853,6 @@ export interface TokenKeepsHistoryRulesOptions {
     isKeepingBurningHistory?: boolean;
     isKeepingDirectPricingHistory?: boolean;
     isKeepingDirectPurchaseHistory?: boolean;
-}
-```
-
-<a id="type-tokentrademode"></a>
-## `TokenTradeMode`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export class TokenTradeMode {
-    private constructor();
-    free(): void;
-    [Symbol.dispose](): void;
-    static NotTradeable(): TokenTradeMode;
-    /**
-     * Holders may list the token and make offers for it. Admitted from protocol version 16:
-     * earlier versions refuse a contract or a configuration update that uses it.
-     */
-    static Tradeable(): TokenTradeMode;
-    static readonly __struct: string;
-    readonly __type: string;
-    readonly value: string;
 }
 ```
 
@@ -10226,6 +10953,72 @@ export class StatusTenderdashProtocol {
     block: number;
     p2p: number;
 }
+```
+
+<a id="type-tokenconfigurationlocalizationjson"></a>
+## `TokenConfigurationLocalizationJSON`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface TokenConfigurationLocalizationJSON {
+    $formatVersion: string;
+    shouldCapitalize: boolean;
+    singularForm: string;
+    pluralForm: string;
+}
+```
+
+<a id="type-tokenconfigurationlocalizationobject"></a>
+## `TokenConfigurationLocalizationObject`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface TokenConfigurationLocalizationObject {
+    $formatVersion: string;
+    shouldCapitalize: boolean;
+    singularForm: string;
+    pluralForm: string;
+}
+```
+
+<a id="type-distributionfunction"></a>
+## `DistributionFunction`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class DistributionFunction {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    static Exponential(opts: DistributionExponential): DistributionFunction;
+    static FixedAmountDistribution(opts: DistributionFixedAmount): DistributionFunction;
+    static InvertedLogarithmic(opts: DistributionInvertedLogarithmic): DistributionFunction;
+    static Linear(opts: DistributionLinear): DistributionFunction;
+    static Logarithmic(opts: DistributionLogarithmic): DistributionFunction;
+    static Polynomial(opts: DistributionPolynomial): DistributionFunction;
+    static Random(opts: DistributionRandom): DistributionFunction;
+    static StepDecreasingAmount(opts: DistributionStepDecreasingAmount): DistributionFunction;
+    static Stepwise(steps_with_amount: Record<string, bigint>): DistributionFunction;
+    readonly functionName: string;
+    readonly functionValue: DistributionFixedAmount | DistributionRandom | DistributionStepDecreasingAmount | Record<string, bigint> | DistributionLinear | DistributionPolynomial | DistributionExponential | DistributionLogarithmic | DistributionInvertedLogarithmic;
+    static readonly __struct: string;
+    readonly __type: string;
+}
+```
+
+<a id="type-rewarddistributionvalue"></a>
+## `RewardDistributionValue`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type RewardDistributionValue =
+| BlockBasedDistribution
+| TimeBasedDistribution
+| EpochBasedDistribution;
 ```
 
 <a id="type-yesnominimumvotingpowerobject"></a>
@@ -10482,73 +11275,6 @@ export class ActionTaker {
 }
 ```
 
-<a id="type-tokenconfigurationlocalizationjson"></a>
-## `TokenConfigurationLocalizationJSON`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export interface TokenConfigurationLocalizationJSON {
-    $formatVersion: string;
-    shouldCapitalize: boolean;
-    singularForm: string;
-    pluralForm: string;
-}
-```
-
-<a id="type-tokenconfigurationlocalizationobject"></a>
-## `TokenConfigurationLocalizationObject`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export interface TokenConfigurationLocalizationObject {
-    $formatVersion: string;
-    shouldCapitalize: boolean;
-    singularForm: string;
-    pluralForm: string;
-}
-```
-
-<a id="type-rewarddistributiontype"></a>
-## `RewardDistributionType`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export class RewardDistributionType {
-    private constructor();
-    free(): void;
-    [Symbol.dispose](): void;
-    static BlockBasedDistribution(interval: bigint, _function: DistributionFunction): RewardDistributionType;
-    static EpochBasedDistribution(interval: number, _function: DistributionFunction): RewardDistributionType;
-    static TimeBasedDistribution(interval: bigint, _function: DistributionFunction): RewardDistributionType;
-    readonly distribution: RewardDistributionValue;
-    static readonly __struct: string;
-    readonly __type: string;
-}
-```
-
-<a id="type-tokendistributionrecipient"></a>
-## `TokenDistributionRecipient`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export class TokenDistributionRecipient {
-    private constructor();
-    free(): void;
-    [Symbol.dispose](): void;
-    static ContractOwner(): TokenDistributionRecipient;
-    static EvonodesByParticipation(): TokenDistributionRecipient;
-    static Identity(identityId: IdentifierLike): TokenDistributionRecipient;
-    readonly recipientType: string;
-    static readonly __struct: string;
-    readonly __type: string;
-    readonly value: Identifier | undefined;
-}
-```
-
 <a id="type-preprogrammeddistributionsmap"></a>
 ## `PreProgrammedDistributionsMap`
 
@@ -10556,98 +11282,6 @@ Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
 
 ```typescript
 export type PreProgrammedDistributionsMap = Map<string, DistributionAmountsMap>;
-```
-
-<a id="type-documenttypeslotconditionsetting"></a>
-## `DocumentTypeSlotConditionSetting`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export type DocumentTypeSlotConditionSetting =
-| '$moderatorAbilities.deleteWithin'
-| '$moderatorAbilities.deleteSettled'
-| '$moderatorAbilities.deleteSettled.approversPredateDocument';
-```
-
-<a id="type-documenttypeslotconditionstring"></a>
-## `DocumentTypeSlotConditionString`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export type DocumentTypeSlotConditionString =
-| '$kind'
-| '$property'
-| { const: string };
-```
-
-<a id="type-actiongoal"></a>
-## `ActionGoal`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export enum ActionGoal {
-    ActionCompletion = 0,
-    ActionParticipation = 1,
-}
-```
-
-<a id="type-actiontakervalue"></a>
-## `ActionTakerValue`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export type ActionTakerValue = IdentifierLike | IdentifierLike[];
-```
-
-<a id="type-distributionfunction"></a>
-## `DistributionFunction`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export class DistributionFunction {
-    private constructor();
-    free(): void;
-    [Symbol.dispose](): void;
-    static Exponential(opts: DistributionExponential): DistributionFunction;
-    static FixedAmountDistribution(opts: DistributionFixedAmount): DistributionFunction;
-    static InvertedLogarithmic(opts: DistributionInvertedLogarithmic): DistributionFunction;
-    static Linear(opts: DistributionLinear): DistributionFunction;
-    static Logarithmic(opts: DistributionLogarithmic): DistributionFunction;
-    static Polynomial(opts: DistributionPolynomial): DistributionFunction;
-    static Random(opts: DistributionRandom): DistributionFunction;
-    static StepDecreasingAmount(opts: DistributionStepDecreasingAmount): DistributionFunction;
-    static Stepwise(steps_with_amount: Record<string, bigint>): DistributionFunction;
-    readonly functionName: string;
-    readonly functionValue: DistributionFixedAmount | DistributionRandom | DistributionStepDecreasingAmount | Record<string, bigint> | DistributionLinear | DistributionPolynomial | DistributionExponential | DistributionLogarithmic | DistributionInvertedLogarithmic;
-    static readonly __struct: string;
-    readonly __type: string;
-}
-```
-
-<a id="type-rewarddistributionvalue"></a>
-## `RewardDistributionValue`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export type RewardDistributionValue =
-| BlockBasedDistribution
-| TimeBasedDistribution
-| EpochBasedDistribution;
-```
-
-<a id="type-distributionamountsmap"></a>
-## `DistributionAmountsMap`
-
-Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
-
-```typescript
-export type DistributionAmountsMap = Map<string, bigint>;
 ```
 
 <a id="type-distributionexponential"></a>
@@ -10874,6 +11508,60 @@ export class TimeBasedDistribution {
     static readonly __struct: string;
     readonly __type: string;
 }
+```
+
+<a id="type-documenttypeslotconditionsetting"></a>
+## `DocumentTypeSlotConditionSetting`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type DocumentTypeSlotConditionSetting =
+| '$moderatorAbilities.deleteWithin'
+| '$moderatorAbilities.deleteSettled'
+| '$moderatorAbilities.deleteSettled.approversPredateDocument';
+```
+
+<a id="type-documenttypeslotconditionstring"></a>
+## `DocumentTypeSlotConditionString`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type DocumentTypeSlotConditionString =
+| '$kind'
+| '$property'
+| { const: string };
+```
+
+<a id="type-actiongoal"></a>
+## `ActionGoal`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export enum ActionGoal {
+    ActionCompletion = 0,
+    ActionParticipation = 1,
+}
+```
+
+<a id="type-actiontakervalue"></a>
+## `ActionTakerValue`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type ActionTakerValue = IdentifierLike | IdentifierLike[];
+```
+
+<a id="type-distributionamountsmap"></a>
+## `DistributionAmountsMap`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type DistributionAmountsMap = Map<string, bigint>;
 ```
 
 <a id="type-distributionexponentialoptions"></a>

@@ -1,6 +1,6 @@
 import { computeAuthRequirements, updateAuthInputsVisibility } from '../auth.js';
 import { getPreviewKeyId } from '../auth-preview.js';
-import { DPNS_AUTH_REQUIREMENTS, PROOF_CAPABLE, TYPE_CONFIG, getTypeConfig } from '../definitions-data.js';
+import { PROOF_CAPABLE, TYPE_CONFIG, getTypeConfig } from '../definitions-data.js';
 import { SUPPORTED_INPUT_TYPES, normalizeType } from '../input-types.js';
 import { createContestedResourceHandler, createDocumentFieldsHandler, createGenericDynamicHandler, fetchContestedResources, fetchDocumentSchema, generateTestSeed, loadExistingDocument } from './dynamic-handlers.js';
 import { clearDynamicHandlers, elements, registerDynamicHandler, state } from '../state.js';
@@ -122,8 +122,6 @@ export function onOperationChange(categoryKey, operationKey) {
   let authRequirements = null;
   if (type === 'transitions') {
     authRequirements = computeAuthRequirements(operationKey, def);
-  } else if (type === 'dpns') {
-    authRequirements = DPNS_AUTH_REQUIREMENTS[operationKey] || null;
   }
   updateAuthInputsVisibility(authRequirements);
   if (elements.executeButton) {

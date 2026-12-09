@@ -5,6 +5,9 @@ import { tokenTransitionOperations } from './token-operations.js';
 import { contractTransitionOperations } from './contract-operations.js';
 import { addressTransitionOperations } from './address-operations.js';
 import { assetLockTransitionOperations } from './asset-lock-operations.js';
+import { moderationTransitionOperations } from './moderation-operations.js';
+import { dpnsTransitionOperations } from './dpns-operations.js';
+import { votingTransitionOperations } from './voting-operations.js';
 
 export const transitionOperations = Object.freeze({
   ...documentTransitionOperations,
@@ -13,6 +16,9 @@ export const transitionOperations = Object.freeze({
   ...contractTransitionOperations,
   ...addressTransitionOperations,
   ...assetLockTransitionOperations,
+  ...moderationTransitionOperations,
+  ...dpnsTransitionOperations,
+  ...votingTransitionOperations,
 });
 
 export function getTransitionOperation(operationKey) {

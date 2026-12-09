@@ -71,6 +71,11 @@ export const SUPPORTED_TRANSITIONS = new Set([
   'masternodeVote',
   // Platform Addresses
   'addressTransfer', 'addressTopUpIdentity', 'addressWithdraw', 'addressTransferFromIdentity', 'addressFundFromAssetLock', 'addressCreateIdentity',
+  'banUser', 'unbanUser', 'suspendUser', 'unsuspendUser', 'warnUser', 'clearUserWarnings',
+  'moderatorDeleteDocument', 'moderatorDeleteSettledDocument', 'moderatorApproveTeamAction',
+  'moderatorRestoreDocument', 'moderatorChangeDocumentFields', 'claimFees',
+  'decisionProposalVote', 'multipleChoiceProposalVote', 'documentErase', 'dpnsRegister',
+  'dpnsDeleteName', 'dpnsTombstoneName', 'dpnsUsername', 'identityUpdateKeyLimits', 'tokenConfigUpdate',
 ]);
 
 // Every declaration-backed SDK operation must either be exposed by the main
@@ -78,10 +83,7 @@ export const SUPPORTED_TRANSITIONS = new Set([
 // catalog coverage test keeps this list intentional when the SDK adds methods.
 export const PENDING_OPERATIONS = {
   queries: {},
-  transitions: {
-    dpnsRegister: 'Typed registration requires a usable credential fixture.',
-    dpnsUsername: 'Typed masternode voting requires a usable voting-key fixture.',
-  },
+  transitions: {},
 };
 
 // SDK facade methods (from the catalog's declaration-derived `surface`) that
@@ -102,40 +104,20 @@ const CONTRACT_CACHE_REASON = 'Out of scope: only seeds the SDK client\'s contra
 export const PENDING_SDK_METHODS = {
   // contracts
   'contracts.addKnown': CONTRACT_CACHE_REASON,
-  'contracts.banUser': NOT_YET_TRIAGED,
-  'contracts.claimFees': NOT_YET_TRIAGED,
-  'contracts.clearUserWarnings': NOT_YET_TRIAGED,
-  'contracts.moderatorApproveTeamAction': NOT_YET_TRIAGED,
-  'contracts.moderatorChangeDocumentFields': NOT_YET_TRIAGED,
-  'contracts.moderatorDeleteDocument': NOT_YET_TRIAGED,
-  'contracts.moderatorDeleteSettledDocument': NOT_YET_TRIAGED,
-  'contracts.moderatorRestoreDocument': NOT_YET_TRIAGED,
-  'contracts.suspendUser': NOT_YET_TRIAGED,
-  'contracts.unbanUser': NOT_YET_TRIAGED,
-  'contracts.unsuspendUser': NOT_YET_TRIAGED,
-  'contracts.warnUser': NOT_YET_TRIAGED,
   // decisionProposals
   'decisionProposals.build': DOCUMENT_BUILDER_REASON,
   'decisionProposals.buildEdit': DOCUMENT_BUILDER_REASON,
   'decisionProposals.pollId': NOT_YET_TRIAGED,
-  'decisionProposals.vote': NOT_YET_TRIAGED,
   // decisionProposals.multipleChoice
   'decisionProposals.multipleChoice.build': DOCUMENT_BUILDER_REASON,
   'decisionProposals.multipleChoice.buildChoice': DOCUMENT_BUILDER_REASON,
   'decisionProposals.multipleChoice.buildEdit': DOCUMENT_BUILDER_REASON,
   'decisionProposals.multipleChoice.choiceFund': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.processingFee': NOT_YET_TRIAGED,
-  'decisionProposals.multipleChoice.vote': NOT_YET_TRIAGED,
-  // documents
-  'documents.erase': NOT_YET_TRIAGED,
-  // dpns
-  'dpns.deleteName': NOT_YET_TRIAGED,
-  'dpns.tombstoneName': NOT_YET_TRIAGED,
   // identities
   // Remove when the getIdentitiesContractKeys operation is enabled again; the
   // stale-entry check fails once it is.
   'identities.contractKeysWithProof': 'Blocked: the getIdentitiesContractKeys operation is disabled in the UI, so its proof toggle cannot run.',
-  'identities.updateKeyLimits': NOT_YET_TRIAGED,
   // moderationCharters
   'moderationCharters.buildJoinRequest': DOCUMENT_BUILDER_REASON,
   'moderationCharters.buildResignationRequest': DOCUMENT_BUILDER_REASON,
@@ -145,9 +127,6 @@ export const PENDING_SDK_METHODS = {
   'stateTransitions.broadcastStateTransition': RAW_STATE_TRANSITION_REASON,
   'stateTransitions.waitForAffectedState': RAW_STATE_TRANSITION_REASON,
   'stateTransitions.waitForResponse': RAW_STATE_TRANSITION_REASON,
-  // tokens
-  'tokens.configUpdate': NOT_YET_TRIAGED,
-  // voting
 };
 
 export const DPNS_CATEGORY_DEFINITIONS = {
@@ -225,24 +204,7 @@ export const DPNS_CATEGORY_DEFINITIONS = {
       },
     },
   },
-  // TODO(issue-67): Restore a Registration category after dpns.registerName
-  // constructs Identity, IdentityPublicKey, IdentitySigner, and the preorder
-  // callback required by the SDK's typed options.
-  /*
-  registration: {
-    label: 'Registration',
-    operations: {
-      dpnsRegisterName: {
-        label: 'Register DPNS Name',
-        description: 'Register a DPNS label using an identity owned key and private key.',
-        inputs: [
-          { name: 'label', label: 'Label', type: 'text', required: true },
-          { name: 'publicKeyId', label: 'Identity Public Key ID', type: 'number', required: true, min: 0 },
-        ],
-      },
-    },
-  },
-  */
+  // DPNS registration is available through the dpnsRegister state transition.
 };
 
 // Blank language behavior differs between generation and validation.
@@ -517,6 +479,19 @@ export function getTypeConfig(type) {
   return TYPE_CONFIG[type] || null;
 }
 
+const MODERATION_AUTH = {
+  identity: { required: true, targets: ['moderatorId'] },
+  privateKey: { required: true, targets: ['privateKeyWif'] },
+};
+const VOTING_AUTH = {
+  identity: { required: true, targets: ['masternodeProTxHash'] },
+  privateKey: { required: true, targets: ['votingKeyWif'] },
+};
+const IDENTITY_KEY_AUTH = {
+  identity: { required: true, targets: ['identityId'] },
+  privateKey: { required: true, targets: ['privateKeyWif'], allowKeyId: true },
+};
+
 export const TRANSITION_AUTH_REQUIREMENTS = {
   identityCreate: {
     assetLockProof: { required: true, target: 'assetLockProof' },
@@ -611,10 +586,7 @@ export const TRANSITION_AUTH_REQUIREMENTS = {
     identity: { required: true, targets: ['identityId'] },
     privateKey: { required: true, targets: ['privateKeyWif'], allowKeyId: true },
   },
-  masternodeVote: {
-    identity: { required: true, targets: ['masternodeProTxHash'] },
-    privateKey: { required: true, targets: ['votingKeyWif'] },
-  },
+  masternodeVote: VOTING_AUTH,
   // Platform Address transitions
   addressTransfer: {
     identity: { required: false },
@@ -641,12 +613,32 @@ export const TRANSITION_AUTH_REQUIREMENTS = {
     identity: { required: false },
     privateKey: { required: true, targets: ['addressPrivateKeyWif'] },
   },
-};
-
-export const DPNS_AUTH_REQUIREMENTS = {
-  dpnsRegisterName: {
-    identity: { required: true, targets: ['identityId'] },
-    privateKey: { required: true, targets: ['privateKeyWif'], allowKeyId: false },
+  banUser: MODERATION_AUTH,
+  unbanUser: MODERATION_AUTH,
+  suspendUser: MODERATION_AUTH,
+  unsuspendUser: MODERATION_AUTH,
+  warnUser: MODERATION_AUTH,
+  clearUserWarnings: MODERATION_AUTH,
+  moderatorDeleteDocument: MODERATION_AUTH,
+  moderatorDeleteSettledDocument: MODERATION_AUTH,
+  moderatorApproveTeamAction: MODERATION_AUTH,
+  moderatorRestoreDocument: MODERATION_AUTH,
+  moderatorChangeDocumentFields: MODERATION_AUTH,
+  claimFees: MODERATION_AUTH,
+  dpnsUsername: VOTING_AUTH,
+  decisionProposalVote: VOTING_AUTH,
+  multipleChoiceProposalVote: VOTING_AUTH,
+  dpnsRegister: IDENTITY_KEY_AUTH,
+  dpnsDeleteName: IDENTITY_KEY_AUTH,
+  dpnsTombstoneName: IDENTITY_KEY_AUTH,
+  tokenConfigUpdate: IDENTITY_KEY_AUTH,
+  documentErase: {
+    ...IDENTITY_KEY_AUTH,
+    identity: { required: false, targets: ['identityId'] },
+  },
+  identityUpdateKeyLimits: {
+    ...IDENTITY_KEY_AUTH,
+    privateKey: { required: true, targets: ['privateKeyWif'] },
   },
 };
 

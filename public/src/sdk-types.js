@@ -19,7 +19,9 @@ export {
   PoolingWasm,
   PrivateKey,
   Purpose,
+  ResourceVoteChoice,
   SecurityLevel,
+  TokenConfigurationChangeItem,
   VotePoll,
   wallet,
 } from '../dist/evo-sdk.module.js';

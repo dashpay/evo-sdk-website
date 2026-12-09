@@ -21,7 +21,6 @@ export {
   LOCAL_QUERIES,
   PROOF_CAPABLE,
   TRANSITION_AUTH_REQUIREMENTS,
-  DPNS_AUTH_REQUIREMENTS,
   TYPE_CONFIG,
   getTypeConfig,
   filterDefinitions,
