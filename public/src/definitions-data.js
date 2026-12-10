@@ -155,10 +155,9 @@ export const PENDING_SDK_METHODS = {
   'encryptedFor.encrypt': NOT_YET_TRIAGED,
   'encryptedFor.envelope': NOT_YET_TRIAGED,
   // identities
-  // The getIdentitiesContractKeys operation is disabled until
-  // https://github.com/dashpay/platform/issues/3028 is fixed, so its proof
-  // toggle cannot run.
-  'identities.contractKeysWithProof': 'Blocked: the getIdentitiesContractKeys operation is disabled in the UI until https://github.com/dashpay/platform/issues/3028 is fixed.',
+  // Remove when the getIdentitiesContractKeys operation is enabled again; the
+  // stale-entry check fails once it is.
+  'identities.contractKeysWithProof': 'Blocked: the getIdentitiesContractKeys operation is disabled in the UI, so its proof toggle cannot run.',
   'identities.keysRemainingBudgets': NOT_YET_TRIAGED,
   'identities.keysRemainingBudgetsWithProof': NOT_YET_TRIAGED,
   'identities.updateKeyLimits': NOT_YET_TRIAGED,
