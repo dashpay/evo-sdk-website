@@ -6,6 +6,7 @@ import {
   filterDefinitions,
   PENDING_OPERATIONS,
   PENDING_SDK_METHODS,
+  PROOF_CAPABLE,
   SUPPORTED_QUERIES,
   SUPPORTED_TRANSITIONS,
   WALLET_CATEGORY_DEFINITIONS,
@@ -66,9 +67,17 @@ describe('SDK facade surface coverage', () => {
     entry.methods.map(method => ({ namespace, method, key: `${namespace}.${method}` })));
   const referenced = new Set(catalog.operations.map(operation => operation.sdkMethod));
   const source = readSourceTree(new URL('../../public/src/', import.meta.url));
-  const isProofVariantOfExposed = ({ namespace, method }) => method.endsWith('WithProof')
-    && referenced.has(`${namespace}.${method.slice(0, -'WithProof'.length)}`)
-    && new RegExp(`\\.${method}\\(`).test(source);
+  // A proof variant counts as wired only when an enabled operation for its base
+  // method offers the proof toggle and the site calls the variant by its fully
+  // qualified facade path (so `group.infoWithProof` cannot stand in for
+  // `contractGroups.infoWithProof`).
+  const isProofVariantOfExposed = ({ namespace, method }) => {
+    if (!method.endsWith('WithProof')) return false;
+    const base = `${namespace}.${method.slice(0, -'WithProof'.length)}`;
+    return catalog.operations.some(operation => operation.sdkMethod === base
+      && !operation.disabled && PROOF_CAPABLE.has(operation.key))
+      && source.includes(`.${namespace}.${method}(`);
+  };
 
   it('enumerates the installed SDK facades, including nested facades', () => {
     expect(Object.keys(catalog.surface)).toEqual(expect.arrayContaining(['identities', 'documents', 'wallet']));

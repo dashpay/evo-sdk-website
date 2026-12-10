@@ -57,7 +57,14 @@ function importedDeclarationFiles(source, file) {
     if (!specifier.startsWith('.')) continue;
     const target = path.resolve(path.dirname(file), specifier.replace(/\.js$/, '.d.ts'));
     const bindings = statement.importClause.namedBindings;
-    if (ts.isNamedImports(bindings)) bindings.elements.forEach((element) => imports.set(element.name.text, target));
+    // Key by the local name, but remember the exported name: `import { A as B }`
+    // declares class `A` in the target file.
+    if (ts.isNamedImports(bindings)) {
+      bindings.elements.forEach((element) => imports.set(element.name.text, {
+        file: target,
+        className: (element.propertyName ?? element.name).text,
+      }));
+    }
   }
   return imports;
 }
@@ -78,10 +85,11 @@ export function sdkSurface(dist) {
   const sdkFile = path.join(dist, 'sdk.d.ts');
   if (!fs.existsSync(sdkFile)) return surface;
   function visitClass(prefix, file, className, depth) {
-    if (depth > 4 || !fs.existsSync(file)) return;
+    if (depth > 4) fail(`SDK facade nesting too deep at ${prefix}`);
+    if (!fs.existsSync(file)) fail(`SDK facade ${prefix || className}: declaration file not found: ${file}`);
     const source = parseFile(file);
     const classNode = findClass(source, className);
-    if (!classNode) return;
+    if (!classNode) fail(`SDK facade ${prefix || className}: class ${className} not found in ${file}`);
     const imports = importedDeclarationFiles(source, file);
     const methods = new Set();
     for (const member of classNode.members) {
@@ -90,9 +98,13 @@ export function sdkSurface(dist) {
       if (ts.isMethodDeclaration(member)) methods.add(name);
       if (ts.isPropertyDeclaration(member) && member.type && ts.isTypeReferenceNode(member.type)) {
         const typeName = member.type.typeName.getText(source);
-        if (/Facade$/.test(typeName) && imports.has(typeName)) {
+        if (/Facade$/.test(typeName)) {
+          // A facade the extractor cannot resolve would silently drop out of the
+          // coverage surface, so fail generation instead.
+          const target = imports.get(typeName) ?? (findClass(source, typeName) && { file, className: typeName });
           const childPrefix = prefix ? `${prefix}.${name}` : name;
-          visitClass(childPrefix, imports.get(typeName), typeName, depth + 1);
+          if (!target) fail(`SDK facade ${childPrefix}: cannot resolve type ${typeName} in ${file}`);
+          visitClass(childPrefix, target.file, target.className, depth + 1);
         }
       }
     }

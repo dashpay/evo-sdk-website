@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { extractTypes } from '../scripts/extract_sdk_types.mjs';
+import { extractTypes, sdkSurface } from '../scripts/extract_sdk_types.mjs';
 
 function fixture({ method = 'sample', methodDocs = '', parameters = '', returnType = 'Promise<void>', declarations = '', overload = false, annotated = true, input = {} } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'evo-type-test-'));
@@ -273,4 +273,22 @@ test('rejects a nested example that skips the parent facade', () => {
 
 test('fails for an unknown nested facade path', () => {
   assert.throws(() => extractTypes(surfaceFixture({ sdkMethod: 'decisionProposals.missing.get' })), /Invalid sdk_method/);
+});
+
+function aliasSurfaceDist(sdkDeclaration) {
+  const dist = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'evo-surface-test-')), 'dist');
+  fs.mkdirSync(path.join(dist, 'addresses'), { recursive: true });
+  fs.writeFileSync(path.join(dist, 'addresses/facade.d.ts'), 'export declare class AddressesFacade {\n  get(id: string): Promise<string>;\n}');
+  fs.writeFileSync(path.join(dist, 'sdk.d.ts'), sdkDeclaration);
+  return dist;
+}
+
+test('the surface follows an aliased facade import to its exported class', () => {
+  const dist = aliasSurfaceDist("import { AddressesFacade as PlatformAddressesFacade } from './addresses/facade.js';\nexport declare class EvoSDK {\n  addresses: PlatformAddressesFacade;\n}");
+  assert.deepEqual(sdkSurface(dist).addresses.methods, ['get']);
+});
+
+test('the surface fails instead of dropping a facade it cannot resolve', () => {
+  const dist = aliasSurfaceDist('export declare class EvoSDK {\n  addresses: MissingFacade;\n}');
+  assert.throws(() => sdkSurface(dist), /cannot resolve type MissingFacade/);
 });

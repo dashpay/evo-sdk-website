@@ -65,10 +65,10 @@ export const PENDING_OPERATIONS = {
 // waitForStateTransitionResult query already covers status lookup.
 const RAW_STATE_TRANSITION_REASON = 'Deferred: takes a pre-signed StateTransition object; the site has no signed-payload import/export flow and these wrappers duplicate what every transition operation already does internally.';
 const NOT_YET_TRIAGED = 'Not yet exposed in the website UI; awaiting implementation.';
-// Document builders return an unsigned Document (or a derived ID or fee) for
-// the caller to publish through a separate document create; on their own they
+// Document builders return an unsigned Document for the caller to publish
+// through a separate documents.create or documents.replace; on their own they
 // show only a call shape, so the site leaves them out of the operation UI.
-const DOCUMENT_BUILDER_REASON = 'Out of scope: local document builder or helper with no standalone value in the operation UI; its output is only useful as input to a document create.';
+const DOCUMENT_BUILDER_REASON = 'Out of scope: local document builder with no standalone value in the operation UI; it returns an unsigned document that is only useful as input to documents.create or documents.replace.';
 const CONTRACT_CACHE_REASON = 'Out of scope: only seeds the SDK client\'s contract cache; the site fetches contracts on demand, so a manual seeding form has no use in the operation UI.';
 export const PENDING_SDK_METHODS = {
   // contractGroups
@@ -118,7 +118,7 @@ export const PENDING_SDK_METHODS = {
   'decisionProposals.byOwner': NOT_YET_TRIAGED,
   'decisionProposals.get': NOT_YET_TRIAGED,
   'decisionProposals.masternodeVote': NOT_YET_TRIAGED,
-  'decisionProposals.pollId': DOCUMENT_BUILDER_REASON,
+  'decisionProposals.pollId': NOT_YET_TRIAGED,
   'decisionProposals.pollState': NOT_YET_TRIAGED,
   'decisionProposals.vote': NOT_YET_TRIAGED,
   // decisionProposals.multipleChoice
@@ -127,11 +127,11 @@ export const PENDING_SDK_METHODS = {
   'decisionProposals.multipleChoice.buildEdit': DOCUMENT_BUILDER_REASON,
   'decisionProposals.multipleChoice.byCreatedAt': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.byOwner': NOT_YET_TRIAGED,
-  'decisionProposals.multipleChoice.choiceFund': DOCUMENT_BUILDER_REASON,
+  'decisionProposals.multipleChoice.choiceFund': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.get': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.keptChoice': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.masternodeVote': NOT_YET_TRIAGED,
-  'decisionProposals.multipleChoice.processingFee': DOCUMENT_BUILDER_REASON,
+  'decisionProposals.multipleChoice.processingFee': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.vote': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.votePoll': NOT_YET_TRIAGED,
   'decisionProposals.multipleChoice.voteState': NOT_YET_TRIAGED,
@@ -155,6 +155,10 @@ export const PENDING_SDK_METHODS = {
   'encryptedFor.encrypt': NOT_YET_TRIAGED,
   'encryptedFor.envelope': NOT_YET_TRIAGED,
   // identities
+  // The getIdentitiesContractKeys operation is disabled until
+  // https://github.com/dashpay/platform/issues/3028 is fixed, so its proof
+  // toggle cannot run.
+  'identities.contractKeysWithProof': 'Blocked: the getIdentitiesContractKeys operation is disabled in the UI until https://github.com/dashpay/platform/issues/3028 is fixed.',
   'identities.keysRemainingBudgets': NOT_YET_TRIAGED,
   'identities.keysRemainingBudgetsWithProof': NOT_YET_TRIAGED,
   'identities.updateKeyLimits': NOT_YET_TRIAGED,
