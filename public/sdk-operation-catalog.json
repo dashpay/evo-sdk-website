@@ -25808,5 +25808,393 @@
       "references": [],
       "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
     }
+  },
+  "surface": {
+    "addresses": {
+      "source": "dist/addresses/facade.d.ts",
+      "methods": [
+        "createIdentity",
+        "fundFromAssetLock",
+        "get",
+        "getMany",
+        "getManyWithProof",
+        "getWithProof",
+        "topUpIdentity",
+        "transfer",
+        "transferFromIdentity",
+        "withdraw"
+      ]
+    },
+    "contractGroups": {
+      "source": "dist/contract-groups/facade.d.ts",
+      "methods": [
+        "forContract",
+        "forContractWithProof",
+        "info",
+        "infoWithProof",
+        "members",
+        "membersWithProof"
+      ]
+    },
+    "contracts": {
+      "source": "dist/contracts/facade.d.ts",
+      "methods": [
+        "addKnown",
+        "banUser",
+        "claimFees",
+        "clearUserWarnings",
+        "documentRemovals",
+        "documentRemovalsWithProof",
+        "feePots",
+        "feePotsWithProof",
+        "fetch",
+        "fetchWithProof",
+        "getByRange",
+        "getByRangeWithProof",
+        "getHistory",
+        "getHistoryWithProof",
+        "getLatestVersions",
+        "getLatestVersionsWithProof",
+        "getMany",
+        "getManyWithProof",
+        "moderationActionCounts",
+        "moderationActionCountsWithProof",
+        "moderationEntries",
+        "moderationEntriesWithProof",
+        "moderationStatus",
+        "moderationStatusWithProof",
+        "moderatorApproveTeamAction",
+        "moderatorChangeDocumentFields",
+        "moderatorDeleteDocument",
+        "moderatorDeleteSettledDocument",
+        "moderatorRestoreDocument",
+        "publish",
+        "suspendUser",
+        "teamActionSigners",
+        "teamActionSignersWithProof",
+        "teamActions",
+        "teamActionsWithProof",
+        "unbanUser",
+        "unsuspendUser",
+        "update",
+        "warnUser"
+      ]
+    },
+    "decisionProposals": {
+      "source": "dist/decision-proposals/facade.d.ts",
+      "methods": [
+        "build",
+        "buildEdit",
+        "byCreatedAt",
+        "byEndDate",
+        "byOwner",
+        "get",
+        "masternodeVote",
+        "pollId",
+        "pollState",
+        "vote"
+      ]
+    },
+    "decisionProposals.multipleChoice": {
+      "source": "dist/decision-proposals/multiple-choice-facade.d.ts",
+      "methods": [
+        "build",
+        "buildChoice",
+        "buildEdit",
+        "byCreatedAt",
+        "byOwner",
+        "choiceFund",
+        "get",
+        "keptChoice",
+        "masternodeVote",
+        "processingFee",
+        "vote",
+        "votePoll",
+        "voteState"
+      ]
+    },
+    "documents": {
+      "source": "dist/documents/facade.d.ts",
+      "methods": [
+        "average",
+        "averageWithProof",
+        "chained",
+        "chainedWithProof",
+        "composite",
+        "compositeWithProof",
+        "contestFundToJoin",
+        "count",
+        "countWithProof",
+        "create",
+        "delete",
+        "erase",
+        "get",
+        "getWithProof",
+        "having",
+        "havingWithProof",
+        "history",
+        "historyWithProof",
+        "purchase",
+        "query",
+        "queryWithProof",
+        "ranked",
+        "rankedWithProof",
+        "replace",
+        "setPrice",
+        "sum",
+        "sumWithProof",
+        "transfer"
+      ]
+    },
+    "dpns": {
+      "source": "dist/dpns/facade.d.ts",
+      "methods": [
+        "convertToHomographSafe",
+        "deleteName",
+        "getUsernameByName",
+        "getUsernameByNameWithProof",
+        "isContestedUsername",
+        "isNameAvailable",
+        "isNameTombstoned",
+        "isValidUsername",
+        "registerName",
+        "resolveName",
+        "tombstoneName",
+        "username",
+        "usernameWithProof",
+        "usernames",
+        "usernamesWithProof"
+      ]
+    },
+    "encryptedFor": {
+      "source": "dist/encrypted-for/facade.d.ts",
+      "methods": [
+        "decrypt",
+        "encrypt",
+        "envelope"
+      ]
+    },
+    "epoch": {
+      "source": "dist/epoch/facade.d.ts",
+      "methods": [
+        "current",
+        "currentWithProof",
+        "epochsInfo",
+        "epochsInfoWithProof",
+        "evonodesProposedBlocksByIds",
+        "evonodesProposedBlocksByIdsWithProof",
+        "evonodesProposedBlocksByRange",
+        "evonodesProposedBlocksByRangeWithProof",
+        "finalizedInfos",
+        "finalizedInfosWithProof"
+      ]
+    },
+    "group": {
+      "source": "dist/group/facade.d.ts",
+      "methods": [
+        "actionSigners",
+        "actionSignersWithProof",
+        "actions",
+        "actionsWithProof",
+        "contestedResourceVotersForIdentity",
+        "contestedResourceVotersForIdentityWithProof",
+        "contestedResources",
+        "contestedResourcesWithProof",
+        "groupsDataContracts",
+        "groupsDataContractsWithProof",
+        "identityGroups",
+        "identityGroupsWithProof",
+        "info",
+        "infoWithProof",
+        "infos",
+        "infosWithProof",
+        "members",
+        "membersWithProof"
+      ]
+    },
+    "identities": {
+      "source": "dist/identities/facade.d.ts",
+      "methods": [
+        "balance",
+        "balanceAndRevision",
+        "balanceAndRevisionWithProof",
+        "balanceWithProof",
+        "balances",
+        "balancesWithProof",
+        "byNonUniquePublicKeyHash",
+        "byNonUniquePublicKeyHashWithProof",
+        "byPublicKeyHash",
+        "byPublicKeyHashWithProof",
+        "contractKeys",
+        "contractKeysWithProof",
+        "contractNonce",
+        "contractNonceWithProof",
+        "create",
+        "creditTransfer",
+        "creditWithdrawal",
+        "fetch",
+        "fetchUnproved",
+        "fetchWithProof",
+        "getKeys",
+        "getKeysWithProof",
+        "keysRemainingBudgets",
+        "keysRemainingBudgetsWithProof",
+        "nonce",
+        "nonceWithProof",
+        "tokenBalances",
+        "tokenBalancesWithProof",
+        "topUp",
+        "update",
+        "updateKeyLimits"
+      ]
+    },
+    "moderationCharters": {
+      "source": "dist/moderation-charters/facade.d.ts",
+      "methods": [
+        "buildJoinRequest",
+        "buildResignationRequest",
+        "joinRequests",
+        "pendingResignationRequests",
+        "seatedCharter",
+        "submittedCharter",
+        "submittedCharters",
+        "team"
+      ]
+    },
+    "privateDocuments": {
+      "source": "dist/private-documents/facade.d.ts",
+      "methods": [
+        "entries",
+        "scanContactRequests",
+        "sealContactRequest"
+      ]
+    },
+    "protocol": {
+      "source": "dist/protocol/facade.d.ts",
+      "methods": [
+        "versionUpgradeState",
+        "versionUpgradeStateWithProof",
+        "versionUpgradeVoteStatus",
+        "versionUpgradeVoteStatusWithProof"
+      ]
+    },
+    "shielded": {
+      "source": "dist/shielded/facade.d.ts",
+      "methods": [
+        "anchors",
+        "anchorsWithProof",
+        "encryptedNotes",
+        "encryptedNotesWithProof",
+        "mostRecentAnchor",
+        "mostRecentAnchorWithProof",
+        "nullifiers",
+        "nullifiersWithProof",
+        "poolState",
+        "poolStateWithProof"
+      ]
+    },
+    "stateTransitions": {
+      "source": "dist/state-transitions/facade.d.ts",
+      "methods": [
+        "broadcastAndWait",
+        "broadcastAndWaitForAffectedState",
+        "broadcastStateTransition",
+        "waitForAffectedState",
+        "waitForResponse",
+        "waitForStateTransitionResult"
+      ]
+    },
+    "system": {
+      "source": "dist/system/facade.d.ts",
+      "methods": [
+        "currentQuorumsInfo",
+        "pathElements",
+        "pathElementsWithProof",
+        "prefundedSpecializedBalance",
+        "prefundedSpecializedBalanceWithProof",
+        "status",
+        "totalCreditsInPlatform",
+        "totalCreditsInPlatformWithProof"
+      ]
+    },
+    "tokens": {
+      "source": "dist/tokens/facade.d.ts",
+      "methods": [
+        "balances",
+        "balancesWithProof",
+        "burn",
+        "calculateId",
+        "claim",
+        "configUpdate",
+        "contractInfo",
+        "contractInfoWithProof",
+        "destroyFrozen",
+        "directPurchase",
+        "directPurchasePrices",
+        "directPurchasePricesWithProof",
+        "emergencyAction",
+        "freeze",
+        "identitiesTokenInfos",
+        "identitiesTokenInfosWithProof",
+        "identityBalances",
+        "identityBalancesWithProof",
+        "identityTokenInfos",
+        "identityTokenInfosWithProof",
+        "mint",
+        "perpetualDistributionLastClaim",
+        "perpetualDistributionLastClaimWithProof",
+        "priceByContract",
+        "setPrice",
+        "statuses",
+        "statusesWithProof",
+        "totalSupply",
+        "totalSupplyWithProof",
+        "transfer",
+        "unfreeze"
+      ]
+    },
+    "voting": {
+      "source": "dist/voting/facade.d.ts",
+      "methods": [
+        "contestedResourceIdentityVotes",
+        "contestedResourceIdentityVotesWithProof",
+        "contestedResourceVoteState",
+        "contestedResourceVoteStateWithProof",
+        "masternodeVote",
+        "masternodeYesNoVote",
+        "masternodeYesNoVoteWithProof",
+        "votePollsByEndDate",
+        "votePollsByEndDateWithProof",
+        "yesNoVotePollState",
+        "yesNoVotePollStateWithProof"
+      ]
+    },
+    "wallet": {
+      "source": "dist/wallet/functions.d.ts",
+      "methods": [
+        "derivationPathBip44Mainnet",
+        "derivationPathBip44Testnet",
+        "derivationPathDip13Mainnet",
+        "derivationPathDip13Testnet",
+        "derivationPathDip9Mainnet",
+        "derivationPathDip9Testnet",
+        "deriveChildPublicKey",
+        "deriveDashpayContactKey",
+        "deriveKeyFromSeedPhrase",
+        "deriveKeyFromSeedWithExtendedPath",
+        "deriveKeyFromSeedWithPath",
+        "generateKeyPair",
+        "generateKeyPairs",
+        "generateMnemonic",
+        "keyPairFromHex",
+        "keyPairFromWif",
+        "mnemonicToSeed",
+        "pubkeyToAddress",
+        "signMessage",
+        "validateAddress",
+        "validateMnemonic",
+        "xprvToXpub"
+      ]
+    }
   }
 }

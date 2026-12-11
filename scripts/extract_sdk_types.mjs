@@ -42,6 +42,89 @@ export function documentedMethods(api) {
   return result;
 }
 
+function kebabCase(name) { return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`); }
+
+function isPublicMember(member) {
+  return !(member.modifiers || []).some((modifier) => modifier.kind === ts.SyntaxKind.PrivateKeyword
+    || modifier.kind === ts.SyntaxKind.ProtectedKeyword || modifier.kind === ts.SyntaxKind.StaticKeyword);
+}
+
+function importedDeclarationFiles(source, file) {
+  const imports = new Map();
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement) || !statement.importClause?.namedBindings) continue;
+    const specifier = statement.moduleSpecifier.text;
+    if (!specifier.startsWith('.')) continue;
+    const target = path.resolve(path.dirname(file), specifier.replace(/\.js$/, '.d.ts'));
+    const bindings = statement.importClause.namedBindings;
+    // Key by the local name, but remember the exported name: `import { A as B }`
+    // declares class `A` in the target file.
+    if (ts.isNamedImports(bindings)) {
+      bindings.elements.forEach((element) => imports.set(element.name.text, {
+        file: target,
+        className: (element.propertyName ?? element.name).text,
+      }));
+    }
+  }
+  return imports;
+}
+
+function findClass(source, className) {
+  return source.statements.find((statement) => ts.isClassDeclaration(statement) && statement.name?.text === className);
+}
+
+// Enumerate every public facade method reachable from the EvoSDK class (for
+// example `contracts.fetch` or `decisionProposals.multipleChoice.get`) plus the
+// package-level namespaces in NAMESPACE_FILES. The coverage test uses this to
+// require that every SDK method is exposed or recorded as pending. Static
+// members (EvoSDK factories, setLogLevel, ranked-query constants) and the
+// client lifecycle methods on EvoSDK itself are configuration, not
+// operations, and are intentionally outside the surface.
+export function sdkSurface(dist) {
+  const surface = {};
+  const sdkFile = path.join(dist, 'sdk.d.ts');
+  if (!fs.existsSync(sdkFile)) return surface;
+  function visitClass(prefix, file, className, depth) {
+    if (depth > 4) fail(`SDK facade nesting too deep at ${prefix}`);
+    if (!fs.existsSync(file)) fail(`SDK facade ${prefix || className}: declaration file not found: ${file}`);
+    const source = parseFile(file);
+    const classNode = findClass(source, className);
+    if (!classNode) fail(`SDK facade ${prefix || className}: class ${className} not found in ${file}`);
+    const imports = importedDeclarationFiles(source, file);
+    const methods = new Set();
+    for (const member of classNode.members) {
+      if (!isPublicMember(member) || !member.name) continue;
+      const name = member.name.getText(source);
+      if (ts.isMethodDeclaration(member)) methods.add(name);
+      if (ts.isPropertyDeclaration(member) && member.type && ts.isTypeReferenceNode(member.type)) {
+        const typeName = member.type.typeName.getText(source);
+        if (/Facade$/.test(typeName)) {
+          // A facade the extractor cannot resolve would silently drop out of the
+          // coverage surface, so fail generation instead.
+          const target = imports.get(typeName) ?? (findClass(source, typeName) && { file, className: typeName });
+          const childPrefix = prefix ? `${prefix}.${name}` : name;
+          if (!target) fail(`SDK facade ${childPrefix}: cannot resolve type ${typeName} in ${file}`);
+          visitClass(childPrefix, target.file, target.className, depth + 1);
+        }
+      }
+    }
+    if (prefix) surface[prefix] = { source: path.relative(path.dirname(dist), file), methods: [...methods].sort() };
+  }
+  visitClass('', sdkFile, 'EvoSDK', 0);
+  for (const [namespace, fileName] of Object.entries(NAMESPACE_FILES)) {
+    const file = path.join(dist, NAMESPACE_DIRS[namespace] || kebabCase(namespace), fileName);
+    if (!fs.existsSync(file)) continue;
+    const source = parseFile(file);
+    const methods = new Set();
+    (function visit(node) {
+      if (ts.isFunctionDeclaration(node) && node.name) methods.add(node.name.text);
+      ts.forEachChild(node, visit);
+    })(source);
+    surface[namespace] = { source: path.relative(path.dirname(dist), file), methods: [...methods].sort() };
+  }
+  return Object.fromEntries(Object.entries(surface).sort(([a], [b]) => a.localeCompare(b)));
+}
+
 function parseFile(file) {
   return ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 }
@@ -184,20 +267,36 @@ function validateInputMappings(entry, method) {
 function validateSdkExample(entry, method) {
   if (!entry.sdkExample) return;
   const source = ts.createSourceFile('example.ts', entry.sdkExample, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  const [expectedNamespace, expectedMethod] = entry.sdkMethod.split('.');
+  // The call's property-access chain must end with the full sdk_method path,
+  // so nested facades need `sdk.decisionProposals.multipleChoice.get()`, not
+  // just `x.multipleChoice.get()`.
+  const expectedPath = entry.sdkMethod.split('.');
+  const namespace = expectedPath.slice(0, -1).join('.');
   let matchingCalls = 0;
-  // Instance-method examples must use the three-part `sdk.namespace.method()`
-  // shape; only package-level namespaces (NAMESPACE_FILES) may call the
-  // namespace identifier directly (`wallet.method()`), so a stray two-part
-  // call on any other namespace still fails validation.
-  const packageLevel = Object.prototype.hasOwnProperty.call(NAMESPACE_FILES, expectedNamespace);
+  // Instance-method examples must use the `sdk.namespace.method()` shape; only
+  // package-level namespaces (NAMESPACE_FILES) may call the namespace
+  // identifier directly (`wallet.method()`), so a stray two-part call on any
+  // other namespace still fails validation.
+  const packageLevel = Object.prototype.hasOwnProperty.call(NAMESPACE_FILES, namespace);
+  function accessChain(expression) {
+    const names = [];
+    let current = expression;
+    while (ts.isPropertyAccessExpression(current)) {
+      names.unshift(current.name.text);
+      current = current.expression;
+    }
+    return { names, root: current };
+  }
+  function matchesExpectedCall(callee) {
+    const { names, root } = accessChain(callee);
+    if (names.length >= expectedPath.length
+      && expectedPath.every((part, i) => names[names.length - expectedPath.length + i] === part)) return true;
+    return packageLevel && expectedPath.length === 2 && ts.isIdentifier(root)
+      && root.text === expectedPath[0] && names.length === 1 && names[0] === expectedPath[1];
+  }
   function visit(node) {
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
-      && node.expression.name.text === expectedMethod
-      && ((ts.isPropertyAccessExpression(node.expression.expression)
-        && node.expression.expression.name.text === expectedNamespace)
-        || (packageLevel && ts.isIdentifier(node.expression.expression)
-          && node.expression.expression.text === expectedNamespace))) {
+      && matchesExpectedCall(node.expression)) {
       matchingCalls += 1;
       const argument = node.arguments[0];
       const options = method.parameters[0];
@@ -223,14 +322,20 @@ export function extractTypes({ apiFile, packageRoot }) {
   const wasmRoot = path.dirname(fs.realpathSync(path.join(packageRoot, '..', 'wasm-sdk', 'package.json')));
   const declarationFiles = [...walkDts(dist), ...walkDts(path.join(wasmRoot, 'dist'))];
   const declarationIndex = collectDeclarationIndex(declarationFiles);
+  const surface = sdkSurface(dist);
   const methods = {};
   const operations = [];
   const usedTypes = new Set();
 
   for (const entry of documentedMethods(api)) {
-    const [namespace, methodName, ...extra] = entry.sdkMethod.split('.');
-    if (!namespace || !methodName || extra.length) fail(`Invalid sdk_method: ${entry.sdkMethod}`);
-    const facadeFile = path.join(dist, NAMESPACE_DIRS[namespace] || namespace, NAMESPACE_FILES[namespace] || 'facade.d.ts');
+    const parts = entry.sdkMethod.split('.');
+    const methodName = parts.pop();
+    const namespace = parts.join('.');
+    if (!namespace || !methodName || parts.some((part) => !part)) fail(`Invalid sdk_method: ${entry.sdkMethod}`);
+    if (parts.length > 1 && !surface[namespace]) fail(`Invalid sdk_method: ${entry.sdkMethod}`);
+    const facadeFile = surface[namespace]
+      ? path.join(path.dirname(dist), surface[namespace].source)
+      : path.join(dist, NAMESPACE_DIRS[namespace] || namespace, NAMESPACE_FILES[namespace] || 'facade.d.ts');
     if (!fs.existsSync(facadeFile)) fail(`No declaration file for ${entry.sdkMethod}: ${facadeFile}`);
     const source = parseFile(facadeFile);
     const declarations = methodDeclarations(source, methodName);
@@ -302,7 +407,7 @@ export function extractTypes({ apiFile, packageRoot }) {
   return {
     schemaVersion: 1,
     sdk: { name: packageJson.name, version: packageJson.version, declarationRoot: 'dist' },
-    operations, methods, types,
+    operations, methods, types, surface,
   };
 }
 

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { extractTypes } from '../scripts/extract_sdk_types.mjs';
+import { extractTypes, sdkSurface } from '../scripts/extract_sdk_types.mjs';
 
 function fixture({ method = 'sample', methodDocs = '', parameters = '', returnType = 'Promise<void>', declarations = '', overload = false, annotated = true, input = {} } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'evo-type-test-'));
@@ -199,4 +199,96 @@ test('fails for conflicting inherited properties', () => {
     `,
   });
   assert.throws(() => extractTypes(fx), /Conflicting property SampleOptions\.value/);
+});
+
+// SDK fixture with an EvoSDK class, a kebab-case facade directory and a nested
+// facade property, mirroring `sdk.decisionProposals.multipleChoice`.
+function surfaceFixture({ sdkMethod = 'decisionProposals.multipleChoice.get', input = {} } = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'evo-type-test-'));
+  const packageRoot = path.join(root, 'node_modules/@dashevo/evo-sdk');
+  const wasmRoot = path.join(root, 'node_modules/@dashevo/wasm-sdk');
+  fs.mkdirSync(path.join(packageRoot, 'dist/decision-proposals'), { recursive: true });
+  fs.mkdirSync(path.join(wasmRoot, 'dist/raw'), { recursive: true });
+  fs.writeFileSync(path.join(packageRoot, 'package.json'), JSON.stringify({ name: '@dashevo/evo-sdk', version: '5.0.0' }));
+  fs.writeFileSync(path.join(wasmRoot, 'package.json'), JSON.stringify({ name: '@dashevo/wasm-sdk', version: '5.0.0' }));
+  fs.writeFileSync(path.join(packageRoot, 'dist/sdk.d.ts'), [
+    "import { DecisionProposalsFacade } from './decision-proposals/facade.js';",
+    'export declare class EvoSDK {',
+    '    private wasmSdk?;',
+    '    decisionProposals: DecisionProposalsFacade;',
+    '    connect(): Promise<void>;',
+    '}',
+  ].join('\n'));
+  fs.writeFileSync(path.join(packageRoot, 'dist/decision-proposals/facade.d.ts'), [
+    "import { MultipleChoiceProposalsFacade } from './multiple-choice-facade.js';",
+    'export declare class DecisionProposalsFacade {',
+    '    private sdk;',
+    '    multipleChoice: MultipleChoiceProposalsFacade;',
+    '    constructor(sdk: EvoSDK);',
+    '    get(proposalId: string): Promise<string>;',
+    '    pollId(proposalId: string): Promise<string>;',
+    '}',
+  ].join('\n'));
+  fs.writeFileSync(path.join(packageRoot, 'dist/decision-proposals/multiple-choice-facade.d.ts'), [
+    'export declare class MultipleChoiceProposalsFacade {',
+    '    private sdk;',
+    '    get(proposalId: string): Promise<number>;',
+    '    private hidden(): void;',
+    '}',
+  ].join('\n'));
+  fs.writeFileSync(path.join(wasmRoot, 'dist/raw/wasm_sdk.d.ts'), '');
+  const apiFile = path.join(root, 'api.json');
+  fs.writeFileSync(apiFile, JSON.stringify({ queries: { proposals: { queries: { operation: { sdk_method: sdkMethod, ...input } } } }, transitions: {} }));
+  return { root, packageRoot, apiFile };
+}
+
+test('enumerates the public SDK surface, including nested facades', () => {
+  const extracted = extractTypes(surfaceFixture());
+  assert.deepEqual(extracted.surface, {
+    decisionProposals: { source: 'dist/decision-proposals/facade.d.ts', methods: ['get', 'pollId'] },
+    'decisionProposals.multipleChoice': { source: 'dist/decision-proposals/multiple-choice-facade.d.ts', methods: ['get'] },
+  });
+});
+
+test('resolves kebab-case and nested facade sdk_method paths', () => {
+  const nested = extractTypes(surfaceFixture({
+    input: { sdk_example: "const result = await sdk.decisionProposals.multipleChoice.get('id');" },
+  }));
+  assert.equal(nested.methods['decisionProposals.multipleChoice.get'].signature, 'get(proposalId: string): Promise<number>');
+  const direct = extractTypes(surfaceFixture({ sdkMethod: 'decisionProposals.pollId' }));
+  assert.equal(direct.methods['decisionProposals.pollId'].returnType, 'Promise<string>');
+});
+
+test('rejects a nested example that calls the parent facade instead', () => {
+  assert.throws(() => extractTypes(surfaceFixture({
+    input: { sdk_example: "const result = await sdk.decisionProposals.get('id');" },
+  })), /must call decisionProposals\.multipleChoice\.get exactly once/);
+});
+
+test('rejects a nested example that skips the parent facade', () => {
+  assert.throws(() => extractTypes(surfaceFixture({
+    input: { sdk_example: "const result = await sdk.multipleChoice.get('id');" },
+  })), /must call decisionProposals\.multipleChoice\.get exactly once/);
+});
+
+test('fails for an unknown nested facade path', () => {
+  assert.throws(() => extractTypes(surfaceFixture({ sdkMethod: 'decisionProposals.missing.get' })), /Invalid sdk_method/);
+});
+
+function aliasSurfaceDist(sdkDeclaration) {
+  const dist = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'evo-surface-test-')), 'dist');
+  fs.mkdirSync(path.join(dist, 'addresses'), { recursive: true });
+  fs.writeFileSync(path.join(dist, 'addresses/facade.d.ts'), 'export declare class AddressesFacade {\n  get(id: string): Promise<string>;\n}');
+  fs.writeFileSync(path.join(dist, 'sdk.d.ts'), sdkDeclaration);
+  return dist;
+}
+
+test('the surface follows an aliased facade import to its exported class', () => {
+  const dist = aliasSurfaceDist("import { AddressesFacade as PlatformAddressesFacade } from './addresses/facade.js';\nexport declare class EvoSDK {\n  addresses: PlatformAddressesFacade;\n}");
+  assert.deepEqual(sdkSurface(dist).addresses.methods, ['get']);
+});
+
+test('the surface fails instead of dropping a facade it cannot resolve', () => {
+  const dist = aliasSurfaceDist('export declare class EvoSDK {\n  addresses: MissingFacade;\n}');
+  assert.throws(() => sdkSurface(dist), /cannot resolve type MissingFacade/);
 });

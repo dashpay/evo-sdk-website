@@ -55,6 +55,153 @@ export const PENDING_OPERATIONS = {
   },
 };
 
+// SDK facade methods (from the catalog's declaration-derived `surface`) that
+// no catalog operation references yet. Proof variants (`fooWithProof`) count as
+// exposed when `foo` is exposed and the site calls `fooWithProof` for the proof
+// toggle. Every entry needs a reason; remove it when the method is exposed.
+// The site builds, signs and broadcasts transitions itself and never exports
+// signed bytes, so a raw-transport UI would need a signed-payload import flow and
+// per-variant rendering of StateTransitionProofResultType. The hash-based
+// waitForStateTransitionResult query already covers status lookup.
+const RAW_STATE_TRANSITION_REASON = 'Deferred: takes a pre-signed StateTransition object; the site has no signed-payload import/export flow and these wrappers duplicate what every transition operation already does internally.';
+const NOT_YET_TRIAGED = 'Not yet exposed in the website UI; awaiting implementation.';
+// Document builders return an unsigned Document for the caller to publish
+// through a separate documents.create or documents.replace; on their own they
+// show only a call shape, so the site leaves them out of the operation UI.
+const DOCUMENT_BUILDER_REASON = 'Out of scope: local document builder with no standalone value in the operation UI; it returns an unsigned document that is only useful as input to documents.create or documents.replace.';
+const CONTRACT_CACHE_REASON = 'Out of scope: only seeds the SDK client\'s contract cache; the site fetches contracts on demand, so a manual seeding form has no use in the operation UI.';
+export const PENDING_SDK_METHODS = {
+  // contractGroups
+  'contractGroups.forContract': NOT_YET_TRIAGED,
+  'contractGroups.forContractWithProof': NOT_YET_TRIAGED,
+  'contractGroups.info': NOT_YET_TRIAGED,
+  'contractGroups.infoWithProof': NOT_YET_TRIAGED,
+  'contractGroups.members': NOT_YET_TRIAGED,
+  'contractGroups.membersWithProof': NOT_YET_TRIAGED,
+  // contracts
+  'contracts.addKnown': CONTRACT_CACHE_REASON,
+  'contracts.banUser': NOT_YET_TRIAGED,
+  'contracts.claimFees': NOT_YET_TRIAGED,
+  'contracts.clearUserWarnings': NOT_YET_TRIAGED,
+  'contracts.documentRemovals': NOT_YET_TRIAGED,
+  'contracts.documentRemovalsWithProof': NOT_YET_TRIAGED,
+  'contracts.feePots': NOT_YET_TRIAGED,
+  'contracts.feePotsWithProof': NOT_YET_TRIAGED,
+  'contracts.getByRange': NOT_YET_TRIAGED,
+  'contracts.getByRangeWithProof': NOT_YET_TRIAGED,
+  'contracts.getLatestVersions': NOT_YET_TRIAGED,
+  'contracts.getLatestVersionsWithProof': NOT_YET_TRIAGED,
+  'contracts.moderationActionCounts': NOT_YET_TRIAGED,
+  'contracts.moderationActionCountsWithProof': NOT_YET_TRIAGED,
+  'contracts.moderationEntries': NOT_YET_TRIAGED,
+  'contracts.moderationEntriesWithProof': NOT_YET_TRIAGED,
+  'contracts.moderationStatus': NOT_YET_TRIAGED,
+  'contracts.moderationStatusWithProof': NOT_YET_TRIAGED,
+  'contracts.moderatorApproveTeamAction': NOT_YET_TRIAGED,
+  'contracts.moderatorChangeDocumentFields': NOT_YET_TRIAGED,
+  'contracts.moderatorDeleteDocument': NOT_YET_TRIAGED,
+  'contracts.moderatorDeleteSettledDocument': NOT_YET_TRIAGED,
+  'contracts.moderatorRestoreDocument': NOT_YET_TRIAGED,
+  'contracts.suspendUser': NOT_YET_TRIAGED,
+  'contracts.teamActionSigners': NOT_YET_TRIAGED,
+  'contracts.teamActionSignersWithProof': NOT_YET_TRIAGED,
+  'contracts.teamActions': NOT_YET_TRIAGED,
+  'contracts.teamActionsWithProof': NOT_YET_TRIAGED,
+  'contracts.unbanUser': NOT_YET_TRIAGED,
+  'contracts.unsuspendUser': NOT_YET_TRIAGED,
+  'contracts.warnUser': NOT_YET_TRIAGED,
+  // decisionProposals
+  'decisionProposals.build': DOCUMENT_BUILDER_REASON,
+  'decisionProposals.buildEdit': DOCUMENT_BUILDER_REASON,
+  'decisionProposals.byCreatedAt': NOT_YET_TRIAGED,
+  'decisionProposals.byEndDate': NOT_YET_TRIAGED,
+  'decisionProposals.byOwner': NOT_YET_TRIAGED,
+  'decisionProposals.get': NOT_YET_TRIAGED,
+  'decisionProposals.masternodeVote': NOT_YET_TRIAGED,
+  'decisionProposals.pollId': NOT_YET_TRIAGED,
+  'decisionProposals.pollState': NOT_YET_TRIAGED,
+  'decisionProposals.vote': NOT_YET_TRIAGED,
+  // decisionProposals.multipleChoice
+  'decisionProposals.multipleChoice.build': DOCUMENT_BUILDER_REASON,
+  'decisionProposals.multipleChoice.buildChoice': DOCUMENT_BUILDER_REASON,
+  'decisionProposals.multipleChoice.buildEdit': DOCUMENT_BUILDER_REASON,
+  'decisionProposals.multipleChoice.byCreatedAt': NOT_YET_TRIAGED,
+  'decisionProposals.multipleChoice.byOwner': NOT_YET_TRIAGED,
+  'decisionProposals.multipleChoice.choiceFund': NOT_YET_TRIAGED,
+  'decisionProposals.multipleChoice.get': NOT_YET_TRIAGED,
+  'decisionProposals.multipleChoice.keptChoice': NOT_YET_TRIAGED,
+  'decisionProposals.multipleChoice.masternodeVote': NOT_YET_TRIAGED,
+  'decisionProposals.multipleChoice.processingFee': NOT_YET_TRIAGED,
+  'decisionProposals.multipleChoice.vote': NOT_YET_TRIAGED,
+  'decisionProposals.multipleChoice.votePoll': NOT_YET_TRIAGED,
+  'decisionProposals.multipleChoice.voteState': NOT_YET_TRIAGED,
+  // documents
+  'documents.chained': NOT_YET_TRIAGED,
+  'documents.chainedWithProof': NOT_YET_TRIAGED,
+  'documents.composite': NOT_YET_TRIAGED,
+  'documents.compositeWithProof': NOT_YET_TRIAGED,
+  'documents.contestFundToJoin': NOT_YET_TRIAGED,
+  'documents.erase': NOT_YET_TRIAGED,
+  'documents.having': NOT_YET_TRIAGED,
+  'documents.havingWithProof': NOT_YET_TRIAGED,
+  'documents.ranked': NOT_YET_TRIAGED,
+  'documents.rankedWithProof': NOT_YET_TRIAGED,
+  // dpns
+  'dpns.deleteName': NOT_YET_TRIAGED,
+  'dpns.isNameTombstoned': NOT_YET_TRIAGED,
+  'dpns.tombstoneName': NOT_YET_TRIAGED,
+  // encryptedFor
+  'encryptedFor.decrypt': NOT_YET_TRIAGED,
+  'encryptedFor.encrypt': NOT_YET_TRIAGED,
+  'encryptedFor.envelope': NOT_YET_TRIAGED,
+  // identities
+  // Remove when the getIdentitiesContractKeys operation is enabled again; the
+  // stale-entry check fails once it is.
+  'identities.contractKeysWithProof': 'Blocked: the getIdentitiesContractKeys operation is disabled in the UI, so its proof toggle cannot run.',
+  'identities.keysRemainingBudgets': NOT_YET_TRIAGED,
+  'identities.keysRemainingBudgetsWithProof': NOT_YET_TRIAGED,
+  'identities.updateKeyLimits': NOT_YET_TRIAGED,
+  // moderationCharters
+  'moderationCharters.buildJoinRequest': DOCUMENT_BUILDER_REASON,
+  'moderationCharters.buildResignationRequest': DOCUMENT_BUILDER_REASON,
+  'moderationCharters.joinRequests': NOT_YET_TRIAGED,
+  'moderationCharters.pendingResignationRequests': NOT_YET_TRIAGED,
+  'moderationCharters.seatedCharter': NOT_YET_TRIAGED,
+  'moderationCharters.submittedCharter': NOT_YET_TRIAGED,
+  'moderationCharters.submittedCharters': NOT_YET_TRIAGED,
+  'moderationCharters.team': NOT_YET_TRIAGED,
+  // privateDocuments
+  'privateDocuments.entries': NOT_YET_TRIAGED,
+  'privateDocuments.scanContactRequests': NOT_YET_TRIAGED,
+  'privateDocuments.sealContactRequest': NOT_YET_TRIAGED,
+  // stateTransitions
+  'stateTransitions.broadcastAndWait': RAW_STATE_TRANSITION_REASON,
+  'stateTransitions.broadcastAndWaitForAffectedState': RAW_STATE_TRANSITION_REASON,
+  'stateTransitions.broadcastStateTransition': RAW_STATE_TRANSITION_REASON,
+  'stateTransitions.waitForAffectedState': RAW_STATE_TRANSITION_REASON,
+  'stateTransitions.waitForResponse': RAW_STATE_TRANSITION_REASON,
+  // tokens
+  'tokens.configUpdate': NOT_YET_TRIAGED,
+  // voting
+  'voting.masternodeYesNoVote': NOT_YET_TRIAGED,
+  'voting.masternodeYesNoVoteWithProof': NOT_YET_TRIAGED,
+  'voting.yesNoVotePollState': NOT_YET_TRIAGED,
+  'voting.yesNoVotePollStateWithProof': NOT_YET_TRIAGED,
+  // wallet
+  'wallet.derivationPathBip44Mainnet': NOT_YET_TRIAGED,
+  'wallet.derivationPathBip44Testnet': NOT_YET_TRIAGED,
+  'wallet.derivationPathDip13Mainnet': NOT_YET_TRIAGED,
+  'wallet.derivationPathDip13Testnet': NOT_YET_TRIAGED,
+  'wallet.derivationPathDip9Mainnet': NOT_YET_TRIAGED,
+  'wallet.derivationPathDip9Testnet': NOT_YET_TRIAGED,
+  'wallet.deriveChildPublicKey': NOT_YET_TRIAGED,
+  'wallet.deriveDashpayContactKey': NOT_YET_TRIAGED,
+  'wallet.deriveKeyFromSeedPhrase': NOT_YET_TRIAGED,
+  'wallet.deriveKeyFromSeedWithExtendedPath': NOT_YET_TRIAGED,
+  'wallet.deriveKeyFromSeedWithPath': NOT_YET_TRIAGED,
+  'wallet.xprvToXpub': NOT_YET_TRIAGED,
+};
+
 export const DPNS_CATEGORY_DEFINITIONS = {
   lookup: {
     label: 'Lookup & Resolve',
