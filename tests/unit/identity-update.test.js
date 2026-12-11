@@ -254,6 +254,12 @@ describe('identity update', () => {
     const uncompressed = uncompressedTestnetWif(new Uint8Array(32).fill(5));
     await expect(run(...args, json('"1"'), uncompressed, '')).rejects.toThrow('Use a compressed WIF for each key to add');
     await expect(run(...args, `[${JSON.stringify({ ...newKeyFields, keyId: 11 })}]`, newKeyWif, '')).rejects.toThrow('keyId must be 8');
+
+    // A WIF pasted unquoted into the old privateKeyWif property must not reach the parse error.
+    const parseError = await run(...args, `[{"privateKeyWif":${newKeyWif}}]`, newKeyWif, '').catch(error => error);
+    expect(parseError.message).toBe('Keys to add must be a valid JSON array');
+    expect(parseError.message).not.toContain(newKeyWif.slice(0, 4));
+    await expect(run(...args, `[{"privateKeyWif":"${newKeyWif}"}]`, newKeyWif, '')).rejects.toThrow('Put private keys in addPublicKeyWifs');
   });
 
   it('rejects a key ID suffix on the signing key', () => {

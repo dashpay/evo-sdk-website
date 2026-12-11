@@ -2229,7 +2229,8 @@ import { IdentityPublicKeyInCreation, IdentitySigner, PrivateKey } from '@dashev
 const identity = await sdk.identities.fetch(identityId);
 const signer = new IdentitySigner();
 signer.addKeyFromWif(privateKeyWif);
-const newKey = PrivateKey.fromWIF(newKeyWif); // compressed WIF
+const newKey = PrivateKey.fromWIF(newKeyWif);
+if (newKey.getPublicKey().toBytes().length !== 33) throw new Error('Use a compressed WIF');
 signer.addKey(newKey); // ECDSA_SECP256K1 keys sign their own registration
 // Platform assigns new key IDs in order after the identity's highest key ID.
 const keyId = Math.max(0, ...identity.publicKeys.map(key => key.keyId)) + 1;
