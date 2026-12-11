@@ -18,13 +18,14 @@ let ownerIdentity;
 let callEvo;
 let collectAuthArgs;
 let computeAuthRequirements;
+let updateAuthInputsVisibility;
 let elements;
 let newKeyWif;
 
 beforeAll(async () => {
   vi.stubGlobal('document', { getElementById: () => null, querySelectorAll: () => [] });
   ({ callEvo } = await import('../../public/src/operations.js'));
-  ({ collectAuthArgs, computeAuthRequirements } = await import('../../public/src/auth.js'));
+  ({ collectAuthArgs, computeAuthRequirements, updateAuthInputsVisibility } = await import('../../public/src/auth.js'));
   ({ elements } = await import('../../public/src/state.js'));
   await ensureInitialized();
   const key = PrivateKey.fromBytes(new Uint8Array(32).fill(1), 'testnet');
@@ -271,6 +272,19 @@ describe('identity update', () => {
       expect(() => collectAuthArgs(auth)).toThrow('Key ID suffix is not supported for this operation.');
     } finally {
       Object.assign(elements, { identityIdInput, privateKeyInput });
+    }
+  });
+
+  it('only shows the key ID suffix hint for operations that accept it', () => {
+    const { privateKeyLabel } = elements;
+    elements.privateKeyLabel = { textContent: '' };
+    try {
+      updateAuthInputsVisibility(computeAuthRequirements('identityUpdate', definitions.transitions.identity.transitions.identityUpdate));
+      expect(elements.privateKeyLabel.textContent).toBe('Private Key (WIF or hex)');
+      updateAuthInputsVisibility(computeAuthRequirements('identityCreditTransfer', definitions.transitions.identity.transitions.identityCreditTransfer));
+      expect(elements.privateKeyLabel.textContent).toBe('Private Key (WIF or hex, optionally with :keyId)');
+    } finally {
+      elements.privateKeyLabel = privateKeyLabel;
     }
   });
 });

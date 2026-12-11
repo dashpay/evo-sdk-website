@@ -116,6 +116,12 @@ export function updateAuthInputsVisibility(auth) {
   if (elements.privateKeyInput) {
     elements.privateKeyInput.required = !!(auth?.privateKey?.required);
   }
+  // Only advertise the :keyId suffix where collectAuthArgs accepts it.
+  if (elements.privateKeyLabel) {
+    elements.privateKeyLabel.textContent = auth?.privateKey?.allowKeyId
+      ? 'Private Key (WIF or hex, optionally with :keyId)'
+      : 'Private Key (WIF or hex)';
+  }
 
   if (elements.authenticationInputs) {
     elements.authenticationInputs.style.display = (showIdentity || showAssetLock || showPrivateKey) ? 'block' : 'none';
