@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
@@ -15,13 +16,20 @@ const dpnsContractId = 'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec';
 let privateKeyWif;
 let ownerIdentity;
 let callEvo;
+let collectAuthArgs;
+let computeAuthRequirements;
+let elements;
+let newKeyWif;
 
 beforeAll(async () => {
   vi.stubGlobal('document', { getElementById: () => null, querySelectorAll: () => [] });
   ({ callEvo } = await import('../../public/src/operations.js'));
+  ({ collectAuthArgs, computeAuthRequirements } = await import('../../public/src/auth.js'));
+  ({ elements } = await import('../../public/src/state.js'));
   await ensureInitialized();
   const key = PrivateKey.fromBytes(new Uint8Array(32).fill(1), 'testnet');
   privateKeyWif = key.toWIF();
+  newKeyWif = PrivateKey.fromBytes(new Uint8Array(32).fill(4), 'testnet').toWIF();
   ownerIdentity = new Identity(ownerId);
   ownerIdentity.addPublicKey(new IdentityPublicKey({
     keyId: 7, purpose: Purpose.AUTHENTICATION, securityLevel: SecurityLevel.CRITICAL,
@@ -30,6 +38,22 @@ beforeAll(async () => {
 });
 
 afterAll(() => vi.unstubAllGlobals());
+
+// Base58Check of the testnet prefix and a fixed fake secret without the
+// compression flag, which makes PrivateKey.fromWIF derive a 65-byte public key.
+function uncompressedTestnetWif(secret) {
+  const payload = Buffer.concat([Buffer.from([0xef]), Buffer.from(secret)]);
+  const checksum = crypto.createHash('sha256').update(crypto.createHash('sha256').update(payload).digest()).digest();
+  const bytes = Buffer.concat([payload, checksum.subarray(0, 4)]);
+  const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  let number = BigInt(`0x${bytes.toString('hex')}`);
+  let text = '';
+  while (number > 0n) {
+    text = alphabet[Number(number % 58n)] + text;
+    number /= 58n;
+  }
+  return '1'.repeat(bytes.findIndex(byte => byte !== 0)) + text;
+}
 
 function mockIdentity() {
   return { fetch: vi.fn(async () => ownerIdentity) };
@@ -57,9 +81,9 @@ function expectCodeParity(key, values, options) {
 }
 
 describe('identity update', () => {
-  const newKeyFields = { keyId: 8, purpose: 'AUTHENTICATION', securityLevel: 'HIGH', keyType: 'ECDSA_SECP256K1' };
+  const newKeyFields = { purpose: 'AUTHENTICATION', securityLevel: 'HIGH', keyType: 'ECDSA_SECP256K1' };
 
-  it('dispatches SDK key objects and adds each proof-of-possession key to the master signer', async () => {
+  it('dispatches SDK key objects with the assigned key IDs and signs with the SECP256K1 key', async () => {
     const firstKey = PrivateKey.fromBytes(new Uint8Array(32).fill(2), 'testnet');
     const secondKey = PrivateKey.fromBytes(new Uint8Array(32).fill(3), 'testnet');
     const firstWif = firstKey.toWIF();
@@ -68,9 +92,10 @@ describe('identity update', () => {
     const values = {
       identityId: ownerId, privateKeyWif, disablePublicKeys: '9, 10',
       addPublicKeys: JSON.stringify([
-        { ...newKeyFields, privateKeyWif: firstWif, isReadOnly: true, totalBudget: '9007199254740993', expiresAt: '1900000000000', contractBounds },
-        { ...newKeyFields, keyId: 11, keyType: 'ECDSA_HASH160', privateKeyWif: secondWif },
+        { ...newKeyFields, keyId: 8, isReadOnly: true, totalBudget: '9007199254740993', expiresAt: '1900000000000', contractBounds },
+        { ...newKeyFields, keyType: 'ECDSA_HASH160' },
       ]),
+      addPublicKeyWifs: ` ${firstWif} , ${secondWif} `,
     };
     const update = vi.fn(async () => undefined);
     const sdk = { identities: { ...mockIdentity(), update } };
@@ -80,7 +105,8 @@ describe('identity update', () => {
     try {
       result = await registeredCall('identityUpdate', values, sdk);
       expect(addMasterKey).toHaveBeenCalledExactlyOnceWith(privateKeyWif);
-      expect(addProofKey.mock.calls.map(([key]) => key.toWIF())).toEqual([firstWif, secondWif]);
+      // The HASH160 key does not sign its own registration.
+      expect(addProofKey.mock.calls.map(([key]) => key.toWIF())).toEqual([firstWif]);
     } finally {
       addMasterKey.mockRestore();
       addProofKey.mockRestore();
@@ -95,9 +121,10 @@ describe('identity update', () => {
     });
     const [options] = update.mock.calls[0];
     const [first, second] = options.addPublicKeys;
-    expect(options.signer.keyCount).toBe(3);
+    expect(options.signer.keyCount).toBe(2);
     expect(first).toMatchObject({
       ...newKeyFields,
+      keyId: 8,
       data: firstKey.getPublicKey().toBytes(),
       isReadOnly: true,
       totalBudget: 9007199254740993n,
@@ -105,14 +132,17 @@ describe('identity update', () => {
     });
     expect(first.contractBounds.toJSON()).toEqual(contractBounds);
     expect(second).toMatchObject({
-      ...newKeyFields, keyId: 11, keyType: 'ECDSA_HASH160', isReadOnly: false,
+      ...newKeyFields, keyId: 9, keyType: 'ECDSA_HASH160', isReadOnly: false,
       data: new Uint8Array(Buffer.from(secondKey.getPublicKeyHash(), 'hex')),
     });
     expect(second.totalBudget).toBeUndefined();
-    expect(result).toEqual({ status: 'success', identityId: ownerId, message: 'Identity updated successfully' });
+    expect(result).toEqual({
+      status: 'success', identityId: ownerId, addedKeyIds: [8, 9], message: 'Identity updated successfully. Added key IDs: 8, 9',
+    });
     const code = expectCodeParity('identityUpdate', values, options);
     expect(code).toContain('new IdentityPublicKeyInCreation');
-    expect(code).toContain('signer.addKey(privateKey)');
+    expect(code).toContain('if (key.keyType === "ECDSA_SECP256K1") signer.addKey(privateKey);');
+    expect(code).toContain('PrivateKey.fromWIF(newKeyWifs[index])');
     for (const wif of [firstWif, secondWif]) {
       expect(code).not.toContain(wif);
       expect(JSON.stringify(result)).not.toContain(wif);
@@ -133,7 +163,11 @@ describe('identity update', () => {
   it.each([
     ['a non-array', '{"keyId":8}', 'Keys to add must be a JSON array'],
     ['a non-object entry', [null], 'Key to add #1 must be an object'],
-    ['a missing WIF', [newKeyFields], 'privateKeyWif is required'],
+    ['a WIF inside the JSON', [{ ...newKeyFields, privateKeyWif: 'x' }], 'Key to add #1 must not include privateKeyWif'],
+    ['an empty WIF', [newKeyFields, newKeyFields], 'Key to add #2 private key is required', () => `${newKeyWif},`],
+    ['too few WIFs', [newKeyFields, newKeyFields], 'one WIF per key to add (2 keys, 1 WIFs)'],
+    ['a missing WIF field', [newKeyFields], 'one WIF per key to add (1 keys, 0 WIFs)', () => ''],
+    ['WIFs without keys to add', undefined, 'Private keys for keys to add were given, but there are no keys to add'],
     ['a key ID outside the SDK range', [{ ...newKeyFields, keyId: 2 ** 32 }], 'keyId must be an integer'],
     ['an unknown purpose', [{ ...newKeyFields, purpose: 'UNKNOWN' }], 'purpose must be a named SDK key purpose'],
     ['an unknown security level', [{ ...newKeyFields, securityLevel: 'UNKNOWN' }], 'securityLevel must be MASTER, CRITICAL, HIGH, or MEDIUM'],
@@ -142,10 +176,14 @@ describe('identity update', () => {
     ['an imprecise budget', [{ ...newKeyFields, totalBudget: 2 ** 53 }], 'totalBudget must be an unsigned 64-bit integer'],
     ['a budget on a MASTER key', [{ ...newKeyFields, securityLevel: 'MASTER', totalBudget: '1000' }], 'limits require an AUTHENTICATION key below MASTER'],
     ['invalid contract bounds', [{ ...newKeyFields, contractBounds: { $type: 'singleContract', id: 'invalid' } }], 'contractBounds must contain a valid bound type and Base58 ID'],
-  ])('rejects %s before fetching the identity', async (_description, addPublicKeys, message) => {
+    ['an uncompressed WIF', [newKeyFields], 'Key to add #1 private key must be a compressed WIF', () => uncompressedTestnetWif(new Uint8Array(32).fill(5))],
+  ])('rejects %s before fetching the identity', async (_description, addPublicKeys, message, wifs = () => newKeyWif) => {
+    const addPublicKeyWifs = wifs();
     const update = vi.fn();
     const sdk = { identities: { ...mockIdentity(), update } };
-    await expect(registeredCall('identityUpdate', { identityId: ownerId, privateKeyWif, addPublicKeys }, sdk)).rejects.toThrow(message);
+    await expect(registeredCall('identityUpdate', {
+      identityId: ownerId, privateKeyWif, addPublicKeys, addPublicKeyWifs,
+    }, sdk)).rejects.toThrow(message);
     expect(sdk.identities.fetch).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
   });
@@ -158,7 +196,75 @@ describe('identity update', () => {
       ...values, addPublicKeys: `[{"privateKeyWif": "${secret}"`,
     }, sdk)).rejects.toThrow(/^Keys to add must be a valid JSON array$/);
     await expect(registeredCall('identityUpdate', {
-      ...values, addPublicKeys: [{ ...newKeyFields, privateKeyWif: secret }],
-    }, sdk)).rejects.toThrow(/^Key to add #1 privateKeyWif must be a valid WIF$/);
+      ...values, addPublicKeys: [{ ...newKeyFields, privateKeyWif: secret }], addPublicKeyWifs: newKeyWif,
+    }, sdk)).rejects.toThrow(/^Key to add #1 must not include privateKeyWif; enter it in Private Keys for Keys to Add$/);
+    await expect(registeredCall('identityUpdate', {
+      ...values, addPublicKeys: [newKeyFields], addPublicKeyWifs: secret,
+    }, sdk)).rejects.toThrow(/^Key to add #1 private key must be a valid WIF$/);
+    await expect(registeredCall('identityUpdate', {
+      ...values, addPublicKeys: [newKeyFields], addPublicKeyWifs: `${secret},${secret}`,
+    }, sdk)).rejects.toThrow(/^Private keys for keys to add must list one WIF per key to add \(1 keys, 2 WIFs\)$/);
+  });
+
+  describe('key IDs', () => {
+    async function addKeys(addPublicKeys, addPublicKeyWifs) {
+      const update = vi.fn(async () => undefined);
+      const sdk = { identities: { ...mockIdentity(), update } };
+      const result = await registeredCall('identityUpdate', { identityId: ownerId, privateKeyWif, addPublicKeys, addPublicKeyWifs }, sdk);
+      return { update, result };
+    }
+
+    it('assigns the next IDs after the highest existing key ID when keyId is omitted', async () => {
+      const secondWif = PrivateKey.fromBytes(new Uint8Array(32).fill(6), 'testnet').toWIF();
+      const { update, result } = await addKeys([newKeyFields, newKeyFields], `${newKeyWif},${secondWif}`);
+      expect(update.mock.calls[0][0].addPublicKeys.map(key => key.keyId)).toEqual([8, 9]);
+      expect(result.addedKeyIds).toEqual([8, 9]);
+    });
+
+    it('accepts keyIds that match the assigned IDs', async () => {
+      const { update } = await addKeys([{ ...newKeyFields, keyId: '8' }], newKeyWif);
+      expect(update.mock.calls[0][0].addPublicKeys[0].keyId).toBe(8);
+    });
+
+    it('rejects a keyId that Platform would replace, naming the assigned ID', async () => {
+      await expect(addKeys([{ ...newKeyFields, keyId: 11 }], newKeyWif)).rejects.toThrow(
+        "Key to add #1 keyId must be 8: Platform assigns new key IDs in order after the identity's highest key ID",
+      );
+      const secondWif = PrivateKey.fromBytes(new Uint8Array(32).fill(6), 'testnet').toWIF();
+      await expect(addKeys([newKeyFields, { ...newKeyFields, keyId: 8 }], `${newKeyWif},${secondWif}`)).rejects.toThrow(
+        'Key to add #2 keyId must be 9',
+      );
+    });
+  });
+
+  it('rejects unquoted unsafe integer limits in the generated snippet', async () => {
+    const code = transitionOperations.identityUpdate.renderCode({ identityId: ownerId });
+    const run = new Function('sdk', 'IdentitySigner', 'PrivateKey', 'IdentityPublicKeyInCreation', 'ContractBounds',
+      'privateKeyWif', 'addPublicKeysJson', 'addPublicKeyWifs', 'disablePublicKeys',
+      `return (async () => { ${code.replace(/^import .*;\n/m, '')} })();`);
+    const update = vi.fn(async () => undefined);
+    const sdk = { identities: { fetch: async () => ownerIdentity, update } };
+    const args = [sdk, IdentitySigner, PrivateKey, IdentityPublicKeyInCreation, (await import('@dashevo/evo-sdk')).ContractBounds, privateKeyWif];
+    const json = limit => `[{"purpose":"AUTHENTICATION","securityLevel":"HIGH","keyType":"ECDSA_SECP256K1","totalBudget":${limit}}]`;
+    await expect(run(...args, json('9007199254740993'), newKeyWif, '')).rejects.toThrow('Quote totalBudget as a decimal string');
+    await expect(run(...args, json('"9007199254740993"'), newKeyWif, '')).resolves.toBeUndefined();
+    const [key] = update.mock.calls[0][0].addPublicKeys;
+    expect(key.keyId).toBe(8);
+    expect(key.totalBudget).toBe(9007199254740993n);
+    const uncompressed = uncompressedTestnetWif(new Uint8Array(32).fill(5));
+    await expect(run(...args, json('"1"'), uncompressed, '')).rejects.toThrow('Use a compressed WIF for each key to add');
+    await expect(run(...args, `[${JSON.stringify({ ...newKeyFields, keyId: 11 })}]`, newKeyWif, '')).rejects.toThrow('keyId must be 8');
+  });
+
+  it('rejects a key ID suffix on the signing key', () => {
+    const auth = computeAuthRequirements('identityUpdate', definitions.transitions.identity.transitions.identityUpdate);
+    expect(auth.privateKey.allowKeyId).toBe(false);
+    const { identityIdInput, privateKeyInput } = elements;
+    Object.assign(elements, { identityIdInput: { value: ownerId }, privateKeyInput: { value: `${privateKeyWif}:7` } });
+    try {
+      expect(() => collectAuthArgs(auth)).toThrow('Key ID suffix is not supported for this operation.');
+    } finally {
+      Object.assign(elements, { identityIdInput, privateKeyInput });
+    }
   });
 });

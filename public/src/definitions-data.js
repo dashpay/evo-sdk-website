@@ -318,7 +318,7 @@ export const TRANSITION_AUTH_REQUIREMENTS = {
   },
   identityUpdate: {
     identity: { required: true, targets: ['identityId'] },
-    privateKey: { required: true, targets: ['privateKeyWif'], allowKeyId: true },
+    privateKey: { required: true, targets: ['privateKeyWif'] },
   },
   dataContractCreate: {
     identity: { required: true, targets: ['ownerId'] },
