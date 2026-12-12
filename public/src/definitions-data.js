@@ -293,7 +293,7 @@ const WALLET_DIP9_INPUTS = [
 ];
 
 const WALLET_DIP13_INPUTS = [
-  { name: 'account', label: 'Account', type: 'number', required: true, min: 0, value: 0, help: WALLET_INDEX_HELP },
+  { name: 'account', label: 'Index (DIP9 Feature)', type: 'number', required: true, min: 0, value: 0, help: WALLET_INDEX_HELP },
 ];
 
 // Wallet helpers run locally in the wasm runtime and never contact the
@@ -406,7 +406,7 @@ export const WALLET_CATEGORY_DEFINITIONS = {
         description: 'Derive a key and its extended private/public keys along a DIP14 path that may contain 256-bit (0x-prefixed hex) indices, for the selected network.',
         inputs: [
           ...WALLET_MNEMONIC_INPUTS,
-          { name: 'path', label: 'Derivation Path', type: 'text', required: true, placeholder: "m/9'/1'/15'/0'/0x…'/0x…'/0", help: 'Accepts ordinary BIP32 indices and DIP14 256-bit indices written as 0x-prefixed hex.' },
+          { name: 'path', label: 'Derivation Path', type: 'text', required: true, placeholder: "m/9'/1'/15'/0'/0x…/0x…/0", help: 'Accepts ordinary BIP32 indices and DIP14 256-bit indices written as 0x followed by 64 hex digits. DashPay (DIP15) contact paths use non-hardened identity IDs.' },
         ],
       },
       walletDeriveDashpayContactKey: {
@@ -441,13 +441,13 @@ export const WALLET_CATEGORY_DEFINITIONS = {
         inputs: WALLET_DIP9_INPUTS,
       },
       walletDerivationPathDip13Mainnet: {
-        label: 'DIP13 Identity Path (Mainnet)',
-        description: `Build the DIP13 HD identity key path m/9'/5'/account' (coin type 5). ${WALLET_FIXED_NETWORK_HELP}`,
+        label: 'DIP9/DIP13 Root Path (Mainnet)',
+        description: `Build the hardened prefix m/9'/5'/n' (coin type 5). The index fills the DIP9 feature slot, so 5 gives the DIP13 identity root m/9'/5'/5'; this is not a full identity key path (DIP13 identity authentication keys use m/9'/5'/5'/0'/key type'/identity index'/key index'). ${WALLET_FIXED_NETWORK_HELP}`,
         inputs: WALLET_DIP13_INPUTS,
       },
       walletDerivationPathDip13Testnet: {
-        label: 'DIP13 Identity Path (Testnet)',
-        description: `Build the DIP13 HD identity key path m/9'/1'/account' (coin type 1). ${WALLET_FIXED_NETWORK_HELP}`,
+        label: 'DIP9/DIP13 Root Path (Testnet)',
+        description: `Build the hardened prefix m/9'/1'/n' (coin type 1). The index fills the DIP9 feature slot, so 5 gives the DIP13 identity root m/9'/1'/5'; this is not a full identity key path (DIP13 identity authentication keys use m/9'/1'/5'/0'/key type'/identity index'/key index'). ${WALLET_FIXED_NETWORK_HELP}`,
         inputs: WALLET_DIP13_INPUTS,
       },
       walletDeriveChildPublicKey: {

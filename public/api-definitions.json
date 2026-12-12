@@ -2725,8 +2725,8 @@
               "label": "Derivation Path",
               "required": true,
               "sdk_property": "params.path",
-              "placeholder": "m/9'/1'/15'/0'/0x…'/0x…'/0",
-              "help": "Accepts ordinary BIP32 indices and DIP14 256-bit indices written as 0x-prefixed hex."
+              "placeholder": "m/9'/1'/15'/0'/0x…/0x…/0",
+              "help": "Accepts ordinary BIP32 indices and DIP14 256-bit indices written as 0x followed by 64 hex digits. DashPay (DIP15) contact paths use non-hardened identity IDs."
             }
           ],
           "sdk_method": "wallet.deriveKeyFromSeedWithExtendedPath",
@@ -2946,13 +2946,13 @@
           "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst pathInfo = await wallet.derivationPathDip9Testnet(5, 0, 0);"
         },
         "walletDerivationPathDip13Mainnet": {
-          "label": "DIP13 Identity Path (Mainnet)",
-          "description": "Build the DIP13 HD identity key path m/9'/5'/account'. The coin type is fixed by the method; the network selector does not affect this operation.",
+          "label": "DIP9/DIP13 Root Path (Mainnet)",
+          "description": "Build the hardened prefix m/9'/5'/n'. The index fills the DIP9 feature slot, so 5 gives the DIP13 identity root m/9'/5'/5'; this is not a full identity key path (DIP13 identity authentication keys use m/9'/5'/5'/0'/key type'/identity index'/key index'). The coin type is fixed by the method; the network selector does not affect this operation.",
           "inputs": [
             {
               "name": "account",
               "type": "number",
-              "label": "Account",
+              "label": "Index (DIP9 Feature)",
               "required": true,
               "sdk_parameter": "account",
               "min": 0,
@@ -2964,13 +2964,13 @@
           "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst pathInfo = await wallet.derivationPathDip13Mainnet(0);"
         },
         "walletDerivationPathDip13Testnet": {
-          "label": "DIP13 Identity Path (Testnet)",
-          "description": "Build the DIP13 HD identity key path m/9'/1'/account'. The coin type is fixed by the method; the network selector does not affect this operation.",
+          "label": "DIP9/DIP13 Root Path (Testnet)",
+          "description": "Build the hardened prefix m/9'/1'/n'. The index fills the DIP9 feature slot, so 5 gives the DIP13 identity root m/9'/1'/5'; this is not a full identity key path (DIP13 identity authentication keys use m/9'/1'/5'/0'/key type'/identity index'/key index'). The coin type is fixed by the method; the network selector does not affect this operation.",
           "inputs": [
             {
               "name": "account",
               "type": "number",
-              "label": "Account",
+              "label": "Index (DIP9 Feature)",
               "required": true,
               "sdk_parameter": "account",
               "min": 0,

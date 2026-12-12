@@ -5771,8 +5771,8 @@ import { wallet } from '@dashevo/evo-sdk';
 const pathInfo = await wallet.derivationPathDip9Testnet(5, 0, 0);
 ```
 
-**DIP13 Identity Path (Mainnet)** - `wallet.derivationPathDip13Mainnet`
-*Build the DIP13 HD identity key path m/9'/5'/account'. The coin type is fixed by the method; the network selector does not affect this operation.*
+**DIP9/DIP13 Root Path (Mainnet)** - `wallet.derivationPathDip13Mainnet`
+*Build the hardened prefix m/9'/5'/n'. The index fills the DIP9 feature slot, so 5 gives the DIP13 identity root m/9'/5'/5'; this is not a full identity key path (DIP13 identity authentication keys use m/9'/5'/5'/0'/key type'/identity index'/key index'). The coin type is fixed by the method; the network selector does not affect this operation.*
 
 Signature: `derivationPathDip13Mainnet(account: number): Promise<wasm.Dip13DerivationPathInfo>`
 
@@ -5790,8 +5790,8 @@ import { wallet } from '@dashevo/evo-sdk';
 const pathInfo = await wallet.derivationPathDip13Mainnet(0);
 ```
 
-**DIP13 Identity Path (Testnet)** - `wallet.derivationPathDip13Testnet`
-*Build the DIP13 HD identity key path m/9'/1'/account'. The coin type is fixed by the method; the network selector does not affect this operation.*
+**DIP9/DIP13 Root Path (Testnet)** - `wallet.derivationPathDip13Testnet`
+*Build the hardened prefix m/9'/1'/n'. The index fills the DIP9 feature slot, so 5 gives the DIP13 identity root m/9'/1'/5'; this is not a full identity key path (DIP13 identity authentication keys use m/9'/1'/5'/0'/key type'/identity index'/key index'). The coin type is fixed by the method; the network selector does not affect this operation.*
 
 Signature: `derivationPathDip13Testnet(account: number): Promise<wasm.Dip13DerivationPathInfo>`
 
