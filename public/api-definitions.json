@@ -1943,6 +1943,8 @@
               "type": "number",
               "label": "Token Position",
               "required": true,
+              "min": 0,
+              "max": 65535,
               "placeholder": "0"
             }
           ],
@@ -2810,6 +2812,7 @@
               "required": true,
               "sdk_parameter": "change",
               "min": 0,
+              "max": 1,
               "value": 0,
               "help": "0 for receiving addresses, 1 for change addresses."
             },
@@ -2848,6 +2851,7 @@
               "required": true,
               "sdk_parameter": "change",
               "min": 0,
+              "max": 1,
               "value": 0,
               "help": "0 for receiving addresses, 1 for change addresses."
             },
@@ -3041,7 +3045,7 @@
               "required": true,
               "sdk_property": "options.dataContract",
               "rows": 8,
-              "help": "DataContract JSON whose document type declares encryptedFor on the property, such as the result of Get Data Contract."
+              "help": "DataContract JSON whose document type declares encryptedFor on the property. From Get Data Contract, paste the full proof result or just its data field."
             },
             {
               "name": "documentTypeName",
@@ -3106,7 +3110,7 @@
               "required": true,
               "sdk_property": "options.dataContract",
               "rows": 8,
-              "help": "DataContract JSON whose document type declares encryptedFor on the property, such as the result of Get Data Contract."
+              "help": "DataContract JSON whose document type declares encryptedFor on the property. From Get Data Contract, paste the full proof result or just its data field."
             },
             {
               "name": "document",
@@ -3154,7 +3158,7 @@
               "required": true,
               "sdk_property": "options.dataContract",
               "rows": 8,
-              "help": "DataContract JSON whose document type declares encryptedFor on the property, such as the result of Get Data Contract."
+              "help": "DataContract JSON whose document type declares encryptedFor on the property. From Get Data Contract, paste the full proof result or just its data field."
             },
             {
               "name": "document",

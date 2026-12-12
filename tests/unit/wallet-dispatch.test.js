@@ -300,6 +300,17 @@ describe('derivation path builders', () => {
     expect(mocks.wallet.derivationPathDip13Testnet).not.toHaveBeenCalled();
   });
 
+  it.each(['Mainnet', 'Testnet'])('requires a BIP44 change index of 0 or 1 on %s', async network => {
+    const operation = `walletDerivationPathBip44${network}`;
+    const derive = mocks.wallet[`derivationPathBip44${network}`];
+    await expect(run(operation, { account: 0, change: 2, index: 0 }))
+      .rejects.toThrow('Change must be an integer from 0 to 1');
+    expect(derive).not.toHaveBeenCalled();
+
+    await run(operation, { account: 0, change: 1, index: 0 });
+    expect(derive).toHaveBeenCalledWith(0, 1, 0);
+  });
+
   it('accepts the largest non-hardened index', async () => {
     await run('walletDerivationPathBip44Mainnet', { account: 0, change: 0, index: 2147483647 });
     expect(mocks.wallet.derivationPathBip44Mainnet).toHaveBeenCalledWith(0, 0, 2147483647);

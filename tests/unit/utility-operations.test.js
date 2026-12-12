@@ -95,6 +95,18 @@ describe('calculateTokenId', () => {
   });
 });
 
+describe('getTokenPriceByContract', () => {
+  it('rejects an overflowing position and accepts the largest u16 position', async () => {
+    const c = { tokens: { priceByContract: vi.fn() } };
+    await expect(run(c, 'getTokenPriceByContract', { contractId: 'contract', tokenPosition: 65536 }))
+      .rejects.toThrow('Token position must be an integer from 0 to 65535');
+    expect(c.tokens.priceByContract).not.toHaveBeenCalled();
+
+    await run(c, 'getTokenPriceByContract', { contractId: 'contract', tokenPosition: '65535' });
+    expect(c.tokens.priceByContract).toHaveBeenCalledWith('contract', 65535);
+  });
+});
+
 describe('documents', () => {
   it('getDocumentContestFundToJoin builds a prospective document and serializes the getter-only result', async () => {
     const fund = Object.create({
@@ -159,6 +171,16 @@ describe('encryptedFor', () => {
       senderPrivateKey: { kind: 'PrivateKey', wif: SECRET_WIF },
       recipientKey: { kind: 'IdentityPublicKey', json: { $formatVersion: '0', ...KEY_JSON, id: 4, purpose: 2, readOnly: true }, pv: 'PV_LATEST' },
     });
+  });
+
+  it('accepts a full Get Data Contract proof result', async () => {
+    const c = encryptedForClient();
+    await run(c, 'encryptDocumentProperty', {
+      dataContract: JSON.stringify({ data: CONTRACT_JSON, metadata: {}, proof: {} }),
+      documentTypeName: 'note', property: 'message', plaintext: 'hello',
+      senderKey: KEY_JSON, senderPrivateKeyWif: SECRET_WIF, recipientKey: KEY_JSON,
+    });
+    expect(sdkTypes.DataContract.fromJSON).toHaveBeenCalledWith(CONTRACT_JSON, true, 'PV_LATEST');
   });
 
   it('decryptDocumentProperty returns UTF-8 and base64 views of the plaintext', async () => {
@@ -335,8 +357,18 @@ describe('decodeBytes', () => {
 
   it('rejects other text and reports missing required values', () => {
     expect(() => decodeBytes('not bytes!', 'Field')).toThrow('Field must be hex or base64');
+    expect(() => decodeBytes('Z', 'Field')).toThrow('Field must be hex or base64');
+    expect(() => decodeBytes('0x', 'Field')).toThrow('Field must be hex or base64');
     expect(() => decodeBytes('', 'Field')).toThrow('Field is required');
     expect(decodeBytes('', 'Field', { required: false })).toBeUndefined();
+  });
+
+  it('uses the expected length to resolve ambiguous hex and base64', () => {
+    const input = 'A'.repeat(92);
+    expect(decodeBytes(input, 'Extended public key', { length: 69 })).toEqual(new Uint8Array(69));
+    const hexBytes = new Uint8Array(46).fill(0xaa);
+    expect(decodeBytes(input, 'Field', { length: 46 })).toEqual(hexBytes);
+    expect(decodeBytes(input, 'Field')).toEqual(hexBytes);
   });
 });
 

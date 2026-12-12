@@ -282,7 +282,7 @@ const WALLET_FIXED_NETWORK_HELP = 'The coin type is fixed by the method; the net
 
 const WALLET_BIP44_INPUTS = [
   { name: 'account', label: 'Account', type: 'number', required: true, min: 0, value: 0, help: WALLET_INDEX_HELP },
-  { name: 'change', label: 'Change', type: 'number', required: true, min: 0, value: 0, help: '0 for receiving addresses, 1 for change addresses.' },
+  { name: 'change', label: 'Change', type: 'number', required: true, min: 0, max: 1, value: 0, help: '0 for receiving addresses, 1 for change addresses.' },
   { name: 'index', label: 'Address Index', type: 'number', required: true, min: 0, value: 0, help: WALLET_INDEX_HELP },
 ];
 

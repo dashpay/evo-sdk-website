@@ -82,13 +82,23 @@ export function decodeBytes(value, label, { required = true, length } = {}) {
   }
   const raw = String(value).trim();
   const hex = raw.replace(/^0x/i, '');
+  const isHex = /^[0-9a-f]+$/i.test(hex) && hex.length % 2 === 0;
+  let binary;
+  if (hex && (!isHex || (length !== undefined && hex.length / 2 !== length))
+    && /^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
+    try {
+      binary = atob(raw);
+    } catch (_) {
+      throw new Error(`${label} must be hex or base64`);
+    }
+  }
+
   let bytes;
-  if (/^[0-9a-fA-F]*$/.test(hex) && hex.length % 2 === 0) {
+  if (binary !== undefined && (!isHex || binary.length === length)) {
+    bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  } else if (isHex) {
     bytes = new Uint8Array(hex.length / 2);
     for (let i = 0; i < bytes.length; i += 1) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  } else if (/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
-    const binary = atob(raw);
-    bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
   } else {
     throw new Error(`${label} must be hex or base64`);
   }
@@ -133,7 +143,11 @@ function wrapParse(label, parse) {
 
 function toDataContract(value, pv, label = 'Data contract JSON') {
   const json = parseJsonObject(value, label);
-  return wrapParse(label, () => DataContract.fromJSON(json, true, pv));
+  const { data } = json;
+  const isProofResult = Object.hasOwn(json, 'data') && Object.hasOwn(json, 'metadata')
+    && Object.hasOwn(json, 'proof') && data !== null && typeof data === 'object'
+    && [Object.prototype, null].includes(Object.getPrototypeOf(data));
+  return wrapParse(label, () => DataContract.fromJSON(isProofResult ? data : json, true, pv));
 }
 
 function toDocument(value, pv, label = 'Document JSON') {

@@ -434,7 +434,7 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
     case 'walletDerivationPathBip44Mainnet':
     case 'walletDerivationPathBip44Testnet': {
       const account = requireIndex(n.account, 'Account');
-      const change = requireIndex(n.change, 'Change');
+      const change = requireIndex(n.change, 'Change', 1);
       const index = requireIndex(n.index, 'Address index');
       return itemKey === 'walletDerivationPathBip44Mainnet'
         ? wallet.derivationPathBip44Mainnet(account, change, index)
@@ -538,7 +538,7 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
     }
     case 'getTokenPriceByContract': {
       const contractId = n.dataContractId || n.contractId;
-      const tokenPosition = toNumber(n.tokenPosition, 0);
+      const tokenPosition = requireIndex(n.tokenPosition, 'Token position', 65535);
       return c.tokens.priceByContract(contractId, tokenPosition);
     }
     case 'calculateTokenId':
