@@ -370,6 +370,20 @@ describe('decodeBytes', () => {
     expect(decodeBytes(input, 'Field', { length: 46 })).toEqual(hexBytes);
     expect(decodeBytes(input, 'Field')).toEqual(hexBytes);
   });
+
+  it('treats a 0x prefix as hex and never falls back to base64', () => {
+    // 56 hex digits are 28 bytes; as base64 the same string would decode to 43.
+    const prefixed = `0x${'ab'.repeat(28)}`;
+    expect(() => decodeBytes(prefixed, 'Shielded address', { length: 43 }))
+      .toThrow('Shielded address must be 43 bytes (got 28)');
+    expect(() => decodeBytes('0xzz', 'Field')).toThrow('Field must be hex or base64');
+    expect(() => decodeBytes('0xabc', 'Field')).toThrow('Field must be hex or base64');
+  });
+
+  it('reports the length, not the encoding, for unprefixed hex of the wrong size', () => {
+    // 'abcde0' is 3 hex bytes; it is also 4-byte base64, neither matching 5.
+    expect(() => decodeBytes('abcde0', 'Field', { length: 5 })).toThrow('Field must be 5 bytes (got 3)');
+  });
 });
 
 describe('utility operation definitions', () => {

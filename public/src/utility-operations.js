@@ -74,33 +74,41 @@ function parseJsonObject(value, label, { required = true } = {}) {
   return parsed;
 }
 
-// Binary fields accept hex (optionally 0x-prefixed) or base64.
+// Binary fields accept hex (optionally 0x-prefixed) or base64. A 0x prefix
+// marks the value as hex. Unprefixed input that is valid as both encodings is
+// read as hex unless a required byte length says it is base64.
 export function decodeBytes(value, label, { required = true, length } = {}) {
   if (isBlank(value)) {
     if (required) throw new Error(`${label} is required`);
     return undefined;
   }
   const raw = String(value).trim();
-  const hex = raw.replace(/^0x/i, '');
-  const isHex = /^[0-9a-f]+$/i.test(hex) && hex.length % 2 === 0;
-  let binary;
-  if (hex && (!isHex || (length !== undefined && hex.length / 2 !== length))
-    && /^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
-    try {
-      binary = atob(raw);
-    } catch (_) {
-      throw new Error(`${label} must be hex or base64`);
-    }
-  }
-
+  const prefixed = /^0x/i.test(raw);
+  const hex = prefixed ? raw.slice(2) : raw;
+  const isHex = hex.length > 0 && hex.length % 2 === 0 && /^[0-9a-f]+$/i.test(hex);
+  const fromHex = () => {
+    const out = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < out.length; i += 1) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    return out;
+  };
   let bytes;
-  if (binary !== undefined && (!isHex || binary.length === length)) {
-    bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
-  } else if (isHex) {
-    bytes = new Uint8Array(hex.length / 2);
-    for (let i = 0; i < bytes.length; i += 1) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  if (prefixed) {
+    if (!isHex) throw new Error(`${label} must be hex or base64`);
+    bytes = fromHex();
+  } else if (isHex && (length === undefined || hex.length === length * 2)) {
+    bytes = fromHex();
   } else {
-    throw new Error(`${label} must be hex or base64`);
+    let decoded;
+    if (/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
+      try {
+        decoded = Uint8Array.from(atob(raw), char => char.charCodeAt(0));
+      } catch (_) {
+        decoded = undefined;
+      }
+    }
+    if (decoded && (!isHex || decoded.length === length)) bytes = decoded;
+    else if (isHex) bytes = fromHex();
+    else throw new Error(`${label} must be hex or base64`);
   }
   if (length !== undefined && bytes.length !== length) {
     throw new Error(`${label} must be ${length} bytes (got ${bytes.length})`);
