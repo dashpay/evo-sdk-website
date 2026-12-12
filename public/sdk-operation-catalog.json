@@ -1211,6 +1211,78 @@
       ]
     },
     {
+      "key": "getDocumentContestFundToJoin",
+      "group": "queries",
+      "category": "document",
+      "sdkMethod": "documents.contestFundToJoin",
+      "label": "Get Contest Fund to Join",
+      "description": "Compute the prefunded voting balance a prospective document must carry to join a contested resource (for example a short DPNS name). Returns the contested index name and credits, or null when the document would not be contested.",
+      "disabled": null,
+      "signature": "contestFundToJoin(document: wasm.Document): Promise<wasm.PrefundedVotingBalance | undefined>",
+      "parameters": [
+        {
+          "name": "document",
+          "type": "wasm.Document",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.Document"
+          ],
+          "properties": [
+            {
+              "name": "documentTypeName",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "moderatedAt",
+              "type": "bigint | undefined",
+              "optional": false,
+              "description": "The block time at which a moderator of the contract last wrote the fields the document\ntype keeps for its moderators (`moderatorAbilities.changeFields`); `undefined` until one\ndoes.",
+              "references": []
+            },
+            {
+              "name": "moderatedBy",
+              "type": "Identifier | undefined",
+              "optional": false,
+              "description": "The moderator who last wrote those fields; `undefined` until one does.",
+              "references": [
+                "Identifier"
+              ]
+            },
+            {
+              "name": "properties",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "__struct",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "__type",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.PrefundedVotingBalance | undefined>",
+      "references": [
+        "wasm.PrefundedVotingBalance"
+      ]
+    },
+    {
       "key": "getDpnsUsername",
       "group": "queries",
       "category": "dpns",
@@ -2097,7 +2169,7 @@
       "category": "token",
       "sdkMethod": "tokens.calculateId",
       "label": "Calculate Token ID",
-      "description": "Calculate a token ID from a contract ID and token position. This is a utility method that does not require network connection.",
+      "description": "Calculate a token ID from a contract ID and token position. Runs locally in the WebAssembly runtime; no network connection is made.",
       "disabled": null,
       "signature": "calculateId(contractId: wasm.IdentifierLike, tokenPosition: number): Promise<string>",
       "parameters": [
@@ -3331,6 +3403,877 @@
       ],
       "returnType": "Promise<string>",
       "references": []
+    },
+    {
+      "key": "walletDeriveKeyFromSeedPhrase",
+      "group": "queries",
+      "category": "wallet",
+      "sdkMethod": "wallet.deriveKeyFromSeedPhrase",
+      "label": "Derive Key from Seed Phrase",
+      "description": "Derive the seed-phrase key (the first 32 bytes of the BIP39 seed) with its WIF, public key, and address. The network comes from the site's network selector.",
+      "disabled": null,
+      "signature": "deriveKeyFromSeedPhrase(params: wasm.DeriveKeyFromSeedPhraseParams): Promise<wasm.SeedPhraseKeyInfo>",
+      "parameters": [
+        {
+          "name": "params",
+          "type": "wasm.DeriveKeyFromSeedPhraseParams",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.DeriveKeyFromSeedPhraseParams"
+          ],
+          "properties": [
+            {
+              "name": "mnemonic",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "passphrase",
+              "type": "string",
+              "optional": true,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "network",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.SeedPhraseKeyInfo>",
+      "references": [
+        "wasm.SeedPhraseKeyInfo"
+      ]
+    },
+    {
+      "key": "walletDeriveKeyFromSeedWithPath",
+      "group": "queries",
+      "category": "wallet",
+      "sdkMethod": "wallet.deriveKeyFromSeedWithPath",
+      "label": "Derive Key from Seed with Path",
+      "description": "Derive a key from a mnemonic along a BIP32 derivation path (hardened steps marked with '). The network comes from the site's network selector.",
+      "disabled": null,
+      "signature": "deriveKeyFromSeedWithPath(params: wasm.DeriveKeyFromSeedWithPathParams): Promise<wasm.PathDerivedKeyInfo>",
+      "parameters": [
+        {
+          "name": "params",
+          "type": "wasm.DeriveKeyFromSeedWithPathParams",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.DeriveKeyFromSeedWithPathParams"
+          ],
+          "properties": [
+            {
+              "name": "mnemonic",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "passphrase",
+              "type": "string",
+              "optional": true,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "network",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.PathDerivedKeyInfo>",
+      "references": [
+        "wasm.PathDerivedKeyInfo"
+      ]
+    },
+    {
+      "key": "walletDeriveKeyFromSeedWithExtendedPath",
+      "group": "queries",
+      "category": "wallet",
+      "sdkMethod": "wallet.deriveKeyFromSeedWithExtendedPath",
+      "label": "Derive Key from Seed with Extended Path",
+      "description": "Derive a key and its extended private/public keys along a DIP14 path that may contain 256-bit (0x-prefixed hex) indices. The network comes from the site's network selector.",
+      "disabled": null,
+      "signature": "deriveKeyFromSeedWithExtendedPath(params: wasm.DeriveKeyFromSeedWithExtendedPathParams): Promise<wasm.DerivedKeyInfo>",
+      "parameters": [
+        {
+          "name": "params",
+          "type": "wasm.DeriveKeyFromSeedWithExtendedPathParams",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.DeriveKeyFromSeedWithExtendedPathParams"
+          ],
+          "properties": [
+            {
+              "name": "mnemonic",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "passphrase",
+              "type": "string",
+              "optional": true,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "network",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.DerivedKeyInfo>",
+      "references": [
+        "wasm.DerivedKeyInfo"
+      ]
+    },
+    {
+      "key": "walletDeriveDashpayContactKey",
+      "group": "queries",
+      "category": "wallet",
+      "sdkMethod": "wallet.deriveDashpayContactKey",
+      "label": "Derive DashPay Contact Key",
+      "description": "Derive a DIP15 DashPay contact payment key for a sender/receiver identity pair. The network comes from the site's network selector.",
+      "disabled": null,
+      "signature": "deriveDashpayContactKey(params: wasm.DeriveDashpayContactKeyParams): Promise<wasm.DashpayContactKeyInfo>",
+      "parameters": [
+        {
+          "name": "params",
+          "type": "wasm.DeriveDashpayContactKeyParams",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.DeriveDashpayContactKeyParams"
+          ],
+          "properties": [
+            {
+              "name": "mnemonic",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "passphrase",
+              "type": "string",
+              "optional": true,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "senderIdentityId",
+              "type": "IdentifierLike",
+              "optional": false,
+              "description": "",
+              "references": [
+                "IdentifierLike"
+              ]
+            },
+            {
+              "name": "receiverIdentityId",
+              "type": "IdentifierLike",
+              "optional": false,
+              "description": "",
+              "references": [
+                "IdentifierLike"
+              ]
+            },
+            {
+              "name": "account",
+              "type": "number",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "addressIndex",
+              "type": "number",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "network",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.DashpayContactKeyInfo>",
+      "references": [
+        "wasm.DashpayContactKeyInfo"
+      ]
+    },
+    {
+      "key": "walletDerivationPathBip44Mainnet",
+      "group": "queries",
+      "category": "wallet",
+      "sdkMethod": "wallet.derivationPathBip44Mainnet",
+      "label": "BIP44 Derivation Path (Mainnet)",
+      "description": "Build the BIP44 path m/44'/5'/account'/change/index. The coin type is fixed by the method; the network selector does not affect this operation.",
+      "disabled": null,
+      "signature": "derivationPathBip44Mainnet(account: number, change: number, index: number): Promise<wasm.DerivationPathInfo>",
+      "parameters": [
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "change",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<wasm.DerivationPathInfo>",
+      "references": [
+        "wasm.DerivationPathInfo"
+      ]
+    },
+    {
+      "key": "walletDerivationPathBip44Testnet",
+      "group": "queries",
+      "category": "wallet",
+      "sdkMethod": "wallet.derivationPathBip44Testnet",
+      "label": "BIP44 Derivation Path (Testnet)",
+      "description": "Build the BIP44 path m/44'/1'/account'/change/index. The coin type is fixed by the method; the network selector does not affect this operation.",
+      "disabled": null,
+      "signature": "derivationPathBip44Testnet(account: number, change: number, index: number): Promise<wasm.DerivationPathInfo>",
+      "parameters": [
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "change",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<wasm.DerivationPathInfo>",
+      "references": [
+        "wasm.DerivationPathInfo"
+      ]
+    },
+    {
+      "key": "walletDerivationPathDip9Mainnet",
+      "group": "queries",
+      "category": "wallet",
+      "sdkMethod": "wallet.derivationPathDip9Mainnet",
+      "label": "DIP9 Derivation Path (Mainnet)",
+      "description": "Build a DIP9 feature path m/9'/5'/featureType'/account/index. The coin type is fixed by the method; the network selector does not affect this operation.",
+      "disabled": null,
+      "signature": "derivationPathDip9Mainnet(featureType: number, account: number, index: number): Promise<wasm.DerivationPathInfo>",
+      "parameters": [
+        {
+          "name": "featureType",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<wasm.DerivationPathInfo>",
+      "references": [
+        "wasm.DerivationPathInfo"
+      ]
+    },
+    {
+      "key": "walletDerivationPathDip9Testnet",
+      "group": "queries",
+      "category": "wallet",
+      "sdkMethod": "wallet.derivationPathDip9Testnet",
+      "label": "DIP9 Derivation Path (Testnet)",
+      "description": "Build a DIP9 feature path m/9'/1'/featureType'/account/index. The coin type is fixed by the method; the network selector does not affect this operation.",
+      "disabled": null,
+      "signature": "derivationPathDip9Testnet(featureType: number, account: number, index: number): Promise<wasm.DerivationPathInfo>",
+      "parameters": [
+        {
+          "name": "featureType",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<wasm.DerivationPathInfo>",
+      "references": [
+        "wasm.DerivationPathInfo"
+      ]
+    },
+    {
+      "key": "walletDerivationPathDip13Mainnet",
+      "group": "queries",
+      "category": "wallet",
+      "sdkMethod": "wallet.derivationPathDip13Mainnet",
+      "label": "DIP13 Identity Path (Mainnet)",
+      "description": "Build the DIP13 HD identity key path m/9'/5'/account'. The coin type is fixed by the method; the network selector does not affect this operation.",
+      "disabled": null,
+      "signature": "derivationPathDip13Mainnet(account: number): Promise<wasm.Dip13DerivationPathInfo>",
+      "parameters": [
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<wasm.Dip13DerivationPathInfo>",
+      "references": [
+        "wasm.Dip13DerivationPathInfo"
+      ]
+    },
+    {
+      "key": "walletDerivationPathDip13Testnet",
+      "group": "queries",
+      "category": "wallet",
+      "sdkMethod": "wallet.derivationPathDip13Testnet",
+      "label": "DIP13 Identity Path (Testnet)",
+      "description": "Build the DIP13 HD identity key path m/9'/1'/account'. The coin type is fixed by the method; the network selector does not affect this operation.",
+      "disabled": null,
+      "signature": "derivationPathDip13Testnet(account: number): Promise<wasm.Dip13DerivationPathInfo>",
+      "parameters": [
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<wasm.Dip13DerivationPathInfo>",
+      "references": [
+        "wasm.Dip13DerivationPathInfo"
+      ]
+    },
+    {
+      "key": "walletDeriveChildPublicKey",
+      "group": "queries",
+      "category": "wallet",
+      "sdkMethod": "wallet.deriveChildPublicKey",
+      "label": "Derive Child Public Key",
+      "description": "Derive a non-hardened child extended public key from an extended public key (xpub/tpub). Hardened children need the private key.",
+      "disabled": null,
+      "signature": "deriveChildPublicKey(xpub: string, index: number, hardened: boolean): Promise<string>",
+      "parameters": [
+        {
+          "name": "xpub",
+          "type": "string",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "hardened",
+          "type": "boolean",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<string>",
+      "references": []
+    },
+    {
+      "key": "walletXprvToXpub",
+      "group": "queries",
+      "category": "wallet",
+      "sdkMethod": "wallet.xprvToXpub",
+      "label": "Extended Private to Public Key",
+      "description": "Convert an extended private key (xprv/tprv) to its extended public key (xpub/tpub).",
+      "disabled": null,
+      "signature": "xprvToXpub(xprv: string): Promise<string>",
+      "parameters": [
+        {
+          "name": "xprv",
+          "type": "string",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<string>",
+      "references": []
+    },
+    {
+      "key": "encryptDocumentProperty",
+      "group": "queries",
+      "category": "encryptedFor",
+      "sdkMethod": "encryptedFor.encrypt",
+      "label": "Encrypt Document Property",
+      "description": "Encrypt a message into a byte property whose schema declares encryptedFor (ECDH on secp256k1, AES-256-CBC). Returns the ciphertext and both key-ID properties to set on the document; the recipient identity property is the caller's to set. Runs locally; no network connection is made.",
+      "disabled": null,
+      "signature": "encrypt(options: wasm.EncryptDocumentPropertyOptions): Promise<Record<string, unknown>>",
+      "parameters": [
+        {
+          "name": "options",
+          "type": "wasm.EncryptDocumentPropertyOptions",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.EncryptDocumentPropertyOptions"
+          ],
+          "properties": [
+            {
+              "name": "dataContract",
+              "type": "DataContract",
+              "optional": false,
+              "description": "The contract that declares the document type.",
+              "references": [
+                "DataContract"
+              ]
+            },
+            {
+              "name": "documentTypeName",
+              "type": "string",
+              "optional": false,
+              "description": "The document type.",
+              "references": []
+            },
+            {
+              "name": "property",
+              "type": "string",
+              "optional": false,
+              "description": "The property declaring `encryptedFor`, such as `encryptedMessage`; dotted when nested.",
+              "references": []
+            },
+            {
+              "name": "plaintext",
+              "type": "Uint8Array | string",
+              "optional": false,
+              "description": "The message. A string is encoded as UTF-8.",
+              "references": []
+            },
+            {
+              "name": "senderKey",
+              "type": "IdentityPublicKey",
+              "optional": false,
+              "description": "The writer's key; its id goes into the declaration's `senderKey` property.",
+              "references": [
+                "IdentityPublicKey"
+              ]
+            },
+            {
+              "name": "senderPrivateKey",
+              "type": "PrivateKey",
+              "optional": false,
+              "description": "The private half of `senderKey`.",
+              "references": [
+                "PrivateKey"
+              ]
+            },
+            {
+              "name": "recipientKey",
+              "type": "IdentityPublicKey",
+              "optional": false,
+              "description": "The recipient's key; its id goes into the declaration's `recipientKey` property.",
+              "references": [
+                "IdentityPublicKey"
+              ]
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<Record<string, unknown>>",
+      "references": []
+    },
+    {
+      "key": "decryptDocumentProperty",
+      "group": "queries",
+      "category": "encryptedFor",
+      "sdkMethod": "encryptedFor.decrypt",
+      "label": "Decrypt Document Property",
+      "description": "Decrypt a byte property whose schema declares encryptedFor. The recipient uses its private key and the sender's public key; the sender can read its own message with its private key and the recipient's public key. The scheme has no authentication tag, so a wrong key may yield garbage instead of an error. Runs locally.",
+      "disabled": null,
+      "signature": "decrypt(options: wasm.DecryptDocumentPropertyOptions): Promise<Uint8Array>",
+      "parameters": [
+        {
+          "name": "options",
+          "type": "wasm.DecryptDocumentPropertyOptions",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.DecryptDocumentPropertyOptions"
+          ],
+          "properties": [
+            {
+              "name": "dataContract",
+              "type": "DataContract",
+              "optional": false,
+              "description": "The contract that declares the document's type.",
+              "references": [
+                "DataContract"
+              ]
+            },
+            {
+              "name": "document",
+              "type": "Document",
+              "optional": false,
+              "description": "The document holding the ciphertext; its type is `document.documentTypeName`.",
+              "references": [
+                "Document"
+              ]
+            },
+            {
+              "name": "property",
+              "type": "string",
+              "optional": false,
+              "description": "The property declaring `encryptedFor`.",
+              "references": []
+            },
+            {
+              "name": "recipientPrivateKey",
+              "type": "PrivateKey",
+              "optional": false,
+              "description": "The private half of the recipient's key, the one `recipientKey` names.",
+              "references": [
+                "PrivateKey"
+              ]
+            },
+            {
+              "name": "senderKey",
+              "type": "IdentityPublicKey",
+              "optional": false,
+              "description": "The sender's key, the one `senderKey` names (see `encryptedPropertyEnvelope`).",
+              "references": [
+                "IdentityPublicKey"
+              ]
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<Uint8Array>",
+      "references": []
+    },
+    {
+      "key": "getEncryptedPropertyEnvelope",
+      "group": "queries",
+      "category": "encryptedFor",
+      "sdkMethod": "encryptedFor.envelope",
+      "label": "Get Encrypted Property Envelope",
+      "description": "Report whose keys an encrypted property is under: the recipient identity and key ID, and the sender (document owner) and key ID. Documents whose owner may have changed are refused. Runs locally.",
+      "disabled": null,
+      "signature": "envelope(options: wasm.EncryptedPropertyEnvelopeOptions): Promise<wasm.EncryptedPropertyEnvelope>",
+      "parameters": [
+        {
+          "name": "options",
+          "type": "wasm.EncryptedPropertyEnvelopeOptions",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.EncryptedPropertyEnvelopeOptions"
+          ],
+          "properties": [
+            {
+              "name": "dataContract",
+              "type": "DataContract",
+              "optional": false,
+              "description": "The contract that declares the document's type.",
+              "references": [
+                "DataContract"
+              ]
+            },
+            {
+              "name": "document",
+              "type": "Document",
+              "optional": false,
+              "description": "The document; its type is `document.documentTypeName`.",
+              "references": [
+                "Document"
+              ]
+            },
+            {
+              "name": "property",
+              "type": "string",
+              "optional": false,
+              "description": "The property declaring `encryptedFor`.",
+              "references": []
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.EncryptedPropertyEnvelope>",
+      "references": [
+        "wasm.EncryptedPropertyEnvelope"
+      ]
+    },
+    {
+      "key": "sealPrivateContactRequest",
+      "group": "queries",
+      "category": "privateDocuments",
+      "sdkMethod": "privateDocuments.sealContactRequest",
+      "label": "Seal Private Contact Request",
+      "description": "Seal a DashPay private contact request entry that only the recipient can open, signed with one of the sender's HIGH or CRITICAL authentication keys. Nothing is broadcast; appending the entry is paid from the shielded pool and is not supported here.",
+      "disabled": null,
+      "signature": "sealContactRequest(options: wasm.SealPrivateContactRequestOptions): Promise<Uint8Array>",
+      "parameters": [
+        {
+          "name": "options",
+          "type": "wasm.SealPrivateContactRequestOptions",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.SealPrivateContactRequestOptions"
+          ],
+          "properties": [
+            {
+              "name": "senderIdentity",
+              "type": "Identity",
+              "optional": false,
+              "description": "The sending identity.",
+              "references": [
+                "Identity"
+              ]
+            },
+            {
+              "name": "senderEncryptionKeyId",
+              "type": "number",
+              "optional": false,
+              "description": "The id of its enabled ECDSA_SECP256K1 ENCRYPTION key, which the entry names: the pair's\nshared key and the sender's outgoing viewing key are derived from it.",
+              "references": []
+            },
+            {
+              "name": "senderEncryptionPrivateKey",
+              "type": "PrivateKey",
+              "optional": false,
+              "description": "That key's private key.",
+              "references": [
+                "PrivateKey"
+              ]
+            },
+            {
+              "name": "signer",
+              "type": "IdentitySigner",
+              "optional": false,
+              "description": "The signer the sender signs its transitions with. It signs the request with the first of\nthe sender's enabled AUTHENTICATION keys at HIGH or CRITICAL that it holds.",
+              "references": [
+                "IdentitySigner"
+              ]
+            },
+            {
+              "name": "recipientIdentity",
+              "type": "Identity",
+              "optional": false,
+              "description": "The recipient identity.",
+              "references": [
+                "Identity"
+              ]
+            },
+            {
+              "name": "recipientKeyId",
+              "type": "number",
+              "optional": false,
+              "description": "The id of its enabled ECDSA_SECP256K1 DECRYPTION or ENCRYPTION key to seal to.",
+              "references": []
+            },
+            {
+              "name": "request",
+              "type": "PrivateContactRequestFields",
+              "optional": false,
+              "description": "",
+              "references": [
+                "PrivateContactRequestFields"
+              ]
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<Uint8Array>",
+      "references": []
+    },
+    {
+      "key": "scanPrivateContactRequests",
+      "group": "queries",
+      "category": "privateDocuments",
+      "sdkMethod": "privateDocuments.scanContactRequests",
+      "label": "Scan Private Contact Requests",
+      "description": "Read one page of DashPay's private contact request store from a position and return the requests addressed to, or sent by, the given identities. Requests are verified but nothing is broadcast. With no keys the scan only reports the page position and count. Note: the node serving the scan can see which identities are looked up.",
+      "disabled": null,
+      "signature": "scanContactRequests(options: wasm.ScanPrivateContactRequestsOptions): Promise<wasm.PrivateContactRequestScanResult>",
+      "parameters": [
+        {
+          "name": "options",
+          "type": "wasm.ScanPrivateContactRequestsOptions",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.ScanPrivateContactRequestsOptions"
+          ],
+          "properties": [
+            {
+              "name": "startPosition",
+              "type": "bigint | number",
+              "optional": false,
+              "description": "The position to read from: 0, then the `nextPosition` of the previous scan.",
+              "references": []
+            },
+            {
+              "name": "recipients",
+              "type": "PrivateContactRequestScanRecipient[]",
+              "optional": true,
+              "description": "",
+              "references": [
+                "PrivateContactRequestScanRecipient"
+              ]
+            },
+            {
+              "name": "senders",
+              "type": "PrivateContactRequestScanSender[]",
+              "optional": true,
+              "description": "",
+              "references": [
+                "PrivateContactRequestScanSender"
+              ]
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.PrivateContactRequestScanResult>",
+      "references": [
+        "wasm.PrivateContactRequestScanResult"
+      ]
     },
     {
       "key": "identityCreate",
@@ -7425,6 +8368,84 @@
       ],
       "source": "dist/documents/facade.d.ts"
     },
+    "documents.contestFundToJoin": {
+      "sdkMethod": "documents.contestFundToJoin",
+      "signature": "contestFundToJoin(document: wasm.Document): Promise<wasm.PrefundedVotingBalance | undefined>",
+      "description": "",
+      "parameters": [
+        {
+          "name": "document",
+          "type": "wasm.Document",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.Document"
+          ],
+          "properties": [
+            {
+              "name": "documentTypeName",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "moderatedAt",
+              "type": "bigint | undefined",
+              "optional": false,
+              "description": "The block time at which a moderator of the contract last wrote the fields the document\ntype keeps for its moderators (`moderatorAbilities.changeFields`); `undefined` until one\ndoes.",
+              "references": []
+            },
+            {
+              "name": "moderatedBy",
+              "type": "Identifier | undefined",
+              "optional": false,
+              "description": "The moderator who last wrote those fields; `undefined` until one does.",
+              "references": [
+                "Identifier"
+              ]
+            },
+            {
+              "name": "properties",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "__struct",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "__type",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.PrefundedVotingBalance | undefined>",
+      "returnReferences": [
+        "wasm.PrefundedVotingBalance"
+      ],
+      "references": [
+        "wasm.PrefundedVotingBalance"
+      ],
+      "variants": [
+        {
+          "key": "getDocumentContestFundToJoin",
+          "group": "queries",
+          "category": "document"
+        }
+      ],
+      "source": "dist/documents/facade.d.ts"
+    },
     "dpns.username": {
       "sdkMethod": "dpns.username",
       "signature": "username(identityId: wasm.IdentifierLike): Promise<string | undefined>",
@@ -9846,6 +10867,969 @@
         }
       ],
       "source": "dist/wallet/functions.d.ts"
+    },
+    "wallet.deriveKeyFromSeedPhrase": {
+      "sdkMethod": "wallet.deriveKeyFromSeedPhrase",
+      "signature": "deriveKeyFromSeedPhrase(params: wasm.DeriveKeyFromSeedPhraseParams): Promise<wasm.SeedPhraseKeyInfo>",
+      "description": "",
+      "parameters": [
+        {
+          "name": "params",
+          "type": "wasm.DeriveKeyFromSeedPhraseParams",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.DeriveKeyFromSeedPhraseParams"
+          ],
+          "properties": [
+            {
+              "name": "mnemonic",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "passphrase",
+              "type": "string",
+              "optional": true,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "network",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.SeedPhraseKeyInfo>",
+      "returnReferences": [
+        "wasm.SeedPhraseKeyInfo"
+      ],
+      "references": [
+        "wasm.SeedPhraseKeyInfo"
+      ],
+      "variants": [
+        {
+          "key": "walletDeriveKeyFromSeedPhrase",
+          "group": "queries",
+          "category": "wallet"
+        }
+      ],
+      "source": "dist/wallet/functions.d.ts"
+    },
+    "wallet.deriveKeyFromSeedWithPath": {
+      "sdkMethod": "wallet.deriveKeyFromSeedWithPath",
+      "signature": "deriveKeyFromSeedWithPath(params: wasm.DeriveKeyFromSeedWithPathParams): Promise<wasm.PathDerivedKeyInfo>",
+      "description": "",
+      "parameters": [
+        {
+          "name": "params",
+          "type": "wasm.DeriveKeyFromSeedWithPathParams",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.DeriveKeyFromSeedWithPathParams"
+          ],
+          "properties": [
+            {
+              "name": "mnemonic",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "passphrase",
+              "type": "string",
+              "optional": true,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "network",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.PathDerivedKeyInfo>",
+      "returnReferences": [
+        "wasm.PathDerivedKeyInfo"
+      ],
+      "references": [
+        "wasm.PathDerivedKeyInfo"
+      ],
+      "variants": [
+        {
+          "key": "walletDeriveKeyFromSeedWithPath",
+          "group": "queries",
+          "category": "wallet"
+        }
+      ],
+      "source": "dist/wallet/functions.d.ts"
+    },
+    "wallet.deriveKeyFromSeedWithExtendedPath": {
+      "sdkMethod": "wallet.deriveKeyFromSeedWithExtendedPath",
+      "signature": "deriveKeyFromSeedWithExtendedPath(params: wasm.DeriveKeyFromSeedWithExtendedPathParams): Promise<wasm.DerivedKeyInfo>",
+      "description": "",
+      "parameters": [
+        {
+          "name": "params",
+          "type": "wasm.DeriveKeyFromSeedWithExtendedPathParams",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.DeriveKeyFromSeedWithExtendedPathParams"
+          ],
+          "properties": [
+            {
+              "name": "mnemonic",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "passphrase",
+              "type": "string",
+              "optional": true,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "network",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.DerivedKeyInfo>",
+      "returnReferences": [
+        "wasm.DerivedKeyInfo"
+      ],
+      "references": [
+        "wasm.DerivedKeyInfo"
+      ],
+      "variants": [
+        {
+          "key": "walletDeriveKeyFromSeedWithExtendedPath",
+          "group": "queries",
+          "category": "wallet"
+        }
+      ],
+      "source": "dist/wallet/functions.d.ts"
+    },
+    "wallet.deriveDashpayContactKey": {
+      "sdkMethod": "wallet.deriveDashpayContactKey",
+      "signature": "deriveDashpayContactKey(params: wasm.DeriveDashpayContactKeyParams): Promise<wasm.DashpayContactKeyInfo>",
+      "description": "",
+      "parameters": [
+        {
+          "name": "params",
+          "type": "wasm.DeriveDashpayContactKeyParams",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.DeriveDashpayContactKeyParams"
+          ],
+          "properties": [
+            {
+              "name": "mnemonic",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "passphrase",
+              "type": "string",
+              "optional": true,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "senderIdentityId",
+              "type": "IdentifierLike",
+              "optional": false,
+              "description": "",
+              "references": [
+                "IdentifierLike"
+              ]
+            },
+            {
+              "name": "receiverIdentityId",
+              "type": "IdentifierLike",
+              "optional": false,
+              "description": "",
+              "references": [
+                "IdentifierLike"
+              ]
+            },
+            {
+              "name": "account",
+              "type": "number",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "addressIndex",
+              "type": "number",
+              "optional": false,
+              "description": "",
+              "references": []
+            },
+            {
+              "name": "network",
+              "type": "string",
+              "optional": false,
+              "description": "",
+              "references": []
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.DashpayContactKeyInfo>",
+      "returnReferences": [
+        "wasm.DashpayContactKeyInfo"
+      ],
+      "references": [
+        "wasm.DashpayContactKeyInfo"
+      ],
+      "variants": [
+        {
+          "key": "walletDeriveDashpayContactKey",
+          "group": "queries",
+          "category": "wallet"
+        }
+      ],
+      "source": "dist/wallet/functions.d.ts"
+    },
+    "wallet.derivationPathBip44Mainnet": {
+      "sdkMethod": "wallet.derivationPathBip44Mainnet",
+      "signature": "derivationPathBip44Mainnet(account: number, change: number, index: number): Promise<wasm.DerivationPathInfo>",
+      "description": "",
+      "parameters": [
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "change",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<wasm.DerivationPathInfo>",
+      "returnReferences": [
+        "wasm.DerivationPathInfo"
+      ],
+      "references": [
+        "wasm.DerivationPathInfo"
+      ],
+      "variants": [
+        {
+          "key": "walletDerivationPathBip44Mainnet",
+          "group": "queries",
+          "category": "wallet"
+        }
+      ],
+      "source": "dist/wallet/functions.d.ts"
+    },
+    "wallet.derivationPathBip44Testnet": {
+      "sdkMethod": "wallet.derivationPathBip44Testnet",
+      "signature": "derivationPathBip44Testnet(account: number, change: number, index: number): Promise<wasm.DerivationPathInfo>",
+      "description": "",
+      "parameters": [
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "change",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<wasm.DerivationPathInfo>",
+      "returnReferences": [
+        "wasm.DerivationPathInfo"
+      ],
+      "references": [
+        "wasm.DerivationPathInfo"
+      ],
+      "variants": [
+        {
+          "key": "walletDerivationPathBip44Testnet",
+          "group": "queries",
+          "category": "wallet"
+        }
+      ],
+      "source": "dist/wallet/functions.d.ts"
+    },
+    "wallet.derivationPathDip9Mainnet": {
+      "sdkMethod": "wallet.derivationPathDip9Mainnet",
+      "signature": "derivationPathDip9Mainnet(featureType: number, account: number, index: number): Promise<wasm.DerivationPathInfo>",
+      "description": "",
+      "parameters": [
+        {
+          "name": "featureType",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<wasm.DerivationPathInfo>",
+      "returnReferences": [
+        "wasm.DerivationPathInfo"
+      ],
+      "references": [
+        "wasm.DerivationPathInfo"
+      ],
+      "variants": [
+        {
+          "key": "walletDerivationPathDip9Mainnet",
+          "group": "queries",
+          "category": "wallet"
+        }
+      ],
+      "source": "dist/wallet/functions.d.ts"
+    },
+    "wallet.derivationPathDip9Testnet": {
+      "sdkMethod": "wallet.derivationPathDip9Testnet",
+      "signature": "derivationPathDip9Testnet(featureType: number, account: number, index: number): Promise<wasm.DerivationPathInfo>",
+      "description": "",
+      "parameters": [
+        {
+          "name": "featureType",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<wasm.DerivationPathInfo>",
+      "returnReferences": [
+        "wasm.DerivationPathInfo"
+      ],
+      "references": [
+        "wasm.DerivationPathInfo"
+      ],
+      "variants": [
+        {
+          "key": "walletDerivationPathDip9Testnet",
+          "group": "queries",
+          "category": "wallet"
+        }
+      ],
+      "source": "dist/wallet/functions.d.ts"
+    },
+    "wallet.derivationPathDip13Mainnet": {
+      "sdkMethod": "wallet.derivationPathDip13Mainnet",
+      "signature": "derivationPathDip13Mainnet(account: number): Promise<wasm.Dip13DerivationPathInfo>",
+      "description": "",
+      "parameters": [
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<wasm.Dip13DerivationPathInfo>",
+      "returnReferences": [
+        "wasm.Dip13DerivationPathInfo"
+      ],
+      "references": [
+        "wasm.Dip13DerivationPathInfo"
+      ],
+      "variants": [
+        {
+          "key": "walletDerivationPathDip13Mainnet",
+          "group": "queries",
+          "category": "wallet"
+        }
+      ],
+      "source": "dist/wallet/functions.d.ts"
+    },
+    "wallet.derivationPathDip13Testnet": {
+      "sdkMethod": "wallet.derivationPathDip13Testnet",
+      "signature": "derivationPathDip13Testnet(account: number): Promise<wasm.Dip13DerivationPathInfo>",
+      "description": "",
+      "parameters": [
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<wasm.Dip13DerivationPathInfo>",
+      "returnReferences": [
+        "wasm.Dip13DerivationPathInfo"
+      ],
+      "references": [
+        "wasm.Dip13DerivationPathInfo"
+      ],
+      "variants": [
+        {
+          "key": "walletDerivationPathDip13Testnet",
+          "group": "queries",
+          "category": "wallet"
+        }
+      ],
+      "source": "dist/wallet/functions.d.ts"
+    },
+    "wallet.deriveChildPublicKey": {
+      "sdkMethod": "wallet.deriveChildPublicKey",
+      "signature": "deriveChildPublicKey(xpub: string, index: number, hardened: boolean): Promise<string>",
+      "description": "",
+      "parameters": [
+        {
+          "name": "xpub",
+          "type": "string",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        },
+        {
+          "name": "hardened",
+          "type": "boolean",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<string>",
+      "returnReferences": [],
+      "references": [],
+      "variants": [
+        {
+          "key": "walletDeriveChildPublicKey",
+          "group": "queries",
+          "category": "wallet"
+        }
+      ],
+      "source": "dist/wallet/functions.d.ts"
+    },
+    "wallet.xprvToXpub": {
+      "sdkMethod": "wallet.xprvToXpub",
+      "signature": "xprvToXpub(xprv: string): Promise<string>",
+      "description": "",
+      "parameters": [
+        {
+          "name": "xprv",
+          "type": "string",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [],
+          "properties": []
+        }
+      ],
+      "returnType": "Promise<string>",
+      "returnReferences": [],
+      "references": [],
+      "variants": [
+        {
+          "key": "walletXprvToXpub",
+          "group": "queries",
+          "category": "wallet"
+        }
+      ],
+      "source": "dist/wallet/functions.d.ts"
+    },
+    "encryptedFor.encrypt": {
+      "sdkMethod": "encryptedFor.encrypt",
+      "signature": "encrypt(options: wasm.EncryptDocumentPropertyOptions): Promise<Record<string, unknown>>",
+      "description": "Encrypts a message into a property declaring `encryptedFor`.",
+      "parameters": [
+        {
+          "name": "options",
+          "type": "wasm.EncryptDocumentPropertyOptions",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.EncryptDocumentPropertyOptions"
+          ],
+          "properties": [
+            {
+              "name": "dataContract",
+              "type": "DataContract",
+              "optional": false,
+              "description": "The contract that declares the document type.",
+              "references": [
+                "DataContract"
+              ]
+            },
+            {
+              "name": "documentTypeName",
+              "type": "string",
+              "optional": false,
+              "description": "The document type.",
+              "references": []
+            },
+            {
+              "name": "property",
+              "type": "string",
+              "optional": false,
+              "description": "The property declaring `encryptedFor`, such as `encryptedMessage`; dotted when nested.",
+              "references": []
+            },
+            {
+              "name": "plaintext",
+              "type": "Uint8Array | string",
+              "optional": false,
+              "description": "The message. A string is encoded as UTF-8.",
+              "references": []
+            },
+            {
+              "name": "senderKey",
+              "type": "IdentityPublicKey",
+              "optional": false,
+              "description": "The writer's key; its id goes into the declaration's `senderKey` property.",
+              "references": [
+                "IdentityPublicKey"
+              ]
+            },
+            {
+              "name": "senderPrivateKey",
+              "type": "PrivateKey",
+              "optional": false,
+              "description": "The private half of `senderKey`.",
+              "references": [
+                "PrivateKey"
+              ]
+            },
+            {
+              "name": "recipientKey",
+              "type": "IdentityPublicKey",
+              "optional": false,
+              "description": "The recipient's key; its id goes into the declaration's `recipientKey` property.",
+              "references": [
+                "IdentityPublicKey"
+              ]
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<Record<string, unknown>>",
+      "returnReferences": [],
+      "references": [],
+      "variants": [
+        {
+          "key": "encryptDocumentProperty",
+          "group": "queries",
+          "category": "encryptedFor"
+        }
+      ],
+      "source": "dist/encrypted-for/facade.d.ts"
+    },
+    "encryptedFor.decrypt": {
+      "sdkMethod": "encryptedFor.decrypt",
+      "signature": "decrypt(options: wasm.DecryptDocumentPropertyOptions): Promise<Uint8Array>",
+      "description": "Decrypts a property declaring `encryptedFor`. The scheme carries no authentication tag:\na wrong key is caught only by the padding check, which it passes about once in 256\nattempts, returning garbage.",
+      "parameters": [
+        {
+          "name": "options",
+          "type": "wasm.DecryptDocumentPropertyOptions",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.DecryptDocumentPropertyOptions"
+          ],
+          "properties": [
+            {
+              "name": "dataContract",
+              "type": "DataContract",
+              "optional": false,
+              "description": "The contract that declares the document's type.",
+              "references": [
+                "DataContract"
+              ]
+            },
+            {
+              "name": "document",
+              "type": "Document",
+              "optional": false,
+              "description": "The document holding the ciphertext; its type is `document.documentTypeName`.",
+              "references": [
+                "Document"
+              ]
+            },
+            {
+              "name": "property",
+              "type": "string",
+              "optional": false,
+              "description": "The property declaring `encryptedFor`.",
+              "references": []
+            },
+            {
+              "name": "recipientPrivateKey",
+              "type": "PrivateKey",
+              "optional": false,
+              "description": "The private half of the recipient's key, the one `recipientKey` names.",
+              "references": [
+                "PrivateKey"
+              ]
+            },
+            {
+              "name": "senderKey",
+              "type": "IdentityPublicKey",
+              "optional": false,
+              "description": "The sender's key, the one `senderKey` names (see `encryptedPropertyEnvelope`).",
+              "references": [
+                "IdentityPublicKey"
+              ]
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<Uint8Array>",
+      "returnReferences": [],
+      "references": [],
+      "variants": [
+        {
+          "key": "decryptDocumentProperty",
+          "group": "queries",
+          "category": "encryptedFor"
+        }
+      ],
+      "source": "dist/encrypted-for/facade.d.ts"
+    },
+    "encryptedFor.envelope": {
+      "sdkMethod": "encryptedFor.envelope",
+      "signature": "envelope(options: wasm.EncryptedPropertyEnvelopeOptions): Promise<wasm.EncryptedPropertyEnvelope>",
+      "description": "Whose keys an encrypted property of a document is under: the recipient and sender\nidentities and the ids of their keys, which a reader fetches to decrypt it.",
+      "parameters": [
+        {
+          "name": "options",
+          "type": "wasm.EncryptedPropertyEnvelopeOptions",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.EncryptedPropertyEnvelopeOptions"
+          ],
+          "properties": [
+            {
+              "name": "dataContract",
+              "type": "DataContract",
+              "optional": false,
+              "description": "The contract that declares the document's type.",
+              "references": [
+                "DataContract"
+              ]
+            },
+            {
+              "name": "document",
+              "type": "Document",
+              "optional": false,
+              "description": "The document; its type is `document.documentTypeName`.",
+              "references": [
+                "Document"
+              ]
+            },
+            {
+              "name": "property",
+              "type": "string",
+              "optional": false,
+              "description": "The property declaring `encryptedFor`.",
+              "references": []
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.EncryptedPropertyEnvelope>",
+      "returnReferences": [
+        "wasm.EncryptedPropertyEnvelope"
+      ],
+      "references": [
+        "wasm.EncryptedPropertyEnvelope"
+      ],
+      "variants": [
+        {
+          "key": "getEncryptedPropertyEnvelope",
+          "group": "queries",
+          "category": "encryptedFor"
+        }
+      ],
+      "source": "dist/encrypted-for/facade.d.ts"
+    },
+    "privateDocuments.sealContactRequest": {
+      "sdkMethod": "privateDocuments.sealContactRequest",
+      "signature": "sealContactRequest(options: wasm.SealPrivateContactRequestOptions): Promise<Uint8Array>",
+      "description": "Seals a DashPay private contact request from the sender's encryption key to one of the\nrecipient's DashPay keys, signed by `options.signer` with one of the sender's signing keys,\nas its transitions are.",
+      "parameters": [
+        {
+          "name": "options",
+          "type": "wasm.SealPrivateContactRequestOptions",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.SealPrivateContactRequestOptions"
+          ],
+          "properties": [
+            {
+              "name": "senderIdentity",
+              "type": "Identity",
+              "optional": false,
+              "description": "The sending identity.",
+              "references": [
+                "Identity"
+              ]
+            },
+            {
+              "name": "senderEncryptionKeyId",
+              "type": "number",
+              "optional": false,
+              "description": "The id of its enabled ECDSA_SECP256K1 ENCRYPTION key, which the entry names: the pair's\nshared key and the sender's outgoing viewing key are derived from it.",
+              "references": []
+            },
+            {
+              "name": "senderEncryptionPrivateKey",
+              "type": "PrivateKey",
+              "optional": false,
+              "description": "That key's private key.",
+              "references": [
+                "PrivateKey"
+              ]
+            },
+            {
+              "name": "signer",
+              "type": "IdentitySigner",
+              "optional": false,
+              "description": "The signer the sender signs its transitions with. It signs the request with the first of\nthe sender's enabled AUTHENTICATION keys at HIGH or CRITICAL that it holds.",
+              "references": [
+                "IdentitySigner"
+              ]
+            },
+            {
+              "name": "recipientIdentity",
+              "type": "Identity",
+              "optional": false,
+              "description": "The recipient identity.",
+              "references": [
+                "Identity"
+              ]
+            },
+            {
+              "name": "recipientKeyId",
+              "type": "number",
+              "optional": false,
+              "description": "The id of its enabled ECDSA_SECP256K1 DECRYPTION or ENCRYPTION key to seal to.",
+              "references": []
+            },
+            {
+              "name": "request",
+              "type": "PrivateContactRequestFields",
+              "optional": false,
+              "description": "",
+              "references": [
+                "PrivateContactRequestFields"
+              ]
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<Uint8Array>",
+      "returnReferences": [],
+      "references": [],
+      "variants": [
+        {
+          "key": "sealPrivateContactRequest",
+          "group": "queries",
+          "category": "privateDocuments"
+        }
+      ],
+      "source": "dist/private-documents/facade.d.ts"
+    },
+    "privateDocuments.scanContactRequests": {
+      "sdkMethod": "privateDocuments.scanContactRequests",
+      "signature": "scanContactRequests(options: wasm.ScanPrivateContactRequestsOptions): Promise<wasm.PrivateContactRequestScanResult>",
+      "description": "Reads one page of DashPay's private contact request store for the wallet's identities: the\nrequests to them, each checked against its sender's signing keys, and the requests they\nsent. It fetches the identities those requests are checked against right after the page, so\na node serving both can tell which identities the wallet looked up. Keep `nextPosition` as the cursor once the page is stored, and scan\nagain from it until `isComplete`.",
+      "parameters": [
+        {
+          "name": "options",
+          "type": "wasm.ScanPrivateContactRequestsOptions",
+          "optional": false,
+          "rest": false,
+          "description": "",
+          "references": [
+            "wasm.ScanPrivateContactRequestsOptions"
+          ],
+          "properties": [
+            {
+              "name": "startPosition",
+              "type": "bigint | number",
+              "optional": false,
+              "description": "The position to read from: 0, then the `nextPosition` of the previous scan.",
+              "references": []
+            },
+            {
+              "name": "recipients",
+              "type": "PrivateContactRequestScanRecipient[]",
+              "optional": true,
+              "description": "",
+              "references": [
+                "PrivateContactRequestScanRecipient"
+              ]
+            },
+            {
+              "name": "senders",
+              "type": "PrivateContactRequestScanSender[]",
+              "optional": true,
+              "description": "",
+              "references": [
+                "PrivateContactRequestScanSender"
+              ]
+            }
+          ]
+        }
+      ],
+      "returnType": "Promise<wasm.PrivateContactRequestScanResult>",
+      "returnReferences": [
+        "wasm.PrivateContactRequestScanResult"
+      ],
+      "references": [
+        "wasm.PrivateContactRequestScanResult"
+      ],
+      "variants": [
+        {
+          "key": "scanPrivateContactRequests",
+          "group": "queries",
+          "category": "privateDocuments"
+        }
+      ],
+      "source": "dist/private-documents/facade.d.ts"
     },
     "identities.create": {
       "sdkMethod": "identities.create",
@@ -13357,6 +15341,115 @@
       ],
       "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
     },
+    "DashpayContactKeyInfo": {
+      "kind": "ClassDeclaration",
+      "anchor": "type-dashpaycontactkeyinfo",
+      "declaration": "export class DashpayContactKeyInfo {\n    private constructor();\n    free(): void;\n    [Symbol.dispose](): void;\n    static fromJSON(js: object): DashpayContactKeyInfo;\n    static fromObject(obj: object): DashpayContactKeyInfo;\n    toJSON(): any;\n    toObject(): any;\n    account: number;\n    addressIndex: number;\n    address: string;\n    dipStandard: string;\n    network: string;\n    path: string;\n    privateKeyHex: string;\n    privateKeyWif: string;\n    publicKey: string;\n    purpose: string;\n    receiverIdentity: string;\n    senderIdentity: string;\n    xprv: string;\n    xpub: string;\n}",
+      "properties": [
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "addressIndex",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "address",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "dipStandard",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "privateKeyHex",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "privateKeyWif",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "publicKey",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "purpose",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "receiverIdentity",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "senderIdentity",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "xprv",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "xpub",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        }
+      ],
+      "references": [
+        "DashpayContactKeyInfo"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
     "DataContract": {
       "kind": "ClassDeclaration",
       "anchor": "type-datacontract",
@@ -13516,6 +15609,397 @@
       ],
       "references": [
         "IdentifierLike"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "DecryptDocumentPropertyOptions": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-decryptdocumentpropertyoptions",
+      "declaration": "export interface DecryptDocumentPropertyOptions {\n    /** The contract that declares the document's type. */\n    dataContract: DataContract;\n    /** The document holding the ciphertext; its type is `document.documentTypeName`. */\n    document: Document;\n    /** The property declaring `encryptedFor`. */\n    property: string;\n    /** The private half of the recipient's key, the one `recipientKey` names. */\n    recipientPrivateKey: PrivateKey;\n    /** The sender's key, the one `senderKey` names (see `encryptedPropertyEnvelope`). */\n    senderKey: IdentityPublicKey;\n}",
+      "properties": [
+        {
+          "name": "dataContract",
+          "type": "DataContract",
+          "optional": false,
+          "description": "The contract that declares the document's type.",
+          "references": [
+            "DataContract"
+          ]
+        },
+        {
+          "name": "document",
+          "type": "Document",
+          "optional": false,
+          "description": "The document holding the ciphertext; its type is `document.documentTypeName`.",
+          "references": [
+            "Document"
+          ]
+        },
+        {
+          "name": "property",
+          "type": "string",
+          "optional": false,
+          "description": "The property declaring `encryptedFor`.",
+          "references": []
+        },
+        {
+          "name": "recipientPrivateKey",
+          "type": "PrivateKey",
+          "optional": false,
+          "description": "The private half of the recipient's key, the one `recipientKey` names.",
+          "references": [
+            "PrivateKey"
+          ]
+        },
+        {
+          "name": "senderKey",
+          "type": "IdentityPublicKey",
+          "optional": false,
+          "description": "The sender's key, the one `senderKey` names (see `encryptedPropertyEnvelope`).",
+          "references": [
+            "IdentityPublicKey"
+          ]
+        }
+      ],
+      "references": [
+        "DataContract",
+        "Document",
+        "IdentityPublicKey",
+        "PrivateKey"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "DerivationPathInfo": {
+      "kind": "ClassDeclaration",
+      "anchor": "type-derivationpathinfo",
+      "declaration": "export class DerivationPathInfo {\n    private constructor();\n    free(): void;\n    [Symbol.dispose](): void;\n    static fromJSON(js: object): DerivationPathInfo;\n    static fromObject(obj: object): DerivationPathInfo;\n    toJSON(): any;\n    toObject(): any;\n    account: number;\n    change: number;\n    coinType: number;\n    index: number;\n    path: string;\n    purpose: number;\n}",
+      "properties": [
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "change",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "coinType",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "purpose",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "references": []
+        }
+      ],
+      "references": [
+        "DerivationPathInfo"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "DeriveDashpayContactKeyParams": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-derivedashpaycontactkeyparams",
+      "declaration": "export interface DeriveDashpayContactKeyParams {\n    mnemonic: string;\n    passphrase?: string;\n    senderIdentityId: IdentifierLike;\n    receiverIdentityId: IdentifierLike;\n    account: number;\n    addressIndex: number;\n    network: string;\n}",
+      "properties": [
+        {
+          "name": "mnemonic",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "passphrase",
+          "type": "string",
+          "optional": true,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "senderIdentityId",
+          "type": "IdentifierLike",
+          "optional": false,
+          "description": "",
+          "references": [
+            "IdentifierLike"
+          ]
+        },
+        {
+          "name": "receiverIdentityId",
+          "type": "IdentifierLike",
+          "optional": false,
+          "description": "",
+          "references": [
+            "IdentifierLike"
+          ]
+        },
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "addressIndex",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        }
+      ],
+      "references": [
+        "IdentifierLike"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "DeriveKeyFromSeedPhraseParams": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-derivekeyfromseedphraseparams",
+      "declaration": "export interface DeriveKeyFromSeedPhraseParams {\n    mnemonic: string;\n    passphrase?: string;\n    network: string;\n}",
+      "properties": [
+        {
+          "name": "mnemonic",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "passphrase",
+          "type": "string",
+          "optional": true,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        }
+      ],
+      "references": [],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "DeriveKeyFromSeedWithExtendedPathParams": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-derivekeyfromseedwithextendedpathparams",
+      "declaration": "export interface DeriveKeyFromSeedWithExtendedPathParams {\n    mnemonic: string;\n    passphrase?: string;\n    path: string;\n    network: string;\n}",
+      "properties": [
+        {
+          "name": "mnemonic",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "passphrase",
+          "type": "string",
+          "optional": true,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        }
+      ],
+      "references": [],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "DeriveKeyFromSeedWithPathParams": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-derivekeyfromseedwithpathparams",
+      "declaration": "export interface DeriveKeyFromSeedWithPathParams {\n    mnemonic: string;\n    passphrase?: string;\n    path: string;\n    network: string;\n}",
+      "properties": [
+        {
+          "name": "mnemonic",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "passphrase",
+          "type": "string",
+          "optional": true,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        }
+      ],
+      "references": [],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "DerivedKeyInfo": {
+      "kind": "ClassDeclaration",
+      "anchor": "type-derivedkeyinfo",
+      "declaration": "export class DerivedKeyInfo {\n    private constructor();\n    free(): void;\n    [Symbol.dispose](): void;\n    static fromJSON(js: object): DerivedKeyInfo;\n    static fromObject(obj: object): DerivedKeyInfo;\n    toJSON(): any;\n    toObject(): any;\n    address: string;\n    network: string;\n    path: string;\n    privateKeyHex: string;\n    privateKeyWif: string;\n    publicKey: string;\n    xprv: string;\n    xpub: string;\n}",
+      "properties": [
+        {
+          "name": "address",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "privateKeyHex",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "privateKeyWif",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "publicKey",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "xprv",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "xpub",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        }
+      ],
+      "references": [
+        "DerivedKeyInfo"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "Dip13DerivationPathInfo": {
+      "kind": "ClassDeclaration",
+      "anchor": "type-dip13derivationpathinfo",
+      "declaration": "export class Dip13DerivationPathInfo {\n    private constructor();\n    free(): void;\n    [Symbol.dispose](): void;\n    static fromJSON(js: object): Dip13DerivationPathInfo;\n    static fromObject(obj: object): Dip13DerivationPathInfo;\n    toJSON(): any;\n    toObject(): any;\n    account: number;\n    coinType: number;\n    description: string;\n    path: string;\n    purpose: number;\n}",
+      "properties": [
+        {
+          "name": "account",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "coinType",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "purpose",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "references": []
+        }
+      ],
+      "references": [
+        "Dip13DerivationPathInfo"
       ],
       "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
     },
@@ -14549,6 +17033,156 @@
       ],
       "references": [
         "IdentifierLike"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "EncryptDocumentPropertyOptions": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-encryptdocumentpropertyoptions",
+      "declaration": "export interface EncryptDocumentPropertyOptions {\n    /** The contract that declares the document type. */\n    dataContract: DataContract;\n    /** The document type. */\n    documentTypeName: string;\n    /** The property declaring `encryptedFor`, such as `encryptedMessage`; dotted when nested. */\n    property: string;\n    /** The message. A string is encoded as UTF-8. */\n    plaintext: Uint8Array | string;\n    /** The writer's key; its id goes into the declaration's `senderKey` property. */\n    senderKey: IdentityPublicKey;\n    /** The private half of `senderKey`. */\n    senderPrivateKey: PrivateKey;\n    /** The recipient's key; its id goes into the declaration's `recipientKey` property. */\n    recipientKey: IdentityPublicKey;\n}",
+      "properties": [
+        {
+          "name": "dataContract",
+          "type": "DataContract",
+          "optional": false,
+          "description": "The contract that declares the document type.",
+          "references": [
+            "DataContract"
+          ]
+        },
+        {
+          "name": "documentTypeName",
+          "type": "string",
+          "optional": false,
+          "description": "The document type.",
+          "references": []
+        },
+        {
+          "name": "property",
+          "type": "string",
+          "optional": false,
+          "description": "The property declaring `encryptedFor`, such as `encryptedMessage`; dotted when nested.",
+          "references": []
+        },
+        {
+          "name": "plaintext",
+          "type": "Uint8Array | string",
+          "optional": false,
+          "description": "The message. A string is encoded as UTF-8.",
+          "references": []
+        },
+        {
+          "name": "senderKey",
+          "type": "IdentityPublicKey",
+          "optional": false,
+          "description": "The writer's key; its id goes into the declaration's `senderKey` property.",
+          "references": [
+            "IdentityPublicKey"
+          ]
+        },
+        {
+          "name": "senderPrivateKey",
+          "type": "PrivateKey",
+          "optional": false,
+          "description": "The private half of `senderKey`.",
+          "references": [
+            "PrivateKey"
+          ]
+        },
+        {
+          "name": "recipientKey",
+          "type": "IdentityPublicKey",
+          "optional": false,
+          "description": "The recipient's key; its id goes into the declaration's `recipientKey` property.",
+          "references": [
+            "IdentityPublicKey"
+          ]
+        }
+      ],
+      "references": [
+        "DataContract",
+        "IdentityPublicKey",
+        "PrivateKey"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "EncryptedPropertyEnvelope": {
+      "kind": "ClassDeclaration",
+      "anchor": "type-encryptedpropertyenvelope",
+      "declaration": "export class EncryptedPropertyEnvelope {\n    private constructor();\n    free(): void;\n    [Symbol.dispose](): void;\n    /**\n     * The identity the bytes are encrypted for.\n     */\n    readonly recipientId: Identifier;\n    /**\n     * The id of the recipient's key, from the declaration's `recipientKey` property.\n     */\n    readonly recipientKeyId: number;\n    /**\n     * The identity whose key `senderKeyId` names: the document owner, the writer that\n     * encrypted the bytes. A document whose owner may have changed since (transferred or\n     * sold) is refused rather than given a sender that did not encrypt it.\n     */\n    readonly senderId: Identifier;\n    /**\n     * The id of the sender's key, from the declaration's `senderKey` property.\n     */\n    readonly senderKeyId: number;\n}",
+      "properties": [
+        {
+          "name": "recipientId",
+          "type": "Identifier",
+          "optional": false,
+          "description": "The identity the bytes are encrypted for.",
+          "references": [
+            "Identifier"
+          ]
+        },
+        {
+          "name": "recipientKeyId",
+          "type": "number",
+          "optional": false,
+          "description": "The id of the recipient's key, from the declaration's `recipientKey` property.",
+          "references": []
+        },
+        {
+          "name": "senderId",
+          "type": "Identifier",
+          "optional": false,
+          "description": "The identity whose key `senderKeyId` names: the document owner, the writer that\nencrypted the bytes. A document whose owner may have changed since (transferred or\nsold) is refused rather than given a sender that did not encrypt it.",
+          "references": [
+            "Identifier"
+          ]
+        },
+        {
+          "name": "senderKeyId",
+          "type": "number",
+          "optional": false,
+          "description": "The id of the sender's key, from the declaration's `senderKey` property.",
+          "references": []
+        }
+      ],
+      "references": [
+        "Identifier"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "EncryptedPropertyEnvelopeOptions": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-encryptedpropertyenvelopeoptions",
+      "declaration": "export interface EncryptedPropertyEnvelopeOptions {\n    /** The contract that declares the document's type. */\n    dataContract: DataContract;\n    /** The document; its type is `document.documentTypeName`. */\n    document: Document;\n    /** The property declaring `encryptedFor`. */\n    property: string;\n}",
+      "properties": [
+        {
+          "name": "dataContract",
+          "type": "DataContract",
+          "optional": false,
+          "description": "The contract that declares the document's type.",
+          "references": [
+            "DataContract"
+          ]
+        },
+        {
+          "name": "document",
+          "type": "Document",
+          "optional": false,
+          "description": "The document; its type is `document.documentTypeName`.",
+          "references": [
+            "Document"
+          ]
+        },
+        {
+          "name": "property",
+          "type": "string",
+          "optional": false,
+          "description": "The property declaring `encryptedFor`.",
+          "references": []
+        }
+      ],
+      "references": [
+        "DataContract",
+        "Document"
       ],
       "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
     },
@@ -16575,6 +19209,59 @@
       ],
       "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
     },
+    "PathDerivedKeyInfo": {
+      "kind": "ClassDeclaration",
+      "anchor": "type-pathderivedkeyinfo",
+      "declaration": "export class PathDerivedKeyInfo {\n    private constructor();\n    free(): void;\n    [Symbol.dispose](): void;\n    static fromJSON(js: object): PathDerivedKeyInfo;\n    static fromObject(obj: object): PathDerivedKeyInfo;\n    toJSON(): any;\n    toObject(): any;\n    address: string;\n    network: string;\n    path: string;\n    privateKeyHex: string;\n    privateKeyWif: string;\n    publicKey: string;\n}",
+      "properties": [
+        {
+          "name": "address",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "privateKeyHex",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "privateKeyWif",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "publicKey",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        }
+      ],
+      "references": [
+        "PathDerivedKeyInfo"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
     "PathElement": {
       "kind": "ClassDeclaration",
       "anchor": "type-pathelement",
@@ -16858,6 +19545,210 @@
       "references": [
         "Identifier",
         "PrefundedSpecializedBalance"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "PrefundedVotingBalance": {
+      "kind": "ClassDeclaration",
+      "anchor": "type-prefundedvotingbalance",
+      "declaration": "export class PrefundedVotingBalance {\n    free(): void;\n    [Symbol.dispose](): void;\n    constructor(options: PrefundedVotingBalanceOptions);\n    readonly credits: bigint;\n    readonly indexName: string;\n    static readonly __struct: string;\n    readonly __type: string;\n}",
+      "properties": [
+        {
+          "name": "credits",
+          "type": "bigint",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "indexName",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "__struct",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "__type",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        }
+      ],
+      "references": [
+        "PrefundedVotingBalanceOptions"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "PrivateContactRequestFields": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-privatecontactrequestfields",
+      "declaration": "export interface PrivateContactRequestFields {\n    /** The DIP-15 account reference of the sender's account the recipient pays to. */\n    accountReference: number;\n    /** The 69-byte DIP-15 compact extended public key the recipient pays to. */\n    extendedPublicKey: Uint8Array;\n    /** At most 63 UTF-8 bytes. */\n    accountLabel?: string;\n    /** A DIP-15 auto-accept proof, 38 to 102 bytes. */\n    autoAcceptProof?: Uint8Array;\n    /** The 43-byte Orchard address the recipient pays this contact to privately. */\n    shieldedAddress?: Uint8Array;\n}",
+      "properties": [
+        {
+          "name": "accountReference",
+          "type": "number",
+          "optional": false,
+          "description": "The DIP-15 account reference of the sender's account the recipient pays to.",
+          "references": []
+        },
+        {
+          "name": "extendedPublicKey",
+          "type": "Uint8Array",
+          "optional": false,
+          "description": "The 69-byte DIP-15 compact extended public key the recipient pays to.",
+          "references": []
+        },
+        {
+          "name": "accountLabel",
+          "type": "string",
+          "optional": true,
+          "description": "At most 63 UTF-8 bytes.",
+          "references": []
+        },
+        {
+          "name": "autoAcceptProof",
+          "type": "Uint8Array",
+          "optional": true,
+          "description": "A DIP-15 auto-accept proof, 38 to 102 bytes.",
+          "references": []
+        },
+        {
+          "name": "shieldedAddress",
+          "type": "Uint8Array",
+          "optional": true,
+          "description": "The 43-byte Orchard address the recipient pays this contact to privately.",
+          "references": []
+        }
+      ],
+      "references": [],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "PrivateContactRequestScanRecipient": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-privatecontactrequestscanrecipient",
+      "declaration": "export interface PrivateContactRequestScanRecipient {\n    identityId: Identifier | Uint8Array | string;\n    /** Its DECRYPTION and ENCRYPTION keys, tried in this order. */\n    keys: { keyId: number; privateKey: PrivateKey }[];\n}",
+      "properties": [
+        {
+          "name": "identityId",
+          "type": "Identifier | Uint8Array | string",
+          "optional": false,
+          "description": "",
+          "references": [
+            "Identifier"
+          ]
+        },
+        {
+          "name": "keys",
+          "type": "{ keyId: number; privateKey: PrivateKey; }[]",
+          "optional": false,
+          "description": "Its DECRYPTION and ENCRYPTION keys, tried in this order.",
+          "references": [
+            "PrivateKey"
+          ]
+        }
+      ],
+      "references": [
+        "Identifier",
+        "PrivateKey"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "PrivateContactRequestScanResult": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-privatecontactrequestscanresult",
+      "declaration": "export interface PrivateContactRequestScanResult {\n    received: ReceivedPrivateContactRequest[];\n    sent: SentPrivateContactRequest[];\n    rejected: RejectedPrivateContactRequest[];\n    /** The position to scan from next, once what the page held is stored. */\n    nextPosition: bigint;\n    totalCount: bigint;\n    /** Whether the scan reached the store's last entry. */\n    isComplete: boolean;\n}",
+      "properties": [
+        {
+          "name": "received",
+          "type": "ReceivedPrivateContactRequest[]",
+          "optional": false,
+          "description": "",
+          "references": [
+            "ReceivedPrivateContactRequest"
+          ]
+        },
+        {
+          "name": "sent",
+          "type": "SentPrivateContactRequest[]",
+          "optional": false,
+          "description": "",
+          "references": [
+            "SentPrivateContactRequest"
+          ]
+        },
+        {
+          "name": "rejected",
+          "type": "RejectedPrivateContactRequest[]",
+          "optional": false,
+          "description": "",
+          "references": [
+            "RejectedPrivateContactRequest"
+          ]
+        },
+        {
+          "name": "nextPosition",
+          "type": "bigint",
+          "optional": false,
+          "description": "The position to scan from next, once what the page held is stored.",
+          "references": []
+        },
+        {
+          "name": "totalCount",
+          "type": "bigint",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "isComplete",
+          "type": "boolean",
+          "optional": false,
+          "description": "Whether the scan reached the store's last entry.",
+          "references": []
+        }
+      ],
+      "references": [
+        "ReceivedPrivateContactRequest",
+        "RejectedPrivateContactRequest",
+        "SentPrivateContactRequest"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "PrivateContactRequestScanSender": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-privatecontactrequestscansender",
+      "declaration": "export interface PrivateContactRequestScanSender {\n    identityId: Identifier | Uint8Array | string;\n    /** Each DashPay encryption key it has used, disabled ones included. */\n    encryptionKeys: { keyId: number; privateKey: PrivateKey }[];\n}",
+      "properties": [
+        {
+          "name": "identityId",
+          "type": "Identifier | Uint8Array | string",
+          "optional": false,
+          "description": "",
+          "references": [
+            "Identifier"
+          ]
+        },
+        {
+          "name": "encryptionKeys",
+          "type": "{ keyId: number; privateKey: PrivateKey; }[]",
+          "optional": false,
+          "description": "Each DashPay encryption key it has used, disabled ones included.",
+          "references": [
+            "PrivateKey"
+          ]
+        }
+      ],
+      "references": [
+        "Identifier",
+        "PrivateKey"
       ],
       "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
     },
@@ -17184,6 +20075,162 @@
         }
       ],
       "references": [],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "ScanPrivateContactRequestsOptions": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-scanprivatecontactrequestsoptions",
+      "declaration": "export interface ScanPrivateContactRequestsOptions {\n    /** The position to read from: 0, then the `nextPosition` of the previous scan. */\n    startPosition: bigint | number;\n    recipients?: PrivateContactRequestScanRecipient[];\n    senders?: PrivateContactRequestScanSender[];\n}",
+      "properties": [
+        {
+          "name": "startPosition",
+          "type": "bigint | number",
+          "optional": false,
+          "description": "The position to read from: 0, then the `nextPosition` of the previous scan.",
+          "references": []
+        },
+        {
+          "name": "recipients",
+          "type": "PrivateContactRequestScanRecipient[]",
+          "optional": true,
+          "description": "",
+          "references": [
+            "PrivateContactRequestScanRecipient"
+          ]
+        },
+        {
+          "name": "senders",
+          "type": "PrivateContactRequestScanSender[]",
+          "optional": true,
+          "description": "",
+          "references": [
+            "PrivateContactRequestScanSender"
+          ]
+        }
+      ],
+      "references": [
+        "PrivateContactRequestScanRecipient",
+        "PrivateContactRequestScanSender"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "SealPrivateContactRequestOptions": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-sealprivatecontactrequestoptions",
+      "declaration": "export interface SealPrivateContactRequestOptions {\n    /** The sending identity. */\n    senderIdentity: Identity;\n    /**\n     * The id of its enabled ECDSA_SECP256K1 ENCRYPTION key, which the entry names: the pair's\n     * shared key and the sender's outgoing viewing key are derived from it.\n     */\n    senderEncryptionKeyId: number;\n    /** That key's private key. */\n    senderEncryptionPrivateKey: PrivateKey;\n    /**\n     * The signer the sender signs its transitions with. It signs the request with the first of\n     * the sender's enabled AUTHENTICATION keys at HIGH or CRITICAL that it holds.\n     */\n    signer: IdentitySigner;\n    /** The recipient identity. */\n    recipientIdentity: Identity;\n    /** The id of its enabled ECDSA_SECP256K1 DECRYPTION or ENCRYPTION key to seal to. */\n    recipientKeyId: number;\n    request: PrivateContactRequestFields;\n}",
+      "properties": [
+        {
+          "name": "senderIdentity",
+          "type": "Identity",
+          "optional": false,
+          "description": "The sending identity.",
+          "references": [
+            "Identity"
+          ]
+        },
+        {
+          "name": "senderEncryptionKeyId",
+          "type": "number",
+          "optional": false,
+          "description": "The id of its enabled ECDSA_SECP256K1 ENCRYPTION key, which the entry names: the pair's\nshared key and the sender's outgoing viewing key are derived from it.",
+          "references": []
+        },
+        {
+          "name": "senderEncryptionPrivateKey",
+          "type": "PrivateKey",
+          "optional": false,
+          "description": "That key's private key.",
+          "references": [
+            "PrivateKey"
+          ]
+        },
+        {
+          "name": "signer",
+          "type": "IdentitySigner",
+          "optional": false,
+          "description": "The signer the sender signs its transitions with. It signs the request with the first of\nthe sender's enabled AUTHENTICATION keys at HIGH or CRITICAL that it holds.",
+          "references": [
+            "IdentitySigner"
+          ]
+        },
+        {
+          "name": "recipientIdentity",
+          "type": "Identity",
+          "optional": false,
+          "description": "The recipient identity.",
+          "references": [
+            "Identity"
+          ]
+        },
+        {
+          "name": "recipientKeyId",
+          "type": "number",
+          "optional": false,
+          "description": "The id of its enabled ECDSA_SECP256K1 DECRYPTION or ENCRYPTION key to seal to.",
+          "references": []
+        },
+        {
+          "name": "request",
+          "type": "PrivateContactRequestFields",
+          "optional": false,
+          "description": "",
+          "references": [
+            "PrivateContactRequestFields"
+          ]
+        }
+      ],
+      "references": [
+        "Identity",
+        "IdentitySigner",
+        "PrivateContactRequestFields",
+        "PrivateKey"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "SeedPhraseKeyInfo": {
+      "kind": "ClassDeclaration",
+      "anchor": "type-seedphrasekeyinfo",
+      "declaration": "export class SeedPhraseKeyInfo {\n    private constructor();\n    free(): void;\n    [Symbol.dispose](): void;\n    static fromJSON(js: object): SeedPhraseKeyInfo;\n    static fromObject(obj: object): SeedPhraseKeyInfo;\n    toJSON(): any;\n    toObject(): any;\n    address: string;\n    network: string;\n    privateKeyHex: string;\n    privateKeyWif: string;\n    publicKey: string;\n}",
+      "properties": [
+        {
+          "name": "address",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "privateKeyHex",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "privateKeyWif",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "publicKey",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        }
+      ],
+      "references": [
+        "SeedPhraseKeyInfo"
+      ],
       "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
     },
     "ShieldedEncryptedNote": {
@@ -21683,6 +24730,218 @@
         "NetworkLike",
         "PlatformAddress",
         "PlatformAddressLike"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "PrefundedVotingBalanceOptions": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-prefundedvotingbalanceoptions",
+      "declaration": "export interface PrefundedVotingBalanceOptions {\n    indexName: string;\n    credits: bigint;\n}",
+      "properties": [
+        {
+          "name": "indexName",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "credits",
+          "type": "bigint",
+          "optional": false,
+          "description": "",
+          "references": []
+        }
+      ],
+      "references": [],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "ReceivedPrivateContactRequest": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-receivedprivatecontactrequest",
+      "declaration": "export interface ReceivedPrivateContactRequest {\n    position: bigint;\n    blockHeight: bigint;\n    blockTimeMs: bigint;\n    recipientId: Uint8Array;\n    recipientKeyId: number;\n    senderId: Uint8Array;\n    /** The sender's encryption key it names. */\n    senderKeyId: number;\n    /** A copy of the entry appended again has the same commitment. */\n    commitment: Uint8Array;\n    request: PrivateContactRequestFields;\n}",
+      "properties": [
+        {
+          "name": "position",
+          "type": "bigint",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "blockHeight",
+          "type": "bigint",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "blockTimeMs",
+          "type": "bigint",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "recipientId",
+          "type": "Uint8Array",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "recipientKeyId",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "senderId",
+          "type": "Uint8Array",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "senderKeyId",
+          "type": "number",
+          "optional": false,
+          "description": "The sender's encryption key it names.",
+          "references": []
+        },
+        {
+          "name": "commitment",
+          "type": "Uint8Array",
+          "optional": false,
+          "description": "A copy of the entry appended again has the same commitment.",
+          "references": []
+        },
+        {
+          "name": "request",
+          "type": "PrivateContactRequestFields",
+          "optional": false,
+          "description": "",
+          "references": [
+            "PrivateContactRequestFields"
+          ]
+        }
+      ],
+      "references": [
+        "PrivateContactRequestFields"
+      ],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "RejectedPrivateContactRequest": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-rejectedprivatecontactrequest",
+      "declaration": "export interface RejectedPrivateContactRequest {\n    position: bigint;\n    blockHeight: bigint;\n    /**\n     * `envelope`, `anonymousSender`, `notSigned`, `senderNotFound`, `senderKeyNotUsable`,\n     * `senderNotAuthenticated`, `recipientKeyNotUsable`, `invalidRequest` or `duplicate`.\n     */\n    reason: string;\n    detail?: string;\n}",
+      "properties": [
+        {
+          "name": "position",
+          "type": "bigint",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "blockHeight",
+          "type": "bigint",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": false,
+          "description": "`envelope`, `anonymousSender`, `notSigned`, `senderNotFound`, `senderKeyNotUsable`,\n`senderNotAuthenticated`, `recipientKeyNotUsable`, `invalidRequest` or `duplicate`.",
+          "references": []
+        },
+        {
+          "name": "detail",
+          "type": "string",
+          "optional": true,
+          "description": "",
+          "references": []
+        }
+      ],
+      "references": [],
+      "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
+    },
+    "SentPrivateContactRequest": {
+      "kind": "InterfaceDeclaration",
+      "anchor": "type-sentprivatecontactrequest",
+      "declaration": "export interface SentPrivateContactRequest {\n    position: bigint;\n    blockHeight: bigint;\n    blockTimeMs: bigint;\n    senderId: Uint8Array;\n    /** The sender's encryption key it names. */\n    senderKeyId: number;\n    recipientId: Uint8Array;\n    /** The compressed recipient key it is sealed to. */\n    recipientPublicKey: Uint8Array;\n    commitment: Uint8Array;\n    request: PrivateContactRequestFields;\n}",
+      "properties": [
+        {
+          "name": "position",
+          "type": "bigint",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "blockHeight",
+          "type": "bigint",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "blockTimeMs",
+          "type": "bigint",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "senderId",
+          "type": "Uint8Array",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "senderKeyId",
+          "type": "number",
+          "optional": false,
+          "description": "The sender's encryption key it names.",
+          "references": []
+        },
+        {
+          "name": "recipientId",
+          "type": "Uint8Array",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "recipientPublicKey",
+          "type": "Uint8Array",
+          "optional": false,
+          "description": "The compressed recipient key it is sealed to.",
+          "references": []
+        },
+        {
+          "name": "commitment",
+          "type": "Uint8Array",
+          "optional": false,
+          "description": "",
+          "references": []
+        },
+        {
+          "name": "request",
+          "type": "PrivateContactRequestFields",
+          "optional": false,
+          "description": "",
+          "references": [
+            "PrivateContactRequestFields"
+          ]
+        }
+      ],
+      "references": [
+        "PrivateContactRequestFields"
       ],
       "source": "wasm-sdk/dist/raw/wasm_sdk.d.ts"
     },

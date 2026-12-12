@@ -738,6 +738,43 @@
             }
           ],
           "sdk_method": "documents.history"
+        },
+        "getDocumentContestFundToJoin": {
+          "label": "Get Contest Fund to Join",
+          "description": "Compute the prefunded voting balance a prospective document must carry to join a contested resource (for example a short DPNS name). Returns the contested index name and credits, or null when the document would not be contested.",
+          "inputs": [
+            {
+              "name": "dataContractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true,
+              "placeholder": "GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec"
+            },
+            {
+              "name": "documentTypeName",
+              "type": "text",
+              "label": "Document Type",
+              "required": true,
+              "placeholder": "domain"
+            },
+            {
+              "name": "ownerId",
+              "type": "text",
+              "label": "Owner Identity ID",
+              "required": true,
+              "placeholder": "5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk"
+            },
+            {
+              "name": "properties",
+              "type": "json",
+              "label": "Document Properties",
+              "required": true,
+              "placeholder": "{\"label\": \"alice\", \"parentDomainName\": \"dash\"}",
+              "help": "Properties of the prospective document; the contested index values are read from them."
+            }
+          ],
+          "sdk_method": "documents.contestFundToJoin",
+          "sdk_example": "import { Document } from '@dashevo/evo-sdk';\nconst document = new Document({\n  properties: { label: 'alice', parentDomainName: 'dash' },\n  documentTypeName: 'domain',\n  dataContractId: 'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec',\n  ownerId: '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk',\n});\nconst fund = await sdk.documents.contestFundToJoin(document);\nconsole.log(fund?.indexName, fund?.credits);"
         }
       }
     },
@@ -1266,21 +1303,26 @@
       "queries": {
         "calculateTokenId": {
           "label": "Calculate Token ID",
-          "description": "Calculate a token ID from a contract ID and token position. This is a utility method that does not require network connection.",
+          "description": "Calculate a token ID from a contract ID and token position. Runs locally in the WebAssembly runtime; no network connection is made.",
           "inputs": [
             {
               "name": "contractId",
               "type": "text",
               "label": "Contract ID",
               "required": true,
-              "placeholder": "ALybvzfcCwMs7sinDwmtumw17NneuW7RgFtFHgjKmF3A"
+              "placeholder": "ALybvzfcCwMs7sinDwmtumw17NneuW7RgFtFHgjKmF3A",
+              "sdk_parameter": "contractId"
             },
             {
               "name": "tokenPosition",
               "type": "number",
               "label": "Token Position",
               "required": true,
-              "placeholder": "0"
+              "placeholder": "0",
+              "sdk_parameter": "tokenPosition",
+              "min": 0,
+              "max": 65535,
+              "help": "Integer from 0 to 65535."
             }
           ],
           "sdk_method": "tokens.calculateId"
@@ -2099,6 +2141,696 @@
           ],
           "sdk_method": "wallet.signMessage",
           "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst signature = await wallet.signMessage('Hello Dash', 'cYourPrivateKeyWif…');"
+        },
+        "walletDeriveKeyFromSeedPhrase": {
+          "label": "Derive Key from Seed Phrase",
+          "description": "Derive the seed-phrase key (the first 32 bytes of the BIP39 seed) with its WIF, public key, and address. The network comes from the site's network selector.",
+          "inputs": [
+            {
+              "name": "mnemonic",
+              "type": "password",
+              "label": "Mnemonic Seed Phrase",
+              "required": true,
+              "sdk_property": "params.mnemonic"
+            },
+            {
+              "name": "passphrase",
+              "type": "password",
+              "label": "Passphrase (optional)",
+              "sdk_property": "params.passphrase",
+              "preserveWhitespace": true,
+              "help": "Whitespace is significant and changes the derived keys; the passphrase is used exactly as entered."
+            }
+          ],
+          "sdk_method": "wallet.deriveKeyFromSeedPhrase",
+          "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst keyInfo = await wallet.deriveKeyFromSeedPhrase({ mnemonic: 'your seed phrase here …', network: 'testnet' });"
+        },
+        "walletDeriveKeyFromSeedWithPath": {
+          "label": "Derive Key from Seed with Path",
+          "description": "Derive a key from a mnemonic along a BIP32 derivation path (hardened steps marked with '). The network comes from the site's network selector.",
+          "inputs": [
+            {
+              "name": "mnemonic",
+              "type": "password",
+              "label": "Mnemonic Seed Phrase",
+              "required": true,
+              "sdk_property": "params.mnemonic"
+            },
+            {
+              "name": "passphrase",
+              "type": "password",
+              "label": "Passphrase (optional)",
+              "sdk_property": "params.passphrase",
+              "preserveWhitespace": true,
+              "help": "Whitespace is significant and changes the derived keys; the passphrase is used exactly as entered."
+            },
+            {
+              "name": "path",
+              "type": "text",
+              "label": "Derivation Path",
+              "required": true,
+              "sdk_property": "params.path",
+              "placeholder": "m/44'/1'/0'/0/0"
+            }
+          ],
+          "sdk_method": "wallet.deriveKeyFromSeedWithPath",
+          "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst keyInfo = await wallet.deriveKeyFromSeedWithPath({\n  mnemonic: 'your seed phrase here …',\n  path: \"m/44'/1'/0'/0/0\",\n  network: 'testnet',\n});"
+        },
+        "walletDeriveKeyFromSeedWithExtendedPath": {
+          "label": "Derive Key from Seed with Extended Path",
+          "description": "Derive a key and its extended private/public keys along a DIP14 path that may contain 256-bit (0x-prefixed hex) indices. The network comes from the site's network selector.",
+          "inputs": [
+            {
+              "name": "mnemonic",
+              "type": "password",
+              "label": "Mnemonic Seed Phrase",
+              "required": true,
+              "sdk_property": "params.mnemonic"
+            },
+            {
+              "name": "passphrase",
+              "type": "password",
+              "label": "Passphrase (optional)",
+              "sdk_property": "params.passphrase",
+              "preserveWhitespace": true,
+              "help": "Whitespace is significant and changes the derived keys; the passphrase is used exactly as entered."
+            },
+            {
+              "name": "path",
+              "type": "text",
+              "label": "Derivation Path",
+              "required": true,
+              "sdk_property": "params.path",
+              "placeholder": "m/9'/1'/15'/0'/0x…'/0x…'/0",
+              "help": "Accepts ordinary BIP32 indices and DIP14 256-bit indices written as 0x-prefixed hex."
+            }
+          ],
+          "sdk_method": "wallet.deriveKeyFromSeedWithExtendedPath",
+          "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst keyInfo = await wallet.deriveKeyFromSeedWithExtendedPath({\n  mnemonic: 'your seed phrase here …',\n  path: \"m/44'/1'/0'\",\n  network: 'testnet',\n});\nconsole.log(keyInfo.xpub);"
+        },
+        "walletDeriveDashpayContactKey": {
+          "label": "Derive DashPay Contact Key",
+          "description": "Derive a DIP15 DashPay contact payment key for a sender/receiver identity pair. The network comes from the site's network selector.",
+          "inputs": [
+            {
+              "name": "mnemonic",
+              "type": "password",
+              "label": "Mnemonic Seed Phrase",
+              "required": true,
+              "sdk_property": "params.mnemonic"
+            },
+            {
+              "name": "passphrase",
+              "type": "password",
+              "label": "Passphrase (optional)",
+              "sdk_property": "params.passphrase",
+              "preserveWhitespace": true,
+              "help": "Whitespace is significant and changes the derived keys; the passphrase is used exactly as entered."
+            },
+            {
+              "name": "senderIdentityId",
+              "type": "text",
+              "label": "Sender Identity ID",
+              "required": true,
+              "sdk_property": "params.senderIdentityId",
+              "placeholder": "5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk"
+            },
+            {
+              "name": "receiverIdentityId",
+              "type": "text",
+              "label": "Receiver Identity ID",
+              "required": true,
+              "sdk_property": "params.receiverIdentityId",
+              "placeholder": "GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec"
+            },
+            {
+              "name": "account",
+              "type": "number",
+              "label": "Account",
+              "required": true,
+              "sdk_property": "params.account",
+              "min": 0,
+              "value": 0,
+              "help": "Integer from 0 to 2147483647."
+            },
+            {
+              "name": "addressIndex",
+              "type": "number",
+              "label": "Address Index",
+              "required": true,
+              "sdk_property": "params.addressIndex",
+              "min": 0,
+              "value": 0,
+              "help": "Integer from 0 to 2147483647."
+            }
+          ],
+          "sdk_method": "wallet.deriveDashpayContactKey",
+          "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst contactKey = await wallet.deriveDashpayContactKey({\n  mnemonic: 'your seed phrase here …',\n  senderIdentityId: '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk',\n  receiverIdentityId: 'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec',\n  account: 0,\n  addressIndex: 0,\n  network: 'testnet',\n});"
+        },
+        "walletDerivationPathBip44Mainnet": {
+          "label": "BIP44 Derivation Path (Mainnet)",
+          "description": "Build the BIP44 path m/44'/5'/account'/change/index. The coin type is fixed by the method; the network selector does not affect this operation.",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "number",
+              "label": "Account",
+              "required": true,
+              "sdk_parameter": "account",
+              "min": 0,
+              "value": 0,
+              "help": "Integer from 0 to 2147483647."
+            },
+            {
+              "name": "change",
+              "type": "number",
+              "label": "Change",
+              "required": true,
+              "sdk_parameter": "change",
+              "min": 0,
+              "value": 0,
+              "help": "0 for receiving addresses, 1 for change addresses."
+            },
+            {
+              "name": "index",
+              "type": "number",
+              "label": "Address Index",
+              "required": true,
+              "sdk_parameter": "index",
+              "min": 0,
+              "value": 0,
+              "help": "Integer from 0 to 2147483647."
+            }
+          ],
+          "sdk_method": "wallet.derivationPathBip44Mainnet",
+          "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst pathInfo = await wallet.derivationPathBip44Mainnet(0, 0, 0);"
+        },
+        "walletDerivationPathBip44Testnet": {
+          "label": "BIP44 Derivation Path (Testnet)",
+          "description": "Build the BIP44 path m/44'/1'/account'/change/index. The coin type is fixed by the method; the network selector does not affect this operation.",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "number",
+              "label": "Account",
+              "required": true,
+              "sdk_parameter": "account",
+              "min": 0,
+              "value": 0,
+              "help": "Integer from 0 to 2147483647."
+            },
+            {
+              "name": "change",
+              "type": "number",
+              "label": "Change",
+              "required": true,
+              "sdk_parameter": "change",
+              "min": 0,
+              "value": 0,
+              "help": "0 for receiving addresses, 1 for change addresses."
+            },
+            {
+              "name": "index",
+              "type": "number",
+              "label": "Address Index",
+              "required": true,
+              "sdk_parameter": "index",
+              "min": 0,
+              "value": 0,
+              "help": "Integer from 0 to 2147483647."
+            }
+          ],
+          "sdk_method": "wallet.derivationPathBip44Testnet",
+          "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst pathInfo = await wallet.derivationPathBip44Testnet(0, 0, 0);"
+        },
+        "walletDerivationPathDip9Mainnet": {
+          "label": "DIP9 Derivation Path (Mainnet)",
+          "description": "Build a DIP9 feature path m/9'/5'/featureType'/account/index. The coin type is fixed by the method; the network selector does not affect this operation.",
+          "inputs": [
+            {
+              "name": "featureType",
+              "type": "number",
+              "label": "Feature Type",
+              "required": true,
+              "sdk_parameter": "featureType",
+              "min": 0,
+              "value": 5,
+              "help": "DIP9 feature index, e.g. 5 for identity keys, 15 for DashPay."
+            },
+            {
+              "name": "account",
+              "type": "number",
+              "label": "Account",
+              "required": true,
+              "sdk_parameter": "account",
+              "min": 0,
+              "value": 0,
+              "help": "Integer from 0 to 2147483647."
+            },
+            {
+              "name": "index",
+              "type": "number",
+              "label": "Index",
+              "required": true,
+              "sdk_parameter": "index",
+              "min": 0,
+              "value": 0,
+              "help": "Integer from 0 to 2147483647."
+            }
+          ],
+          "sdk_method": "wallet.derivationPathDip9Mainnet",
+          "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst pathInfo = await wallet.derivationPathDip9Mainnet(5, 0, 0);"
+        },
+        "walletDerivationPathDip9Testnet": {
+          "label": "DIP9 Derivation Path (Testnet)",
+          "description": "Build a DIP9 feature path m/9'/1'/featureType'/account/index. The coin type is fixed by the method; the network selector does not affect this operation.",
+          "inputs": [
+            {
+              "name": "featureType",
+              "type": "number",
+              "label": "Feature Type",
+              "required": true,
+              "sdk_parameter": "featureType",
+              "min": 0,
+              "value": 5,
+              "help": "DIP9 feature index, e.g. 5 for identity keys, 15 for DashPay."
+            },
+            {
+              "name": "account",
+              "type": "number",
+              "label": "Account",
+              "required": true,
+              "sdk_parameter": "account",
+              "min": 0,
+              "value": 0,
+              "help": "Integer from 0 to 2147483647."
+            },
+            {
+              "name": "index",
+              "type": "number",
+              "label": "Index",
+              "required": true,
+              "sdk_parameter": "index",
+              "min": 0,
+              "value": 0,
+              "help": "Integer from 0 to 2147483647."
+            }
+          ],
+          "sdk_method": "wallet.derivationPathDip9Testnet",
+          "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst pathInfo = await wallet.derivationPathDip9Testnet(5, 0, 0);"
+        },
+        "walletDerivationPathDip13Mainnet": {
+          "label": "DIP13 Identity Path (Mainnet)",
+          "description": "Build the DIP13 HD identity key path m/9'/5'/account'. The coin type is fixed by the method; the network selector does not affect this operation.",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "number",
+              "label": "Account",
+              "required": true,
+              "sdk_parameter": "account",
+              "min": 0,
+              "value": 0,
+              "help": "Integer from 0 to 2147483647."
+            }
+          ],
+          "sdk_method": "wallet.derivationPathDip13Mainnet",
+          "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst pathInfo = await wallet.derivationPathDip13Mainnet(0);"
+        },
+        "walletDerivationPathDip13Testnet": {
+          "label": "DIP13 Identity Path (Testnet)",
+          "description": "Build the DIP13 HD identity key path m/9'/1'/account'. The coin type is fixed by the method; the network selector does not affect this operation.",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "number",
+              "label": "Account",
+              "required": true,
+              "sdk_parameter": "account",
+              "min": 0,
+              "value": 0,
+              "help": "Integer from 0 to 2147483647."
+            }
+          ],
+          "sdk_method": "wallet.derivationPathDip13Testnet",
+          "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst pathInfo = await wallet.derivationPathDip13Testnet(0);"
+        },
+        "walletDeriveChildPublicKey": {
+          "label": "Derive Child Public Key",
+          "description": "Derive a non-hardened child extended public key from an extended public key (xpub/tpub). Hardened children need the private key.",
+          "inputs": [
+            {
+              "name": "xpub",
+              "type": "text",
+              "label": "Extended Public Key",
+              "required": true,
+              "sdk_parameter": "xpub",
+              "placeholder": "tpubDC5FSnBiZDMm…"
+            },
+            {
+              "name": "index",
+              "type": "number",
+              "label": "Child Index",
+              "required": true,
+              "sdk_parameter": "index",
+              "min": 0,
+              "value": 0,
+              "help": "Integer from 0 to 2147483647."
+            },
+            {
+              "name": "hardened",
+              "type": "checkbox",
+              "label": "Hardened",
+              "sdk_parameter": "hardened",
+              "help": "An extended public key cannot derive hardened children; the SDK rejects this."
+            }
+          ],
+          "sdk_method": "wallet.deriveChildPublicKey",
+          "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst childXpub = await wallet.deriveChildPublicKey('tpubDC5FSnBiZDMm…', 0, false);"
+        },
+        "walletXprvToXpub": {
+          "label": "Extended Private to Public Key",
+          "description": "Convert an extended private key (xprv/tprv) to its extended public key (xpub/tpub).",
+          "inputs": [
+            {
+              "name": "xprv",
+              "type": "password",
+              "label": "Extended Private Key",
+              "required": true,
+              "sdk_parameter": "xprv"
+            }
+          ],
+          "sdk_method": "wallet.xprvToXpub",
+          "sdk_example": "import { wallet } from '@dashevo/evo-sdk';\nconst xpub = await wallet.xprvToXpub('tprv8fPDJN9UQqg6…');"
+        }
+      }
+    },
+    "encryptedFor": {
+      "label": "Encrypted Fields",
+      "queries": {
+        "encryptDocumentProperty": {
+          "label": "Encrypt Document Property",
+          "description": "Encrypt a message into a byte property whose schema declares encryptedFor (ECDH on secp256k1, AES-256-CBC). Returns the ciphertext and both key-ID properties to set on the document; the recipient identity property is the caller's to set. Runs locally; no network connection is made.",
+          "inputs": [
+            {
+              "name": "dataContract",
+              "type": "json",
+              "label": "Data Contract JSON",
+              "required": true,
+              "sdk_property": "options.dataContract",
+              "rows": 8,
+              "help": "DataContract JSON whose document type declares encryptedFor on the property, such as the result of Get Data Contract."
+            },
+            {
+              "name": "documentTypeName",
+              "type": "text",
+              "label": "Document Type",
+              "required": true,
+              "sdk_property": "options.documentTypeName"
+            },
+            {
+              "name": "property",
+              "type": "text",
+              "label": "Property",
+              "required": true,
+              "sdk_property": "options.property",
+              "help": "The property declaring encryptedFor; dotted when nested."
+            },
+            {
+              "name": "plaintext",
+              "type": "textarea",
+              "label": "Plaintext",
+              "required": true,
+              "sdk_property": "options.plaintext",
+              "preserveWhitespace": true,
+              "help": "Encoded as UTF-8 exactly as entered."
+            },
+            {
+              "name": "senderKey",
+              "type": "json",
+              "label": "Sender Public Key JSON",
+              "required": true,
+              "sdk_property": "options.senderKey",
+              "help": "IdentityPublicKey JSON ({id, purpose, securityLevel, type, data}); $formatVersion and readOnly default to \"0\" and false."
+            },
+            {
+              "name": "senderPrivateKeyWif",
+              "type": "password",
+              "label": "Sender Private Key (WIF)",
+              "required": true,
+              "sdk_property": "options.senderPrivateKey",
+              "help": "The private half of the sender key."
+            },
+            {
+              "name": "recipientKey",
+              "type": "json",
+              "label": "Recipient Public Key JSON",
+              "required": true,
+              "sdk_property": "options.recipientKey",
+              "help": "IdentityPublicKey JSON ({id, purpose, securityLevel, type, data}); $formatVersion and readOnly default to \"0\" and false."
+            }
+          ],
+          "sdk_method": "encryptedFor.encrypt",
+          "sdk_example": "import { PrivateKey } from '@dashevo/evo-sdk';\nconst properties = await sdk.encryptedFor.encrypt({\n  dataContract,\n  documentTypeName: 'note',\n  property: 'message',\n  plaintext: 'hello',\n  senderKey,\n  senderPrivateKey: PrivateKey.fromWIF(senderPrivateKeyWif),\n  recipientKey,\n});"
+        },
+        "decryptDocumentProperty": {
+          "label": "Decrypt Document Property",
+          "description": "Decrypt a byte property whose schema declares encryptedFor. The recipient uses its private key and the sender's public key; the sender can read its own message with its private key and the recipient's public key. The scheme has no authentication tag, so a wrong key may yield garbage instead of an error. Runs locally.",
+          "inputs": [
+            {
+              "name": "dataContract",
+              "type": "json",
+              "label": "Data Contract JSON",
+              "required": true,
+              "sdk_property": "options.dataContract",
+              "rows": 8,
+              "help": "DataContract JSON whose document type declares encryptedFor on the property, such as the result of Get Data Contract."
+            },
+            {
+              "name": "document",
+              "type": "json",
+              "label": "Document JSON",
+              "required": true,
+              "sdk_property": "options.document",
+              "rows": 8,
+              "help": "Document JSON holding the ciphertext; byte fields as number arrays (as Encrypt returns them). $formatVersion defaults to \"0\"."
+            },
+            {
+              "name": "property",
+              "type": "text",
+              "label": "Property",
+              "required": true,
+              "sdk_property": "options.property"
+            },
+            {
+              "name": "recipientPrivateKeyWif",
+              "type": "password",
+              "label": "Recipient Private Key (WIF)",
+              "required": true,
+              "sdk_property": "options.recipientPrivateKey"
+            },
+            {
+              "name": "senderKey",
+              "type": "json",
+              "label": "Sender Public Key JSON",
+              "required": true,
+              "sdk_property": "options.senderKey",
+              "help": "IdentityPublicKey JSON ({id, purpose, securityLevel, type, data}); $formatVersion and readOnly default to \"0\" and false."
+            }
+          ],
+          "sdk_method": "encryptedFor.decrypt",
+          "sdk_example": "import { PrivateKey } from '@dashevo/evo-sdk';\nconst bytes = await sdk.encryptedFor.decrypt({\n  dataContract,\n  document,\n  property: 'message',\n  recipientPrivateKey: PrivateKey.fromWIF(recipientPrivateKeyWif),\n  senderKey,\n});\nconsole.log(new TextDecoder().decode(bytes));"
+        },
+        "getEncryptedPropertyEnvelope": {
+          "label": "Get Encrypted Property Envelope",
+          "description": "Report whose keys an encrypted property is under: the recipient identity and key ID, and the sender (document owner) and key ID. Documents whose owner may have changed are refused. Runs locally.",
+          "inputs": [
+            {
+              "name": "dataContract",
+              "type": "json",
+              "label": "Data Contract JSON",
+              "required": true,
+              "sdk_property": "options.dataContract",
+              "rows": 8,
+              "help": "DataContract JSON whose document type declares encryptedFor on the property, such as the result of Get Data Contract."
+            },
+            {
+              "name": "document",
+              "type": "json",
+              "label": "Document JSON",
+              "required": true,
+              "sdk_property": "options.document",
+              "rows": 8,
+              "help": "Document JSON holding the ciphertext; byte fields as number arrays (as Encrypt returns them). $formatVersion defaults to \"0\"."
+            },
+            {
+              "name": "property",
+              "type": "text",
+              "label": "Property",
+              "required": true,
+              "sdk_property": "options.property"
+            }
+          ],
+          "sdk_method": "encryptedFor.envelope",
+          "sdk_example": "const envelope = await sdk.encryptedFor.envelope({ dataContract, document, property: 'message' });\nconsole.log(envelope.recipientId.toString(), envelope.recipientKeyId, envelope.senderId.toString(), envelope.senderKeyId);"
+        }
+      }
+    },
+    "privateDocuments": {
+      "label": "Private Documents",
+      "queries": {
+        "sealPrivateContactRequest": {
+          "label": "Seal Private Contact Request",
+          "description": "Seal a DashPay private contact request entry that only the recipient can open, signed with one of the sender's HIGH or CRITICAL authentication keys. Nothing is broadcast; appending the entry is paid from the shielded pool and is not supported here.",
+          "inputs": [
+            {
+              "name": "senderIdentity",
+              "type": "textarea",
+              "label": "Sender Identity (ID or JSON)",
+              "required": true,
+              "sdk_property": "options.senderIdentity",
+              "help": "An identity ID to fetch from Platform, or an Identity JSON snapshot ({id, publicKeys, …})."
+            },
+            {
+              "name": "senderEncryptionKeyId",
+              "type": "number",
+              "label": "Sender Encryption Key ID",
+              "required": true,
+              "sdk_property": "options.senderEncryptionKeyId",
+              "min": 0,
+              "help": "ID of the sender's enabled ECDSA_SECP256K1 ENCRYPTION key."
+            },
+            {
+              "name": "senderEncryptionPrivateKeyWif",
+              "type": "password",
+              "label": "Sender Encryption Private Key (WIF)",
+              "required": true,
+              "sdk_property": "options.senderEncryptionPrivateKey"
+            },
+            {
+              "name": "signingPrivateKeyWif",
+              "type": "password",
+              "label": "Sender Signing Private Key (WIF)",
+              "required": true,
+              "sdk_property": "options.signer",
+              "help": "Private key of one of the sender's enabled HIGH or CRITICAL AUTHENTICATION keys."
+            },
+            {
+              "name": "recipientIdentity",
+              "type": "textarea",
+              "label": "Recipient Identity (ID or JSON)",
+              "required": true,
+              "sdk_property": "options.recipientIdentity",
+              "help": "An identity ID to fetch from Platform, or an Identity JSON snapshot ({id, publicKeys, …})."
+            },
+            {
+              "name": "recipientKeyId",
+              "type": "number",
+              "label": "Recipient Key ID",
+              "required": true,
+              "sdk_property": "options.recipientKeyId",
+              "min": 0,
+              "help": "ID of the recipient's DECRYPTION or ENCRYPTION key."
+            },
+            {
+              "name": "accountReference",
+              "type": "number",
+              "label": "Account Reference",
+              "required": true,
+              "sdk_property": "options.request",
+              "min": 0,
+              "value": 0,
+              "help": "DIP-15 account reference of the sender account the recipient pays to."
+            },
+            {
+              "name": "extendedPublicKey",
+              "type": "text",
+              "label": "Extended Public Key (hex or base64)",
+              "required": true,
+              "sdk_property": "options.request",
+              "help": "The 69-byte DIP-15 compact extended public key."
+            },
+            {
+              "name": "accountLabel",
+              "type": "text",
+              "label": "Account Label (optional)",
+              "sdk_property": "options.request",
+              "help": "At most 63 UTF-8 bytes."
+            },
+            {
+              "name": "autoAcceptProof",
+              "type": "text",
+              "label": "Auto-Accept Proof (optional, hex or base64)",
+              "sdk_property": "options.request",
+              "help": "38 to 102 bytes."
+            },
+            {
+              "name": "shieldedAddress",
+              "type": "text",
+              "label": "Shielded Address (optional, hex or base64)",
+              "sdk_property": "options.request",
+              "help": "43-byte Orchard address."
+            }
+          ],
+          "sdk_method": "privateDocuments.sealContactRequest",
+          "sdk_example": "import { IdentitySigner, PrivateKey } from '@dashevo/evo-sdk';\nconst signer = new IdentitySigner();\nsigner.addKeyFromWif(signingPrivateKeyWif);\nconst entry = await sdk.privateDocuments.sealContactRequest({\n  senderIdentity,\n  senderEncryptionKeyId: 2,\n  senderEncryptionPrivateKey: PrivateKey.fromWIF(senderEncryptionPrivateKeyWif),\n  signer,\n  recipientIdentity,\n  recipientKeyId: 1,\n  request: { accountReference: 0, extendedPublicKey },\n});"
+        },
+        "scanPrivateContactRequests": {
+          "label": "Scan Private Contact Requests",
+          "description": "Read one page of DashPay's private contact request store from a position and return the requests addressed to, or sent by, the given identities. Requests are verified but nothing is broadcast. With no keys the scan only reports the page position and count. Note: the node serving the scan can see which identities are looked up.",
+          "inputs": [
+            {
+              "name": "startPosition",
+              "type": "text",
+              "label": "Start Position",
+              "required": true,
+              "sdk_property": "options.startPosition",
+              "value": "0",
+              "help": "Store position to read from; continue with nextPosition from the result."
+            },
+            {
+              "name": "recipientIdentityId",
+              "type": "text",
+              "label": "Recipient Identity ID (optional)",
+              "sdk_property": "options.recipients"
+            },
+            {
+              "name": "recipientKeyId",
+              "type": "number",
+              "label": "Recipient Key ID (optional)",
+              "sdk_property": "options.recipients",
+              "min": 0
+            },
+            {
+              "name": "recipientPrivateKeyWif",
+              "type": "password",
+              "label": "Recipient Private Key (WIF, optional)",
+              "sdk_property": "options.recipients",
+              "help": "Private key of the recipient's DECRYPTION or ENCRYPTION key."
+            },
+            {
+              "name": "senderIdentityId",
+              "type": "text",
+              "label": "Sender Identity ID (optional)",
+              "sdk_property": "options.senders"
+            },
+            {
+              "name": "senderKeyId",
+              "type": "number",
+              "label": "Sender Encryption Key ID (optional)",
+              "sdk_property": "options.senders",
+              "min": 0
+            },
+            {
+              "name": "senderPrivateKeyWif",
+              "type": "password",
+              "label": "Sender Encryption Private Key (WIF, optional)",
+              "sdk_property": "options.senders",
+              "help": "Private key of the sender's ENCRYPTION key, to recover requests it sent."
+            }
+          ],
+          "sdk_method": "privateDocuments.scanContactRequests",
+          "sdk_example": "const page = await sdk.privateDocuments.scanContactRequests({ startPosition: 0n });\nconsole.log(page.totalCount, page.nextPosition, page.isComplete);"
         }
       }
     }

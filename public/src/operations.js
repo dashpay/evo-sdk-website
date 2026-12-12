@@ -1,6 +1,7 @@
 import { namedArgs } from './form/collect.js';
 import { getSelectedNetwork, wallet } from './sdk-client.js';
 import { executeTransitionOperation } from './transitions/registry.js';
+import { executeUtilityOperation } from './utility-operations.js';
 
 export async function callEvo(client, groupKey, itemKey, defs, args, useProof, extraArgs = {}) {
   const n = { ...namedArgs(defs, args), ...(extraArgs || {}) };
@@ -8,6 +9,9 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
 
   const registered = await executeTransitionOperation(itemKey, defs, args, extraArgs, c);
   if (registered.handled) return registered.result;
+
+  const utility = await executeUtilityOperation(itemKey, n, c);
+  if (utility.handled) return utility.result;
 
   const toStringArray = (value) => {
     if (!Array.isArray(value)) return [];
@@ -50,6 +54,16 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
       bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
     }
     return bytes;
+  };
+
+  // BIP32 child numbers and similar u32 inputs: the wasm boundary silently
+  // wraps negative or oversized values, so reject them before calling.
+  const requireIndex = (value, label, max = 0x7fffffff) => {
+    const num = toNumber(value);
+    if (num === null || !Number.isInteger(num) || num < 0 || num > max) {
+      throw new Error(`${label} must be an integer from 0 to ${max}`);
+    }
+    return num;
   };
 
   const bytesToHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -284,6 +298,68 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
       }
       return wallet.signMessage(n.message, requireTrimmed(n.privateKeyWif, 'Private key WIF'));
     }
+    // HD key derivation. Mnemonic-based helpers take the network from the
+    // site's selector; the fixed-coin-type path builders do not.
+    case 'walletDeriveKeyFromSeedPhrase':
+      return wallet.deriveKeyFromSeedPhrase({
+        mnemonic: requireTrimmed(n.mnemonic, 'Mnemonic'),
+        passphrase: n.passphrase || undefined,
+        network: getSelectedNetwork(),
+      });
+    case 'walletDeriveKeyFromSeedWithPath':
+      return wallet.deriveKeyFromSeedWithPath({
+        mnemonic: requireTrimmed(n.mnemonic, 'Mnemonic'),
+        passphrase: n.passphrase || undefined,
+        path: requireTrimmed(n.path, 'Derivation path'),
+        network: getSelectedNetwork(),
+      });
+    case 'walletDeriveKeyFromSeedWithExtendedPath':
+      return wallet.deriveKeyFromSeedWithExtendedPath({
+        mnemonic: requireTrimmed(n.mnemonic, 'Mnemonic'),
+        passphrase: n.passphrase || undefined,
+        path: requireTrimmed(n.path, 'Derivation path'),
+        network: getSelectedNetwork(),
+      });
+    case 'walletDeriveDashpayContactKey':
+      return wallet.deriveDashpayContactKey({
+        mnemonic: requireTrimmed(n.mnemonic, 'Mnemonic'),
+        passphrase: n.passphrase || undefined,
+        senderIdentityId: requireTrimmed(n.senderIdentityId, 'Sender identity ID'),
+        receiverIdentityId: requireTrimmed(n.receiverIdentityId, 'Receiver identity ID'),
+        account: requireIndex(n.account, 'Account'),
+        addressIndex: requireIndex(n.addressIndex, 'Address index'),
+        network: getSelectedNetwork(),
+      });
+    case 'walletDerivationPathBip44Mainnet':
+    case 'walletDerivationPathBip44Testnet': {
+      const account = requireIndex(n.account, 'Account');
+      const change = requireIndex(n.change, 'Change');
+      const index = requireIndex(n.index, 'Address index');
+      return itemKey === 'walletDerivationPathBip44Mainnet'
+        ? wallet.derivationPathBip44Mainnet(account, change, index)
+        : wallet.derivationPathBip44Testnet(account, change, index);
+    }
+    case 'walletDerivationPathDip9Mainnet':
+    case 'walletDerivationPathDip9Testnet': {
+      const featureType = requireIndex(n.featureType, 'Feature type');
+      const account = requireIndex(n.account, 'Account');
+      const index = requireIndex(n.index, 'Index');
+      return itemKey === 'walletDerivationPathDip9Mainnet'
+        ? wallet.derivationPathDip9Mainnet(featureType, account, index)
+        : wallet.derivationPathDip9Testnet(featureType, account, index);
+    }
+    case 'walletDerivationPathDip13Mainnet':
+      return wallet.derivationPathDip13Mainnet(requireIndex(n.account, 'Account'));
+    case 'walletDerivationPathDip13Testnet':
+      return wallet.derivationPathDip13Testnet(requireIndex(n.account, 'Account'));
+    case 'walletDeriveChildPublicKey':
+      return wallet.deriveChildPublicKey(
+        requireTrimmed(n.xpub, 'Extended public key'),
+        requireIndex(n.index, 'Child index'),
+        n.hardened === true,
+      );
+    case 'walletXprvToXpub':
+      return wallet.xprvToXpub(requireTrimmed(n.xprv, 'Extended private key'));
     case 'dpnsRegisterName': {
       if (!n.label) {
         throw new Error('Label is required for DPNS registration.');
@@ -364,6 +440,12 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
       const tokenPosition = toNumber(n.tokenPosition, 0);
       return c.tokens.priceByContract(contractId, tokenPosition);
     }
+    case 'calculateTokenId':
+      // Local derivation; the wasm boundary wraps positions outside u16.
+      return c.tokens.calculateId(
+        requireTrimmed(n.contractId || n.dataContractId, 'Contract ID'),
+        requireIndex(n.tokenPosition, 'Token position', 65535),
+      );
     // Group queries
     case 'getGroupInfo': {
       const contractId = n.dataContractId || n.contractId;

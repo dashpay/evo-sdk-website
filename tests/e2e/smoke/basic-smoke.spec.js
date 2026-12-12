@@ -406,7 +406,9 @@ test.describe('Query Categories and Types UI Tests', () => {
       'Group Queries',
       'System & Utility',
       'Platform Address Queries',
-      'Shielded Queries'
+      'Shielded Queries',
+      'Encrypted Fields',
+      'Private Documents'
     ];
 
     ensureExactOptions(categories, expected, 'Query categories');
@@ -472,7 +474,8 @@ test.describe('Query Categories and Types UI Tests', () => {
       'Get Document Count',
       'Get Document Sum',
       'Get Document Average',
-      'Get Document History'
+      'Get Document History',
+      'Get Contest Fund to Join'
     ];
 
     ensureExactOptions(queryTypes, expected, 'Document query types');
@@ -604,7 +607,8 @@ test.describe('Query Categories and Types UI Tests', () => {
       'Get Token Distribution Last Claim',
       'Get Token Total Supply',
       'Get Token Balances for Identity',
-      'Get Token Price by Contract'
+      'Get Token Price by Contract',
+      'Calculate Token ID'
     ];
 
     const missing = expected.filter(type => !queryTypes.includes(type));

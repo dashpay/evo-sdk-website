@@ -953,6 +953,44 @@ const result = await sdk.documents.history({
 });
 ```
 
+**Get Contest Fund to Join** - `documents.contestFundToJoin`
+*Compute the prefunded voting balance a prospective document must carry to join a contested resource (for example a short DPNS name). Returns the contested index name and credits, or null when the document would not be contested.*
+
+Signature: `contestFundToJoin(document: wasm.Document): Promise<wasm.PrefundedVotingBalance | undefined>`
+
+Parameters:
+- `document`: `wasm.Document` (required)
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+  - `documentTypeName`: `string` (required)
+  - `moderatedAt`: `bigint | undefined` (required)
+    - The block time at which a moderator of the contract last wrote the fields the document
+type keeps for its moderators (`moderatorAbilities.changeFields`); `undefined` until one
+does.
+  - `moderatedBy`: `Identifier | undefined` (required)
+    - The moderator who last wrote those fields; `undefined` until one does.
+  - Type declarations: [`Identifier`](TYPE_REFERENCE.md#type-identifier)
+  - `properties`: `Record<string, unknown>` (required)
+  - `__struct`: `string` (required)
+  - `__type`: `string` (required)
+
+Returns:
+
+- `Promise<wasm.PrefundedVotingBalance | undefined>`
+  - Type declarations: [`wasm.PrefundedVotingBalance`](TYPE_REFERENCE.md#type-prefundedvotingbalance)
+
+Example:
+```javascript
+import { Document } from '@dashevo/evo-sdk';
+const document = new Document({
+  properties: { label: 'alice', parentDomainName: 'dash' },
+  documentTypeName: 'domain',
+  dataContractId: 'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec',
+  ownerId: '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk',
+});
+const fund = await sdk.documents.contestFundToJoin(document);
+console.log(fund?.indexName, fund?.credits);
+```
+
 #### DPNS Queries
 
 **Get Primary Username** - `dpns.username`
@@ -1486,7 +1524,7 @@ const result = await sdk.epoch.evonodesProposedBlocksByRange({
 #### Token Queries
 
 **Calculate Token ID** - `tokens.calculateId`
-*Calculate a token ID from a contract ID and token position. This is a utility method that does not require network connection.*
+*Calculate a token ID from a contract ID and token position. Runs locally in the WebAssembly runtime; no network connection is made.*
 
 Signature: `calculateId(contractId: wasm.IdentifierLike, tokenPosition: number): Promise<string>`
 
@@ -2092,6 +2130,198 @@ Example:
 // Each nullifier must be exactly 32 bytes.
 const nullifier = new Uint8Array(32);
 return await sdk.shielded.nullifiers([nullifier]);
+```
+
+#### Encrypted Fields
+
+**Encrypt Document Property** - `encryptedFor.encrypt`
+*Encrypt a message into a byte property whose schema declares encryptedFor (ECDH on secp256k1, AES-256-CBC). Returns the ciphertext and both key-ID properties to set on the document; the recipient identity property is the caller's to set. Runs locally; no network connection is made.*
+
+Signature: `encrypt(options: wasm.EncryptDocumentPropertyOptions): Promise<Record<string, unknown>>`
+
+Parameters:
+- `options`: `wasm.EncryptDocumentPropertyOptions` (required)
+  - Type declarations: [`wasm.EncryptDocumentPropertyOptions`](TYPE_REFERENCE.md#type-encryptdocumentpropertyoptions)
+  - `dataContract`: `DataContract` (required)
+    - The contract that declares the document type.
+  - Type declarations: [`DataContract`](TYPE_REFERENCE.md#type-datacontract)
+  - `documentTypeName`: `string` (required)
+    - The document type.
+  - `property`: `string` (required)
+    - The property declaring `encryptedFor`, such as `encryptedMessage`; dotted when nested.
+  - `plaintext`: `Uint8Array | string` (required)
+    - The message. A string is encoded as UTF-8.
+  - `senderKey`: `IdentityPublicKey` (required)
+    - The writer's key; its id goes into the declaration's `senderKey` property.
+  - Type declarations: [`IdentityPublicKey`](TYPE_REFERENCE.md#type-identitypublickey)
+  - `senderPrivateKey`: `PrivateKey` (required)
+    - The private half of `senderKey`.
+  - Type declarations: [`PrivateKey`](TYPE_REFERENCE.md#type-privatekey)
+  - `recipientKey`: `IdentityPublicKey` (required)
+    - The recipient's key; its id goes into the declaration's `recipientKey` property.
+  - Type declarations: [`IdentityPublicKey`](TYPE_REFERENCE.md#type-identitypublickey)
+
+Returns:
+
+- `Promise<Record<string, unknown>>`
+
+Example:
+```javascript
+import { PrivateKey } from '@dashevo/evo-sdk';
+const properties = await sdk.encryptedFor.encrypt({
+  dataContract,
+  documentTypeName: 'note',
+  property: 'message',
+  plaintext: 'hello',
+  senderKey,
+  senderPrivateKey: PrivateKey.fromWIF(senderPrivateKeyWif),
+  recipientKey,
+});
+```
+
+**Decrypt Document Property** - `encryptedFor.decrypt`
+*Decrypt a byte property whose schema declares encryptedFor. The recipient uses its private key and the sender's public key; the sender can read its own message with its private key and the recipient's public key. The scheme has no authentication tag, so a wrong key may yield garbage instead of an error. Runs locally.*
+
+Signature: `decrypt(options: wasm.DecryptDocumentPropertyOptions): Promise<Uint8Array>`
+
+Parameters:
+- `options`: `wasm.DecryptDocumentPropertyOptions` (required)
+  - Type declarations: [`wasm.DecryptDocumentPropertyOptions`](TYPE_REFERENCE.md#type-decryptdocumentpropertyoptions)
+  - `dataContract`: `DataContract` (required)
+    - The contract that declares the document's type.
+  - Type declarations: [`DataContract`](TYPE_REFERENCE.md#type-datacontract)
+  - `document`: `Document` (required)
+    - The document holding the ciphertext; its type is `document.documentTypeName`.
+  - Type declarations: [`Document`](TYPE_REFERENCE.md#type-document)
+  - `property`: `string` (required)
+    - The property declaring `encryptedFor`.
+  - `recipientPrivateKey`: `PrivateKey` (required)
+    - The private half of the recipient's key, the one `recipientKey` names.
+  - Type declarations: [`PrivateKey`](TYPE_REFERENCE.md#type-privatekey)
+  - `senderKey`: `IdentityPublicKey` (required)
+    - The sender's key, the one `senderKey` names (see `encryptedPropertyEnvelope`).
+  - Type declarations: [`IdentityPublicKey`](TYPE_REFERENCE.md#type-identitypublickey)
+
+Returns:
+
+- `Promise<Uint8Array>`
+
+Example:
+```javascript
+import { PrivateKey } from '@dashevo/evo-sdk';
+const bytes = await sdk.encryptedFor.decrypt({
+  dataContract,
+  document,
+  property: 'message',
+  recipientPrivateKey: PrivateKey.fromWIF(recipientPrivateKeyWif),
+  senderKey,
+});
+console.log(new TextDecoder().decode(bytes));
+```
+
+**Get Encrypted Property Envelope** - `encryptedFor.envelope`
+*Report whose keys an encrypted property is under: the recipient identity and key ID, and the sender (document owner) and key ID. Documents whose owner may have changed are refused. Runs locally.*
+
+Signature: `envelope(options: wasm.EncryptedPropertyEnvelopeOptions): Promise<wasm.EncryptedPropertyEnvelope>`
+
+Parameters:
+- `options`: `wasm.EncryptedPropertyEnvelopeOptions` (required)
+  - Type declarations: [`wasm.EncryptedPropertyEnvelopeOptions`](TYPE_REFERENCE.md#type-encryptedpropertyenvelopeoptions)
+  - `dataContract`: `DataContract` (required)
+    - The contract that declares the document's type.
+  - Type declarations: [`DataContract`](TYPE_REFERENCE.md#type-datacontract)
+  - `document`: `Document` (required)
+    - The document; its type is `document.documentTypeName`.
+  - Type declarations: [`Document`](TYPE_REFERENCE.md#type-document)
+  - `property`: `string` (required)
+    - The property declaring `encryptedFor`.
+
+Returns:
+
+- `Promise<wasm.EncryptedPropertyEnvelope>`
+  - Type declarations: [`wasm.EncryptedPropertyEnvelope`](TYPE_REFERENCE.md#type-encryptedpropertyenvelope)
+
+Example:
+```javascript
+const envelope = await sdk.encryptedFor.envelope({ dataContract, document, property: 'message' });
+console.log(envelope.recipientId.toString(), envelope.recipientKeyId, envelope.senderId.toString(), envelope.senderKeyId);
+```
+
+#### Private Documents
+
+**Seal Private Contact Request** - `privateDocuments.sealContactRequest`
+*Seal a DashPay private contact request entry that only the recipient can open, signed with one of the sender's HIGH or CRITICAL authentication keys. Nothing is broadcast; appending the entry is paid from the shielded pool and is not supported here.*
+
+Signature: `sealContactRequest(options: wasm.SealPrivateContactRequestOptions): Promise<Uint8Array>`
+
+Parameters:
+- `options`: `wasm.SealPrivateContactRequestOptions` (required)
+  - Type declarations: [`wasm.SealPrivateContactRequestOptions`](TYPE_REFERENCE.md#type-sealprivatecontactrequestoptions)
+  - `senderIdentity`: `Identity` (required)
+    - The sending identity.
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `senderEncryptionKeyId`: `number` (required)
+    - The id of its enabled ECDSA_SECP256K1 ENCRYPTION key, which the entry names: the pair's
+shared key and the sender's outgoing viewing key are derived from it.
+  - `senderEncryptionPrivateKey`: `PrivateKey` (required)
+    - That key's private key.
+  - Type declarations: [`PrivateKey`](TYPE_REFERENCE.md#type-privatekey)
+  - `signer`: `IdentitySigner` (required)
+    - The signer the sender signs its transitions with. It signs the request with the first of
+the sender's enabled AUTHENTICATION keys at HIGH or CRITICAL that it holds.
+  - Type declarations: [`IdentitySigner`](TYPE_REFERENCE.md#type-identitysigner)
+  - `recipientIdentity`: `Identity` (required)
+    - The recipient identity.
+  - Type declarations: [`Identity`](TYPE_REFERENCE.md#type-identity)
+  - `recipientKeyId`: `number` (required)
+    - The id of its enabled ECDSA_SECP256K1 DECRYPTION or ENCRYPTION key to seal to.
+  - `request`: `PrivateContactRequestFields` (required)
+  - Type declarations: [`PrivateContactRequestFields`](TYPE_REFERENCE.md#type-privatecontactrequestfields)
+
+Returns:
+
+- `Promise<Uint8Array>`
+
+Example:
+```javascript
+import { IdentitySigner, PrivateKey } from '@dashevo/evo-sdk';
+const signer = new IdentitySigner();
+signer.addKeyFromWif(signingPrivateKeyWif);
+const entry = await sdk.privateDocuments.sealContactRequest({
+  senderIdentity,
+  senderEncryptionKeyId: 2,
+  senderEncryptionPrivateKey: PrivateKey.fromWIF(senderEncryptionPrivateKeyWif),
+  signer,
+  recipientIdentity,
+  recipientKeyId: 1,
+  request: { accountReference: 0, extendedPublicKey },
+});
+```
+
+**Scan Private Contact Requests** - `privateDocuments.scanContactRequests`
+*Read one page of DashPay's private contact request store from a position and return the requests addressed to, or sent by, the given identities. Requests are verified but nothing is broadcast. With no keys the scan only reports the page position and count. Note: the node serving the scan can see which identities are looked up.*
+
+Signature: `scanContactRequests(options: wasm.ScanPrivateContactRequestsOptions): Promise<wasm.PrivateContactRequestScanResult>`
+
+Parameters:
+- `options`: `wasm.ScanPrivateContactRequestsOptions` (required)
+  - Type declarations: [`wasm.ScanPrivateContactRequestsOptions`](TYPE_REFERENCE.md#type-scanprivatecontactrequestsoptions)
+  - `startPosition`: `bigint | number` (required)
+    - The position to read from: 0, then the `nextPosition` of the previous scan.
+  - `recipients`: `PrivateContactRequestScanRecipient[]` (optional)
+  - Type declarations: [`PrivateContactRequestScanRecipient`](TYPE_REFERENCE.md#type-privatecontactrequestscanrecipient)
+  - `senders`: `PrivateContactRequestScanSender[]` (optional)
+  - Type declarations: [`PrivateContactRequestScanSender`](TYPE_REFERENCE.md#type-privatecontactrequestscansender)
+
+Returns:
+
+- `Promise<wasm.PrivateContactRequestScanResult>`
+  - Type declarations: [`wasm.PrivateContactRequestScanResult`](TYPE_REFERENCE.md#type-privatecontactrequestscanresult)
+
+Example:
+```javascript
+const page = await sdk.privateDocuments.scanContactRequests({ startPosition: 0n });
+console.log(page.totalCount, page.nextPosition, page.isComplete);
 ```
 
 ## State Transition Operations
@@ -4177,6 +4407,292 @@ Example:
 ```javascript
 import { wallet } from '@dashevo/evo-sdk';
 const signature = await wallet.signMessage('Hello Dash', 'cYourPrivateKeyWif…');
+```
+
+**Derive Key from Seed Phrase** - `wallet.deriveKeyFromSeedPhrase`
+*Derive the seed-phrase key (the first 32 bytes of the BIP39 seed) with its WIF, public key, and address. The network comes from the site's network selector.*
+
+Signature: `deriveKeyFromSeedPhrase(params: wasm.DeriveKeyFromSeedPhraseParams): Promise<wasm.SeedPhraseKeyInfo>`
+
+Parameters:
+- `params`: `wasm.DeriveKeyFromSeedPhraseParams` (required)
+  - Type declarations: [`wasm.DeriveKeyFromSeedPhraseParams`](TYPE_REFERENCE.md#type-derivekeyfromseedphraseparams)
+  - `mnemonic`: `string` (required)
+  - `passphrase`: `string` (optional)
+  - `network`: `string` (required)
+
+Returns:
+
+- `Promise<wasm.SeedPhraseKeyInfo>`
+  - Type declarations: [`wasm.SeedPhraseKeyInfo`](TYPE_REFERENCE.md#type-seedphrasekeyinfo)
+
+Example:
+```javascript
+import { wallet } from '@dashevo/evo-sdk';
+const keyInfo = await wallet.deriveKeyFromSeedPhrase({ mnemonic: 'your seed phrase here …', network: 'testnet' });
+```
+
+**Derive Key from Seed with Path** - `wallet.deriveKeyFromSeedWithPath`
+*Derive a key from a mnemonic along a BIP32 derivation path (hardened steps marked with '). The network comes from the site's network selector.*
+
+Signature: `deriveKeyFromSeedWithPath(params: wasm.DeriveKeyFromSeedWithPathParams): Promise<wasm.PathDerivedKeyInfo>`
+
+Parameters:
+- `params`: `wasm.DeriveKeyFromSeedWithPathParams` (required)
+  - Type declarations: [`wasm.DeriveKeyFromSeedWithPathParams`](TYPE_REFERENCE.md#type-derivekeyfromseedwithpathparams)
+  - `mnemonic`: `string` (required)
+  - `passphrase`: `string` (optional)
+  - `path`: `string` (required)
+  - `network`: `string` (required)
+
+Returns:
+
+- `Promise<wasm.PathDerivedKeyInfo>`
+  - Type declarations: [`wasm.PathDerivedKeyInfo`](TYPE_REFERENCE.md#type-pathderivedkeyinfo)
+
+Example:
+```javascript
+import { wallet } from '@dashevo/evo-sdk';
+const keyInfo = await wallet.deriveKeyFromSeedWithPath({
+  mnemonic: 'your seed phrase here …',
+  path: "m/44'/1'/0'/0/0",
+  network: 'testnet',
+});
+```
+
+**Derive Key from Seed with Extended Path** - `wallet.deriveKeyFromSeedWithExtendedPath`
+*Derive a key and its extended private/public keys along a DIP14 path that may contain 256-bit (0x-prefixed hex) indices. The network comes from the site's network selector.*
+
+Signature: `deriveKeyFromSeedWithExtendedPath(params: wasm.DeriveKeyFromSeedWithExtendedPathParams): Promise<wasm.DerivedKeyInfo>`
+
+Parameters:
+- `params`: `wasm.DeriveKeyFromSeedWithExtendedPathParams` (required)
+  - Type declarations: [`wasm.DeriveKeyFromSeedWithExtendedPathParams`](TYPE_REFERENCE.md#type-derivekeyfromseedwithextendedpathparams)
+  - `mnemonic`: `string` (required)
+  - `passphrase`: `string` (optional)
+  - `path`: `string` (required)
+  - `network`: `string` (required)
+
+Returns:
+
+- `Promise<wasm.DerivedKeyInfo>`
+  - Type declarations: [`wasm.DerivedKeyInfo`](TYPE_REFERENCE.md#type-derivedkeyinfo)
+
+Example:
+```javascript
+import { wallet } from '@dashevo/evo-sdk';
+const keyInfo = await wallet.deriveKeyFromSeedWithExtendedPath({
+  mnemonic: 'your seed phrase here …',
+  path: "m/44'/1'/0'",
+  network: 'testnet',
+});
+console.log(keyInfo.xpub);
+```
+
+**Derive DashPay Contact Key** - `wallet.deriveDashpayContactKey`
+*Derive a DIP15 DashPay contact payment key for a sender/receiver identity pair. The network comes from the site's network selector.*
+
+Signature: `deriveDashpayContactKey(params: wasm.DeriveDashpayContactKeyParams): Promise<wasm.DashpayContactKeyInfo>`
+
+Parameters:
+- `params`: `wasm.DeriveDashpayContactKeyParams` (required)
+  - Type declarations: [`wasm.DeriveDashpayContactKeyParams`](TYPE_REFERENCE.md#type-derivedashpaycontactkeyparams)
+  - `mnemonic`: `string` (required)
+  - `passphrase`: `string` (optional)
+  - `senderIdentityId`: `IdentifierLike` (required)
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `receiverIdentityId`: `IdentifierLike` (required)
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `account`: `number` (required)
+  - `addressIndex`: `number` (required)
+  - `network`: `string` (required)
+
+Returns:
+
+- `Promise<wasm.DashpayContactKeyInfo>`
+  - Type declarations: [`wasm.DashpayContactKeyInfo`](TYPE_REFERENCE.md#type-dashpaycontactkeyinfo)
+
+Example:
+```javascript
+import { wallet } from '@dashevo/evo-sdk';
+const contactKey = await wallet.deriveDashpayContactKey({
+  mnemonic: 'your seed phrase here …',
+  senderIdentityId: '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk',
+  receiverIdentityId: 'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec',
+  account: 0,
+  addressIndex: 0,
+  network: 'testnet',
+});
+```
+
+**BIP44 Derivation Path (Mainnet)** - `wallet.derivationPathBip44Mainnet`
+*Build the BIP44 path m/44'/5'/account'/change/index. The coin type is fixed by the method; the network selector does not affect this operation.*
+
+Signature: `derivationPathBip44Mainnet(account: number, change: number, index: number): Promise<wasm.DerivationPathInfo>`
+
+Parameters:
+- `account`: `number` (required)
+
+- `change`: `number` (required)
+
+- `index`: `number` (required)
+
+Returns:
+
+- `Promise<wasm.DerivationPathInfo>`
+  - Type declarations: [`wasm.DerivationPathInfo`](TYPE_REFERENCE.md#type-derivationpathinfo)
+
+Example:
+```javascript
+import { wallet } from '@dashevo/evo-sdk';
+const pathInfo = await wallet.derivationPathBip44Mainnet(0, 0, 0);
+```
+
+**BIP44 Derivation Path (Testnet)** - `wallet.derivationPathBip44Testnet`
+*Build the BIP44 path m/44'/1'/account'/change/index. The coin type is fixed by the method; the network selector does not affect this operation.*
+
+Signature: `derivationPathBip44Testnet(account: number, change: number, index: number): Promise<wasm.DerivationPathInfo>`
+
+Parameters:
+- `account`: `number` (required)
+
+- `change`: `number` (required)
+
+- `index`: `number` (required)
+
+Returns:
+
+- `Promise<wasm.DerivationPathInfo>`
+  - Type declarations: [`wasm.DerivationPathInfo`](TYPE_REFERENCE.md#type-derivationpathinfo)
+
+Example:
+```javascript
+import { wallet } from '@dashevo/evo-sdk';
+const pathInfo = await wallet.derivationPathBip44Testnet(0, 0, 0);
+```
+
+**DIP9 Derivation Path (Mainnet)** - `wallet.derivationPathDip9Mainnet`
+*Build a DIP9 feature path m/9'/5'/featureType'/account/index. The coin type is fixed by the method; the network selector does not affect this operation.*
+
+Signature: `derivationPathDip9Mainnet(featureType: number, account: number, index: number): Promise<wasm.DerivationPathInfo>`
+
+Parameters:
+- `featureType`: `number` (required)
+
+- `account`: `number` (required)
+
+- `index`: `number` (required)
+
+Returns:
+
+- `Promise<wasm.DerivationPathInfo>`
+  - Type declarations: [`wasm.DerivationPathInfo`](TYPE_REFERENCE.md#type-derivationpathinfo)
+
+Example:
+```javascript
+import { wallet } from '@dashevo/evo-sdk';
+const pathInfo = await wallet.derivationPathDip9Mainnet(5, 0, 0);
+```
+
+**DIP9 Derivation Path (Testnet)** - `wallet.derivationPathDip9Testnet`
+*Build a DIP9 feature path m/9'/1'/featureType'/account/index. The coin type is fixed by the method; the network selector does not affect this operation.*
+
+Signature: `derivationPathDip9Testnet(featureType: number, account: number, index: number): Promise<wasm.DerivationPathInfo>`
+
+Parameters:
+- `featureType`: `number` (required)
+
+- `account`: `number` (required)
+
+- `index`: `number` (required)
+
+Returns:
+
+- `Promise<wasm.DerivationPathInfo>`
+  - Type declarations: [`wasm.DerivationPathInfo`](TYPE_REFERENCE.md#type-derivationpathinfo)
+
+Example:
+```javascript
+import { wallet } from '@dashevo/evo-sdk';
+const pathInfo = await wallet.derivationPathDip9Testnet(5, 0, 0);
+```
+
+**DIP13 Identity Path (Mainnet)** - `wallet.derivationPathDip13Mainnet`
+*Build the DIP13 HD identity key path m/9'/5'/account'. The coin type is fixed by the method; the network selector does not affect this operation.*
+
+Signature: `derivationPathDip13Mainnet(account: number): Promise<wasm.Dip13DerivationPathInfo>`
+
+Parameters:
+- `account`: `number` (required)
+
+Returns:
+
+- `Promise<wasm.Dip13DerivationPathInfo>`
+  - Type declarations: [`wasm.Dip13DerivationPathInfo`](TYPE_REFERENCE.md#type-dip13derivationpathinfo)
+
+Example:
+```javascript
+import { wallet } from '@dashevo/evo-sdk';
+const pathInfo = await wallet.derivationPathDip13Mainnet(0);
+```
+
+**DIP13 Identity Path (Testnet)** - `wallet.derivationPathDip13Testnet`
+*Build the DIP13 HD identity key path m/9'/1'/account'. The coin type is fixed by the method; the network selector does not affect this operation.*
+
+Signature: `derivationPathDip13Testnet(account: number): Promise<wasm.Dip13DerivationPathInfo>`
+
+Parameters:
+- `account`: `number` (required)
+
+Returns:
+
+- `Promise<wasm.Dip13DerivationPathInfo>`
+  - Type declarations: [`wasm.Dip13DerivationPathInfo`](TYPE_REFERENCE.md#type-dip13derivationpathinfo)
+
+Example:
+```javascript
+import { wallet } from '@dashevo/evo-sdk';
+const pathInfo = await wallet.derivationPathDip13Testnet(0);
+```
+
+**Derive Child Public Key** - `wallet.deriveChildPublicKey`
+*Derive a non-hardened child extended public key from an extended public key (xpub/tpub). Hardened children need the private key.*
+
+Signature: `deriveChildPublicKey(xpub: string, index: number, hardened: boolean): Promise<string>`
+
+Parameters:
+- `xpub`: `string` (required)
+
+- `index`: `number` (required)
+
+- `hardened`: `boolean` (required)
+
+Returns:
+
+- `Promise<string>`
+
+Example:
+```javascript
+import { wallet } from '@dashevo/evo-sdk';
+const childXpub = await wallet.deriveChildPublicKey('tpubDC5FSnBiZDMm…', 0, false);
+```
+
+**Extended Private to Public Key** - `wallet.xprvToXpub`
+*Convert an extended private key (xprv/tprv) to its extended public key (xpub/tpub).*
+
+Signature: `xprvToXpub(xprv: string): Promise<string>`
+
+Parameters:
+- `xprv`: `string` (required)
+
+Returns:
+
+- `Promise<string>`
+
+Example:
+```javascript
+import { wallet } from '@dashevo/evo-sdk';
+const xpub = await wallet.xprvToXpub('tprv8fPDJN9UQqg6…');
 ```
 
 ## Common Patterns

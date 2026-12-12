@@ -472,6 +472,37 @@ export class CurrentQuorumsInfo {
 }
 ```
 
+<a id="type-dashpaycontactkeyinfo"></a>
+## `DashpayContactKeyInfo`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class DashpayContactKeyInfo {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    static fromJSON(js: object): DashpayContactKeyInfo;
+    static fromObject(obj: object): DashpayContactKeyInfo;
+    toJSON(): any;
+    toObject(): any;
+    account: number;
+    addressIndex: number;
+    address: string;
+    dipStandard: string;
+    network: string;
+    path: string;
+    privateKeyHex: string;
+    privateKeyWif: string;
+    publicKey: string;
+    purpose: string;
+    receiverIdentity: string;
+    senderIdentity: string;
+    xprv: string;
+    xpub: string;
+}
+```
+
 <a id="type-datacontract"></a>
 ## `DataContract`
 
@@ -714,6 +745,154 @@ export interface DataContractHistoryQuery {
      * @default 0
      */
     startAtMs?: number;
+}
+```
+
+<a id="type-decryptdocumentpropertyoptions"></a>
+## `DecryptDocumentPropertyOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DecryptDocumentPropertyOptions {
+    /** The contract that declares the document's type. */
+    dataContract: DataContract;
+    /** The document holding the ciphertext; its type is `document.documentTypeName`. */
+    document: Document;
+    /** The property declaring `encryptedFor`. */
+    property: string;
+    /** The private half of the recipient's key, the one `recipientKey` names. */
+    recipientPrivateKey: PrivateKey;
+    /** The sender's key, the one `senderKey` names (see `encryptedPropertyEnvelope`). */
+    senderKey: IdentityPublicKey;
+}
+```
+
+<a id="type-derivationpathinfo"></a>
+## `DerivationPathInfo`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class DerivationPathInfo {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    static fromJSON(js: object): DerivationPathInfo;
+    static fromObject(obj: object): DerivationPathInfo;
+    toJSON(): any;
+    toObject(): any;
+    account: number;
+    change: number;
+    coinType: number;
+    index: number;
+    path: string;
+    purpose: number;
+}
+```
+
+<a id="type-derivedashpaycontactkeyparams"></a>
+## `DeriveDashpayContactKeyParams`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DeriveDashpayContactKeyParams {
+    mnemonic: string;
+    passphrase?: string;
+    senderIdentityId: IdentifierLike;
+    receiverIdentityId: IdentifierLike;
+    account: number;
+    addressIndex: number;
+    network: string;
+}
+```
+
+<a id="type-derivekeyfromseedphraseparams"></a>
+## `DeriveKeyFromSeedPhraseParams`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DeriveKeyFromSeedPhraseParams {
+    mnemonic: string;
+    passphrase?: string;
+    network: string;
+}
+```
+
+<a id="type-derivekeyfromseedwithextendedpathparams"></a>
+## `DeriveKeyFromSeedWithExtendedPathParams`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DeriveKeyFromSeedWithExtendedPathParams {
+    mnemonic: string;
+    passphrase?: string;
+    path: string;
+    network: string;
+}
+```
+
+<a id="type-derivekeyfromseedwithpathparams"></a>
+## `DeriveKeyFromSeedWithPathParams`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DeriveKeyFromSeedWithPathParams {
+    mnemonic: string;
+    passphrase?: string;
+    path: string;
+    network: string;
+}
+```
+
+<a id="type-derivedkeyinfo"></a>
+## `DerivedKeyInfo`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class DerivedKeyInfo {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    static fromJSON(js: object): DerivedKeyInfo;
+    static fromObject(obj: object): DerivedKeyInfo;
+    toJSON(): any;
+    toObject(): any;
+    address: string;
+    network: string;
+    path: string;
+    privateKeyHex: string;
+    privateKeyWif: string;
+    publicKey: string;
+    xprv: string;
+    xpub: string;
+}
+```
+
+<a id="type-dip13derivationpathinfo"></a>
+## `Dip13DerivationPathInfo`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class Dip13DerivationPathInfo {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    static fromJSON(js: object): Dip13DerivationPathInfo;
+    static fromObject(obj: object): Dip13DerivationPathInfo;
+    toJSON(): any;
+    toObject(): any;
+    account: number;
+    coinType: number;
+    description: string;
+    path: string;
+    purpose: number;
 }
 ```
 
@@ -1591,6 +1770,77 @@ export interface DpnsUsernamesQuery {
      * @default 10
      */
     limit?: number;
+}
+```
+
+<a id="type-encryptdocumentpropertyoptions"></a>
+## `EncryptDocumentPropertyOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface EncryptDocumentPropertyOptions {
+    /** The contract that declares the document type. */
+    dataContract: DataContract;
+    /** The document type. */
+    documentTypeName: string;
+    /** The property declaring `encryptedFor`, such as `encryptedMessage`; dotted when nested. */
+    property: string;
+    /** The message. A string is encoded as UTF-8. */
+    plaintext: Uint8Array | string;
+    /** The writer's key; its id goes into the declaration's `senderKey` property. */
+    senderKey: IdentityPublicKey;
+    /** The private half of `senderKey`. */
+    senderPrivateKey: PrivateKey;
+    /** The recipient's key; its id goes into the declaration's `recipientKey` property. */
+    recipientKey: IdentityPublicKey;
+}
+```
+
+<a id="type-encryptedpropertyenvelope"></a>
+## `EncryptedPropertyEnvelope`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class EncryptedPropertyEnvelope {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * The identity the bytes are encrypted for.
+     */
+    readonly recipientId: Identifier;
+    /**
+     * The id of the recipient's key, from the declaration's `recipientKey` property.
+     */
+    readonly recipientKeyId: number;
+    /**
+     * The identity whose key `senderKeyId` names: the document owner, the writer that
+     * encrypted the bytes. A document whose owner may have changed since (transferred or
+     * sold) is refused rather than given a sender that did not encrypt it.
+     */
+    readonly senderId: Identifier;
+    /**
+     * The id of the sender's key, from the declaration's `senderKey` property.
+     */
+    readonly senderKeyId: number;
+}
+```
+
+<a id="type-encryptedpropertyenvelopeoptions"></a>
+## `EncryptedPropertyEnvelopeOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface EncryptedPropertyEnvelopeOptions {
+    /** The contract that declares the document's type. */
+    dataContract: DataContract;
+    /** The document; its type is `document.documentTypeName`. */
+    document: Document;
+    /** The property declaring `encryptedFor`. */
+    property: string;
 }
 ```
 
@@ -3013,6 +3263,29 @@ Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
 export type NetworkLike = Network | "mainnet" | "testnet" | "devnet" | "regtest" | 0 | 1 | 2 | 3;
 ```
 
+<a id="type-pathderivedkeyinfo"></a>
+## `PathDerivedKeyInfo`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class PathDerivedKeyInfo {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    static fromJSON(js: object): PathDerivedKeyInfo;
+    static fromObject(obj: object): PathDerivedKeyInfo;
+    toJSON(): any;
+    toObject(): any;
+    address: string;
+    network: string;
+    path: string;
+    privateKeyHex: string;
+    privateKeyWif: string;
+    publicKey: string;
+}
+```
+
 <a id="type-pathelement"></a>
 ## `PathElement`
 
@@ -3219,6 +3492,87 @@ export class PrefundedSpecializedBalance {
     toObject(): any;
     readonly balance: bigint;
     readonly identityId: Identifier;
+}
+```
+
+<a id="type-prefundedvotingbalance"></a>
+## `PrefundedVotingBalance`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class PrefundedVotingBalance {
+    free(): void;
+    [Symbol.dispose](): void;
+    constructor(options: PrefundedVotingBalanceOptions);
+    readonly credits: bigint;
+    readonly indexName: string;
+    static readonly __struct: string;
+    readonly __type: string;
+}
+```
+
+<a id="type-privatecontactrequestfields"></a>
+## `PrivateContactRequestFields`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface PrivateContactRequestFields {
+    /** The DIP-15 account reference of the sender's account the recipient pays to. */
+    accountReference: number;
+    /** The 69-byte DIP-15 compact extended public key the recipient pays to. */
+    extendedPublicKey: Uint8Array;
+    /** At most 63 UTF-8 bytes. */
+    accountLabel?: string;
+    /** A DIP-15 auto-accept proof, 38 to 102 bytes. */
+    autoAcceptProof?: Uint8Array;
+    /** The 43-byte Orchard address the recipient pays this contact to privately. */
+    shieldedAddress?: Uint8Array;
+}
+```
+
+<a id="type-privatecontactrequestscanrecipient"></a>
+## `PrivateContactRequestScanRecipient`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface PrivateContactRequestScanRecipient {
+    identityId: Identifier | Uint8Array | string;
+    /** Its DECRYPTION and ENCRYPTION keys, tried in this order. */
+    keys: { keyId: number; privateKey: PrivateKey }[];
+}
+```
+
+<a id="type-privatecontactrequestscanresult"></a>
+## `PrivateContactRequestScanResult`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface PrivateContactRequestScanResult {
+    received: ReceivedPrivateContactRequest[];
+    sent: SentPrivateContactRequest[];
+    rejected: RejectedPrivateContactRequest[];
+    /** The position to scan from next, once what the page held is stored. */
+    nextPosition: bigint;
+    totalCount: bigint;
+    /** Whether the scan reached the store's last entry. */
+    isComplete: boolean;
+}
+```
+
+<a id="type-privatecontactrequestscansender"></a>
+## `PrivateContactRequestScanSender`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface PrivateContactRequestScanSender {
+    identityId: Identifier | Uint8Array | string;
+    /** Each DashPay encryption key it has used, disabled ones included. */
+    encryptionKeys: { keyId: number; privateKey: PrivateKey }[];
 }
 ```
 
@@ -3473,6 +3827,71 @@ export class RewardDistributionMoment {
      * Returns the timestamp in ms (only valid when type is "time")
      */
     readonly timestampMs: bigint | undefined;
+}
+```
+
+<a id="type-scanprivatecontactrequestsoptions"></a>
+## `ScanPrivateContactRequestsOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ScanPrivateContactRequestsOptions {
+    /** The position to read from: 0, then the `nextPosition` of the previous scan. */
+    startPosition: bigint | number;
+    recipients?: PrivateContactRequestScanRecipient[];
+    senders?: PrivateContactRequestScanSender[];
+}
+```
+
+<a id="type-sealprivatecontactrequestoptions"></a>
+## `SealPrivateContactRequestOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface SealPrivateContactRequestOptions {
+    /** The sending identity. */
+    senderIdentity: Identity;
+    /**
+     * The id of its enabled ECDSA_SECP256K1 ENCRYPTION key, which the entry names: the pair's
+     * shared key and the sender's outgoing viewing key are derived from it.
+     */
+    senderEncryptionKeyId: number;
+    /** That key's private key. */
+    senderEncryptionPrivateKey: PrivateKey;
+    /**
+     * The signer the sender signs its transitions with. It signs the request with the first of
+     * the sender's enabled AUTHENTICATION keys at HIGH or CRITICAL that it holds.
+     */
+    signer: IdentitySigner;
+    /** The recipient identity. */
+    recipientIdentity: Identity;
+    /** The id of its enabled ECDSA_SECP256K1 DECRYPTION or ENCRYPTION key to seal to. */
+    recipientKeyId: number;
+    request: PrivateContactRequestFields;
+}
+```
+
+<a id="type-seedphrasekeyinfo"></a>
+## `SeedPhraseKeyInfo`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class SeedPhraseKeyInfo {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    static fromJSON(js: object): SeedPhraseKeyInfo;
+    static fromObject(obj: object): SeedPhraseKeyInfo;
+    toJSON(): any;
+    toObject(): any;
+    address: string;
+    network: string;
+    privateKeyHex: string;
+    privateKeyWif: string;
+    publicKey: string;
 }
 ```
 
@@ -6285,6 +6704,78 @@ export class PlatformAddress {
     readonly isP2sh: boolean;
     static readonly __struct: string;
     readonly __type: string;
+}
+```
+
+<a id="type-prefundedvotingbalanceoptions"></a>
+## `PrefundedVotingBalanceOptions`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface PrefundedVotingBalanceOptions {
+    indexName: string;
+    credits: bigint;
+}
+```
+
+<a id="type-receivedprivatecontactrequest"></a>
+## `ReceivedPrivateContactRequest`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ReceivedPrivateContactRequest {
+    position: bigint;
+    blockHeight: bigint;
+    blockTimeMs: bigint;
+    recipientId: Uint8Array;
+    recipientKeyId: number;
+    senderId: Uint8Array;
+    /** The sender's encryption key it names. */
+    senderKeyId: number;
+    /** A copy of the entry appended again has the same commitment. */
+    commitment: Uint8Array;
+    request: PrivateContactRequestFields;
+}
+```
+
+<a id="type-rejectedprivatecontactrequest"></a>
+## `RejectedPrivateContactRequest`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface RejectedPrivateContactRequest {
+    position: bigint;
+    blockHeight: bigint;
+    /**
+     * `envelope`, `anonymousSender`, `notSigned`, `senderNotFound`, `senderKeyNotUsable`,
+     * `senderNotAuthenticated`, `recipientKeyNotUsable`, `invalidRequest` or `duplicate`.
+     */
+    reason: string;
+    detail?: string;
+}
+```
+
+<a id="type-sentprivatecontactrequest"></a>
+## `SentPrivateContactRequest`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface SentPrivateContactRequest {
+    position: bigint;
+    blockHeight: bigint;
+    blockTimeMs: bigint;
+    senderId: Uint8Array;
+    /** The sender's encryption key it names. */
+    senderKeyId: number;
+    recipientId: Uint8Array;
+    /** The compressed recipient key it is sealed to. */
+    recipientPublicKey: Uint8Array;
+    commitment: Uint8Array;
+    request: PrivateContactRequestFields;
 }
 ```
 

@@ -93,6 +93,32 @@ WALLET_TEST_DATA = {
 }
 
 
+# Shared setup for the runnable encryptedFor examples: DashPay's contactRequest
+# declares `encryptedFor` on encryptedAccountLabel; fresh throwaway keys stand
+# in for the sender ENCRYPTION and recipient DECRYPTION keys. The setup lines
+# start at the example's indentation so example() dedents them with the body.
+ENCRYPTED_FOR_SETUP = """
+            const { Document, IdentityPublicKey, PlatformVersion, PrivateKey } = await import('./dist/evo-sdk.module.js')
+            const dataContract = await sdk.contracts.fetch('Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7')
+            const [sender, recipient] = await wallet.generateKeyPairs('testnet', 2)
+            const toBase64 = hex => btoa(String.fromCharCode(...hex.match(/../g).map(b => parseInt(b, 16))))
+            const key = (id, purpose, pair) => IdentityPublicKey.fromJSON({
+                $formatVersion: '0', id, purpose, securityLevel: 2, type: 0, readOnly: false, data: toBase64(pair.publicKey)
+            }, PlatformVersion.latest())
+            const senderKey = key(2, 1, sender)
+            const recipientKey = key(1, 2, recipient)
+            const properties = await sdk.encryptedFor.encrypt({
+                dataContract, documentTypeName: 'contactRequest', property: 'encryptedAccountLabel',
+                // 16-31 UTF-8 bytes: the label's schema requires a 48-80 byte ciphertext.
+                plaintext: 'Savings for the holidays', senderKey, senderPrivateKey: PrivateKey.fromWIF(sender.privateKeyWif), recipientKey
+            })
+            const document = new Document({
+                properties: { ...properties, toUserId: 'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec' },
+                documentTypeName: 'contactRequest',
+                dataContractId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+                ownerId: 'HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA'
+            })"""
+
 def example(text: str) -> str:
     return textwrap.dedent(text).strip()
 
@@ -599,6 +625,65 @@ def evo_example_for_query(key: str, inputs: List[dict]):
             const nullifier = new Uint8Array(32);
             return await sdk.shielded.nullifiers([nullifier])
         """),
+        # SDK utilities (no broadcast). Examples that
+        # need SDK classes load them from the page's own bundle with a dynamic
+        # import, since the Run button only provides `sdk` and `wallet`.
+        'getDocumentContestFundToJoin': example(f"""
+            const {{ Document }} = await import('./dist/evo-sdk.module.js')
+            const document = new Document({{
+                properties: {{ label: 'alice', parentDomainName: 'dash' }},
+                documentTypeName: 'domain',
+                dataContractId: '{data['data_contract_id']}',
+                ownerId: '{data['identity_id']}'
+            }})
+            const fund = await sdk.documents.contestFundToJoin(document)
+            return fund ? {{ indexName: fund.indexName, credits: fund.credits }} : null
+        """),
+        'encryptDocumentProperty': example(ENCRYPTED_FOR_SETUP + """
+            return properties
+        """),
+        'decryptDocumentProperty': example(ENCRYPTED_FOR_SETUP + """
+            const bytes = await sdk.encryptedFor.decrypt({
+                dataContract, document, property: 'encryptedAccountLabel',
+                recipientPrivateKey: PrivateKey.fromWIF(recipient.privateKeyWif),
+                senderKey
+            })
+            return new TextDecoder().decode(bytes)
+        """),
+        'getEncryptedPropertyEnvelope': example(ENCRYPTED_FOR_SETUP + """
+            const envelope = await sdk.encryptedFor.envelope({ dataContract, document, property: 'encryptedAccountLabel' })
+            return {
+                recipientId: envelope.recipientId.toString(),
+                recipientKeyId: envelope.recipientKeyId,
+                senderId: envelope.senderId.toString(),
+                senderKeyId: envelope.senderKeyId
+            }
+        """),
+        'sealPrivateContactRequest': example("""
+            // Throwaway, unregistered identities built from fresh keys.
+            const { Identity, IdentitySigner, PrivateKey } = await import('./dist/evo-sdk.module.js')
+            const toBase64 = hex => btoa(String.fromCharCode(...hex.match(/../g).map(b => parseInt(b, 16))))
+            const key = (id, purpose, securityLevel, pair) => ({
+                $formatVersion: '0', id, purpose, securityLevel, type: 0, readOnly: false, data: toBase64(pair.publicKey)
+            })
+            const [auth, enc, dec] = await wallet.generateKeyPairs('testnet', 3)
+            const senderIdentity = Identity.fromJSON({ $formatVersion: '0', id: 'HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA',
+                balance: 0, revision: 0, publicKeys: [key(0, 0, 0, auth), key(1, 0, 2, auth), key(2, 1, 2, enc)] })
+            const recipientIdentity = Identity.fromJSON({ $formatVersion: '0', id: 'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec',
+                balance: 0, revision: 0, publicKeys: [key(0, 0, 0, auth), key(1, 2, 2, dec)] })
+            const signer = new IdentitySigner()
+            signer.addKeyFromWif(auth.privateKeyWif)
+            const entry = await sdk.privateDocuments.sealContactRequest({
+                senderIdentity, senderEncryptionKeyId: 2, senderEncryptionPrivateKey: PrivateKey.fromWIF(enc.privateKeyWif),
+                signer, recipientIdentity, recipientKeyId: 1,
+                request: { accountReference: 0, extendedPublicKey: new Uint8Array(69) }
+            })
+            return { size: entry.length }
+        """),
+        'scanPrivateContactRequests': example("""
+            // With no keys the scan only reports the store position and count.
+            return await sdk.privateDocuments.scanContactRequests({ startPosition: 0n })
+        """),
         # Wallet helpers: package-level `wallet` namespace, runs locally in
         # wasm without a platform connection. Key material shown here is a
         # throwaway test fixture — never use it for real funds.
@@ -636,6 +721,63 @@ def evo_example_for_query(key: str, inputs: List[dict]):
         """),
         'walletSignMessage': example(f"""
             return await wallet.signMessage('Hello Dash', '{WALLET_TEST_DATA['private_key_wif_testnet']}')
+        """),
+        'walletDeriveKeyFromSeedPhrase': example(f"""
+            return await wallet.deriveKeyFromSeedPhrase({{ mnemonic: '{WALLET_TEST_DATA['mnemonic']}', network: 'testnet' }})
+        """),
+        'walletDeriveKeyFromSeedWithPath': example(f"""
+            return await wallet.deriveKeyFromSeedWithPath({{
+                mnemonic: '{WALLET_TEST_DATA['mnemonic']}',
+                path: "m/44'/1'/0'/0/0",
+                network: 'testnet'
+            }})
+        """),
+        'walletDeriveKeyFromSeedWithExtendedPath': example(f"""
+            return await wallet.deriveKeyFromSeedWithExtendedPath({{
+                mnemonic: '{WALLET_TEST_DATA['mnemonic']}',
+                path: "m/44'/1'/0'",
+                network: 'testnet'
+            }})
+        """),
+        'walletDeriveDashpayContactKey': example(f"""
+            return await wallet.deriveDashpayContactKey({{
+                mnemonic: '{WALLET_TEST_DATA['mnemonic']}',
+                senderIdentityId: '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk',
+                receiverIdentityId: 'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec',
+                account: 0,
+                addressIndex: 0,
+                network: 'testnet'
+            }})
+        """),
+        'walletDerivationPathBip44Mainnet': example("""
+            return await wallet.derivationPathBip44Mainnet(0, 0, 0)
+        """),
+        'walletDerivationPathBip44Testnet': example("""
+            return await wallet.derivationPathBip44Testnet(0, 0, 0)
+        """),
+        'walletDerivationPathDip9Mainnet': example("""
+            return await wallet.derivationPathDip9Mainnet(5, 0, 0)
+        """),
+        'walletDerivationPathDip9Testnet': example("""
+            return await wallet.derivationPathDip9Testnet(5, 0, 0)
+        """),
+        'walletDerivationPathDip13Mainnet': example("""
+            return await wallet.derivationPathDip13Mainnet(0)
+        """),
+        'walletDerivationPathDip13Testnet': example("""
+            return await wallet.derivationPathDip13Testnet(0)
+        """),
+        'walletDeriveChildPublicKey': example(f"""
+            const {{ xpub }} = await wallet.deriveKeyFromSeedWithExtendedPath({{
+                mnemonic: '{WALLET_TEST_DATA['mnemonic']}', path: "m/44'/1'/0'", network: 'testnet'
+            }})
+            return await wallet.deriveChildPublicKey(xpub, 0, false)
+        """),
+        'walletXprvToXpub': example(f"""
+            const {{ xprv }} = await wallet.deriveKeyFromSeedWithExtendedPath({{
+                mnemonic: '{WALLET_TEST_DATA['mnemonic']}', path: "m/44'/1'/0'", network: 'testnet'
+            }})
+            return await wallet.xprvToXpub(xprv)
         """),
     }
     return examples.get(key)

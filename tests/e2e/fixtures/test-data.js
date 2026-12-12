@@ -1117,6 +1117,127 @@ const testData = {
   orderByExamples: {
     createdAtDesc: [["$createdAt", "desc"]],
     createdAtAsc: [["$createdAt", "asc"]]
+  },
+
+  // HD derivation vectors for the BIP39 reference mnemonic (testData.wallet),
+  // produced by @dashevo/evo-sdk wallet.*. The m/44'/1'/0' account key pair is
+  // the well-known BIP44 testnet vector for this mnemonic.
+  walletDerivation: {
+    seedPhrase: {
+      // deriveKeyFromSeedPhrase uses the first 32 bytes of the BIP39 seed
+      privateKeyHex: '5eb00bbddcf069084889a8ab9155568165f5c453ccb85e70811aaed6f6da5fc1',
+      publicKey: '029058af2e7b6f0dc54d96925b80868515bf87f3158e95afce81927b3b772d5b24',
+      testnet: { privateKeyWif: 'cQkmA1Xde8p9Vqb6L9CHQp7uLXvUwQLcQsTBLgnzUmZG35728adQ', address: 'ydD2UREGvBAXRbjfSeA4pVZCNvAvxR9m24' },
+      mainnet: { privateKeyWif: 'XETh9Mv9WkkLPj8CyVP2YiordKteikrAiQecknfgJ2BMBV9wZCYs', address: 'XsaRTU9qUdWT5rp7snqfnU8r6dgZWYuCCa' },
+      // passphrase 'TREZOR' gives a different seed and so a different key
+      trezorTestnetAddress: 'yPbtVsYeHLE7yRHmd2yAVU3vjYTiwZEpXS'
+    },
+    bip44FirstAddress: {
+      path: "m/44'/1'/0'/0/0",
+      privateKeyWif: 'cV6NTLu255SZ5iCNkVHezNGDH5qv6CanJpgBPqYgJU13NNKJhRs1',
+      address: 'yRd4FhXfVGHXpsuZXPNkMrfD9GVj46pnjt'
+    },
+    bip44Account: {
+      path: "m/44'/1'/0'",
+      xprv: 'tprv8fPDJN9UQqg6pFsQsrVxTwHZmXLvHpfGGcsCA9rtnatUgVtBKxhtFeqiyaYKSWydunKpjhvgJf6PwTwgirwuCbFq8YKgpQiaVJf3JCrNmkR',
+      xpub: 'tpubDC5FSnBiZDMmhiuCmWAYsLwgLYrrT9rAqvTySfuCCrgsWz8wxMXUS9Tb9iVMvcRbvFcAHGkMD5Kx8koh4GquNGNTfohfk7pgjhaPCdXpoba',
+      // non-hardened children 0 and 1 of the account xpub
+      childXpub0: 'tpubDEQBfiy13hMZzGT4NWqNnaSWwVqYQ58kuu2pDYjkrf8F6DLKAprm8c65Pyh7PrzodXHtJuEXFu5yf6JbvYaL8rz7v28zapwbuzZzr7z4UvR',
+      childXpub1: 'tpubDEQBfiy13hMa13nu9JkAWEAMzDcx9eL9gdbEBZPQXWtZvqffJNC2h8phG5SEdWKGc33tNFLs3K154gm7W5XGx5sm4HmL5MZcHsg4pfCRGRw'
+    },
+    dashpayContact: {
+      senderIdentityId: '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk',
+      receiverIdentityId: 'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec',
+      path: "m/9'/1'/15'/0'/0x3ea88cc9622ec22d94db9e2e7a823be13c263d0328146ba80afec33b34ba81af/0xe668c659af66aee1e72c186dde7b5b7e0a1d712a09c40d5721f622bf53c53155/0",
+      privateKeyWif: 'cU24uKrBuAJMDiJDF1NPa7hgq8DDdktAm1pZJin2DDVELd3BKV6W',
+      address: 'yZ9T32FaH4STZ6E7J6Xqq2epHXjTKqJjHJ'
+    }
+  },
+
+  // Fixtures for SDK utilities and document builders that never broadcast.
+  // All key material is throwaway (private keys 0x11…11, 0x22…22, …) and the
+  // identities are synthetic, unregistered test values.
+  sdkUtilities: {
+    tokenId: {
+      contractId: 'ALybvzfcCwMs7sinDwmtumw17NneuW7RgFtFHgjKmF3A',
+      tokenPosition: 0,
+      expectedTokenId: 'Hqyu8WcRwXCTwbNxdga4CN5gsVEGc67wng4TFzceyLUv'
+    },
+    // DPNS drafts: a short label is contested, a long one is not.
+    contestFund: {
+      dataContractId: 'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec',
+      documentTypeName: 'domain',
+      ownerId: '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk',
+      contestedProperties: { label: 'fixturecoverage', parentDomainName: 'dash' },
+      expectedIndexName: 'parentNameAndLabel',
+      expectedCredits: '10000000000',
+      uncontestedProperties: { label: 'fixturecoverageverylong', parentDomainName: 'dash' }
+    },
+    encryptedFor: {
+      contract: {
+        $formatVersion: '1',
+        id: '9nzpvjVSStUrhkEs3eNHw2JYpcNoLh1MjmqW45QiyjSa',
+        ownerId: 'HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA',
+        version: 1,
+        documentSchemas: {
+          note: {
+            type: 'object',
+            properties: {
+              recipientId: { type: 'array', byteArray: true, minItems: 32, maxItems: 32, contentMediaType: 'application/x.dash.dpp.identifier', position: 0 },
+              message: {
+                type: 'array', byteArray: true, minItems: 32, maxItems: 4096, position: 1,
+                encryptedFor: { recipient: 'recipientId', recipientKey: 'recipientKeyIndex', senderKey: 'senderKeyIndex', scheme: 'ecdh-secp256k1-aes256-cbc' }
+              },
+              senderKeyIndex: { type: 'integer', minimum: 0, maximum: 4294967295, position: 2 },
+              recipientKeyIndex: { type: 'integer', minimum: 0, maximum: 4294967295, position: 3 }
+            },
+            required: ['recipientId', 'message', 'senderKeyIndex', 'recipientKeyIndex'],
+            additionalProperties: false
+          }
+        }
+      },
+      documentTypeName: 'note',
+      property: 'message',
+      documentId: 'HV8wAH6R4t4zR6FdyBMTxPbNuxKnZciUJgV98ra1kNHY',
+      senderId: 'HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA',
+      recipientId: 'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec',
+      // ENCRYPTION key 3 of the sender, private key 0x11…11
+      senderKey: { id: 3, purpose: 1, securityLevel: 2, type: 0, data: 'A081W9y3zAr3KO88zrlhXZBoS7Wyyl+FmrDwtwQHWHGq' },
+      senderPrivateKeyWif: 'cN9spWsvaxA8taS7DFMxnk1yJD2gaF2PX1npuTpy3vuZFJdwavaw',
+      // DECRYPTION key 4 of the recipient, private key 0x22…22
+      recipientKey: { id: 4, purpose: 2, securityLevel: 2, type: 0, data: 'AkZtf8rlY+XLCaDRhwu1gDRIBGF4eaFJSc8iKF8brj8n' },
+      recipientPrivateKeyWif: 'cNj3zTdrLAMQtUhdFPPVJtRY7a3TdUF38ShW5MrJkVh1CVaeuEGU',
+      // Leading/trailing whitespace and non-ASCII must survive the round trip.
+      plaintext: '  Grüße from the e2e round trip  '
+    },
+    // Synthetic identities for sealing a private contact request (private keys
+    // 0x33…33 auth, 0x44…44 sender encryption, 0x55…55 recipient decryption,
+    // 0x66…66 recipient auth).
+    contactRequest: {
+      senderIdentity: {
+        $formatVersion: '0', id: 'HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA', balance: 0, revision: 0,
+        publicKeys: [
+          { $formatVersion: '0', id: 0, purpose: 0, securityLevel: 0, type: 0, readOnly: false, data: 'AjxyrdtP3wmvlPDJTX/pKjhqfnDPih2FkWOGuyU1x7Gx' },
+          { $formatVersion: '0', id: 1, purpose: 0, securityLevel: 2, type: 0, readOnly: false, data: 'AjxyrdtP3wmvlPDJTX/pKjhqfnDPih2FkWOGuyU1x7Gx' },
+          { $formatVersion: '0', id: 2, purpose: 1, securityLevel: 2, type: 0, readOnly: false, data: 'AywLfPlTJKB9BTmLJAF03Awr5ETZaxWapsf3seZoaAmR' }
+        ]
+      },
+      recipientIdentity: {
+        $formatVersion: '0', id: 'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec', balance: 0, revision: 0,
+        publicKeys: [
+          { $formatVersion: '0', id: 0, purpose: 0, securityLevel: 0, type: 0, readOnly: false, data: 'A1q0aJ5ACkoWDPAc1EcwhFpUdo34VH3N8HPZZPEJ8Yww' },
+          { $formatVersion: '0', id: 1, purpose: 2, securityLevel: 2, type: 0, readOnly: false, data: 'AprCAzXrOHaNIFK+HbvDyPYXhAdFjlHmtK0i8dkXWIlb' }
+        ]
+      },
+      senderEncryptionKeyId: 2,
+      senderEncryptionPrivateKeyWif: 'cPsQLM9hpajxtHEfKfSYMBEfkJ51jvgLMJWrR9tz9dFu6sWhAEFf',
+      signingPrivateKeyWif: 'cPJEAQPn5NYgtNy9HXR1q2q6vw4EghTgjscBFFseT4UT9gbpoDY9',
+      recipientKeyId: 1,
+      accountReference: 0,
+      extendedPublicKeyHex: '00' + '07'.repeat(68),
+      // DashPay's privateContactRequest entry size
+      expectedEntrySize: 589
+    }
   }
 };
 
