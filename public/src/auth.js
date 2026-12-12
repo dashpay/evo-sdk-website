@@ -1,3 +1,4 @@
+import { MAX_KEY_ID } from './auth-preview.js';
 import { TRANSITION_AUTH_REQUIREMENTS } from './definitions.js';
 import { elements } from './state.js';
 import {
@@ -115,6 +116,12 @@ export function updateAuthInputsVisibility(auth) {
   if (elements.privateKeyInput) {
     elements.privateKeyInput.required = !!(auth?.privateKey?.required);
   }
+  // Only advertise the :keyId suffix where collectAuthArgs accepts it.
+  if (elements.privateKeyLabel) {
+    elements.privateKeyLabel.textContent = auth?.privateKey?.allowKeyId
+      ? 'Private Key (WIF or hex, optionally with :keyId)'
+      : 'Private Key (WIF or hex)';
+  }
 
   if (elements.authenticationInputs) {
     elements.authenticationInputs.style.display = (showIdentity || showAssetLock || showPrivateKey) ? 'block' : 'none';
@@ -174,9 +181,11 @@ export function collectAuthArgs(requirements) {
           if (!keyValue) {
             throw new Error('Private key is required before specifying a key ID.');
           }
-          const parsed = Number(suffix);
-          if (!Number.isInteger(parsed) || parsed < 0) {
-            throw new Error('Key ID suffix must be a non-negative integer.');
+          // Key IDs are u32 at the WASM boundary, where larger values wrap
+          // silently to a different key, so reject anything out of range.
+          const parsed = /^\d+$/.test(suffix) ? Number(suffix) : NaN;
+          if (!Number.isInteger(parsed) || parsed > MAX_KEY_ID) {
+            throw new Error(`Key ID suffix must be an integer from 0 to ${MAX_KEY_ID}.`);
           }
           keyIdValue = parsed;
         }

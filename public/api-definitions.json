@@ -2145,7 +2145,15 @@
               "type": "textarea",
               "label": "Keys to Add (JSON array)",
               "required": false,
-              "placeholder": "[{\"keyType\":\"ECDSA_HASH160\",\"purpose\":\"AUTHENTICATION\",\"data\":\"base64_key_data\"}]"
+              "placeholder": "[{\"purpose\":\"AUTHENTICATION\",\"securityLevel\":\"HIGH\",\"keyType\":\"ECDSA_SECP256K1\",\"totalBudget\":\"1000000\"}]",
+              "help": "Sign the update with the identity's MASTER WIF. Each new key needs a purpose, securityLevel, and keyType (ECDSA_SECP256K1 or ECDSA_HASH160). Platform assigns new key IDs in order after the identity's highest existing key ID, so keyId is optional; if you include it, it must match the assigned ID. Put each new key's private key in the separate private keys field, not in this JSON. Optional fields include isReadOnly (boolean) and contractBounds ({ \"$type\": \"singleContract\", \"id\": \"BASE58_CONTRACT_ID\" }). Bounds may also use documentType (with documentTypeName) or contractGroup (protocol 14+). On protocol 14+, AUTHENTICATION keys below MASTER can set totalBudget (credits) and expiresAt (Unix time in milliseconds). Use decimal strings for these limits."
+            },
+            {
+              "name": "addPublicKeyWifs",
+              "type": "password",
+              "label": "Private Keys for Keys to Add (WIF, comma-separated, same order)",
+              "required": false,
+              "help": "One compressed WIF per key to add, in the same order as the JSON array. ECDSA_SECP256K1 keys sign their own registration; ECDSA_HASH160 keys use the WIF only to derive the key hash."
             },
             {
               "name": "disablePublicKeys",
@@ -2155,7 +2163,8 @@
               "placeholder": "2,3,5"
             }
           ],
-          "sdk_method": "identities.update"
+          "sdk_method": "identities.update",
+          "sdk_example": "import { IdentityPublicKeyInCreation, IdentitySigner, PrivateKey } from '@dashevo/evo-sdk';\nconst identity = await sdk.identities.fetch(identityId);\nconst signer = new IdentitySigner();\nsigner.addKeyFromWif(privateKeyWif);\nconst newKey = PrivateKey.fromWIF(newKeyWif);\nif (newKey.getPublicKey().toBytes().length !== 33) throw new Error('Use a compressed WIF');\nsigner.addKey(newKey); // ECDSA_SECP256K1 keys sign their own registration\n// Platform assigns new key IDs in order after the identity's highest key ID.\nconst keyId = Math.max(0, ...identity.publicKeys.map(key => key.keyId)) + 1;\nconst addPublicKeys = [new IdentityPublicKeyInCreation({\n  keyId,\n  purpose: 'AUTHENTICATION',\n  securityLevel: 'HIGH',\n  keyType: 'ECDSA_SECP256K1',\n  data: newKey.getPublicKey().toBytes(),\n  totalBudget: BigInt(totalBudget),\n})];\nawait sdk.identities.update({ identity, addPublicKeys, signer });"
         },
         "identityCreditTransfer": {
           "label": "Identity Credit Transfer",

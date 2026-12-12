@@ -36,7 +36,7 @@ beforeAll(async () => {
 });
 
 function identity() {
-  const identityKey = { id: 3, securityLevel: 'HIGH' };
+  const identityKey = { keyId: 3, securityLevel: 'HIGH' };
   return {
     id: 'identity-id',
     publicKeys: [identityKey],

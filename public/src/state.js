@@ -27,6 +27,7 @@ export const elements = {
   assetLockProofInput: assetLockProofInputEl,
   privateKeyInput: privateKeyInputEl,
   privateKeyGroup: privateKeyInputEl?.closest('.input-group') || null,
+  privateKeyLabel: privateKeyInputEl?.closest('.input-group')?.querySelector('label') || null,
   queryInputs: document.getElementById('queryInputs'),
   queryTitle: document.getElementById('queryTitle'),
   dynamicInputs: document.getElementById('dynamicInputs'),

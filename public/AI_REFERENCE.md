@@ -2225,15 +2225,24 @@ Returns:
 
 Example:
 ```javascript
-import { IdentitySigner } from '@dashevo/evo-sdk';
-
-const identity = await sdk.identities.fetch("<identityId>");
-if (!identity) throw new Error('Identity not found');
+import { IdentityPublicKeyInCreation, IdentitySigner, PrivateKey } from '@dashevo/evo-sdk';
+const identity = await sdk.identities.fetch(identityId);
 const signer = new IdentitySigner();
 signer.addKeyFromWif(privateKeyWif);
-
-const disabledKeyIds = disablePublicKeys?.split(',').map(value => Number(value.trim()));
-await sdk.identities.update({ identity, addPublicKeys, disablePublicKeys: disabledKeyIds, signer });
+const newKey = PrivateKey.fromWIF(newKeyWif);
+if (newKey.getPublicKey().toBytes().length !== 33) throw new Error('Use a compressed WIF');
+signer.addKey(newKey); // ECDSA_SECP256K1 keys sign their own registration
+// Platform assigns new key IDs in order after the identity's highest key ID.
+const keyId = Math.max(0, ...identity.publicKeys.map(key => key.keyId)) + 1;
+const addPublicKeys = [new IdentityPublicKeyInCreation({
+  keyId,
+  purpose: 'AUTHENTICATION',
+  securityLevel: 'HIGH',
+  keyType: 'ECDSA_SECP256K1',
+  data: newKey.getPublicKey().toBytes(),
+  totalBudget: BigInt(totalBudget),
+})];
+await sdk.identities.update({ identity, addPublicKeys, signer });
 ```
 
 **Identity Credit Transfer** - `identities.creditTransfer`
