@@ -406,7 +406,12 @@ test.describe('Query Categories and Types UI Tests', () => {
       'Group Queries',
       'System & Utility',
       'Platform Address Queries',
-      'Shielded Queries'
+      'Shielded Queries',
+      'Contract Groups',
+      'Contract Moderation',
+      'Decision Proposals',
+      'Moderation Charters',
+      'Private Documents'
     ];
 
     ensureExactOptions(categories, expected, 'Query categories');
@@ -435,7 +440,8 @@ test.describe('Query Categories and Types UI Tests', () => {
       'Get Identity Token Balances',
       'Get Token Balances for Identities',
       'Get Identity Token Info',
-      'Get Token Info for Identities'
+      'Get Token Info for Identities',
+      'Get Identity Keys Remaining Budgets'
     ];
 
     ensureExactOptions(queryTypes, expected, 'Identity query types');
@@ -452,7 +458,9 @@ test.describe('Query Categories and Types UI Tests', () => {
     const expected = [
       'Get Data Contract',
       'Get Data Contracts',
-      'Get Data Contract History'
+      'Get Data Contract History',
+      'Get Data Contracts By Range',
+      'Get Data Contracts Latest Versions'
     ];
 
     ensureExactOptions(queryTypes, expected, 'Data Contract query types');
@@ -472,7 +480,11 @@ test.describe('Query Categories and Types UI Tests', () => {
       'Get Document Count',
       'Get Document Sum',
       'Get Document Average',
-      'Get Document History'
+      'Get Document History',
+      'Get Ranked Documents',
+      'Get Documents Having',
+      'Get Chained Documents',
+      'Get Composite Documents'
     ];
 
     ensureExactOptions(queryTypes, expected, 'Document query types');
@@ -524,6 +536,7 @@ test.describe('Query Categories and Types UI Tests', () => {
       'Convert To Homograph Safe',
       'Validate Username Format',
       'Is Contested Username',
+      'Is Name Tombstoned',
     ];
 
     ensureExactOptions(operations, expected, 'DPNS validation operations');
@@ -654,7 +667,9 @@ test.describe('Query Categories and Types UI Tests', () => {
       'Get Contested Resource Vote State',
       'Get Voters for Identity',
       'Get Identity Votes',
-      'Get Vote Polls by End Date'
+      'Get Vote Polls by End Date',
+      'Get Yes/No Vote Poll State',
+      'Get Masternode Yes/No Vote'
     ];
 
     const missing = expected.filter(type => !queryTypes.includes(type));
@@ -709,5 +724,74 @@ test.describe('Query Categories and Types UI Tests', () => {
     expect(missing, `Missing: ${missing.join(', ')}`).toEqual([]);
     expect(unexpected, `Unexpected: ${unexpected.join(', ')}`).toEqual([]);
     expect(transitionTypes.length, 'Wrong number of transition types').toBe(expected.length);
+  });
+
+  // Read-only SDK coverage query categories
+  [
+    {
+      category: 'contractGroups',
+      label: 'Contract Groups',
+      expected: ['Get Contract Group Info', 'Get Contract Group Members', 'Get Contract Groups For Contract']
+    },
+    {
+      category: 'contractModeration',
+      label: 'Contract Moderation',
+      expected: [
+        'Get Moderation Status',
+        'Get Moderation Entries',
+        'Get Document Removals',
+        'Get Moderation Team Actions',
+        'Get Moderation Team Action Signers',
+        'Get Moderation Action Counts',
+        'Get Contract Fee Pots'
+      ]
+    },
+    {
+      category: 'decisionProposals',
+      label: 'Decision Proposals',
+      expected: [
+        'Get Decision Proposal',
+        'Get Decision Proposals By End Date',
+        'Get Decision Proposals By Owner',
+        'Get Decision Proposals',
+        'Get Decision Proposal Poll State',
+        'Get Masternode Decision Proposal Vote',
+        'Get Multiple-Choice Proposal',
+        'Get Multiple-Choice Proposals By Owner',
+        'Get Multiple-Choice Proposals',
+        'Get Multiple-Choice Proposal Vote Poll',
+        'Get Multiple-Choice Proposal Vote State',
+        'Get Multiple-Choice Proposal Kept Choice',
+        'Get Masternode Multiple-Choice Vote'
+      ]
+    },
+    {
+      category: 'moderationCharters',
+      label: 'Moderation Charters',
+      expected: [
+        'Get Seated Charter',
+        'Get Submitted Charter',
+        'Get Moderation Team',
+        'Get Submitted Charters',
+        'Get Join Requests',
+        'Get Pending Resignation Requests'
+      ]
+    },
+    {
+      category: 'privateDocuments',
+      label: 'Private Documents',
+      expected: ['Get Private Document Entries']
+    }
+  ].forEach(({ category, label, expected }) => {
+    test(`should populate ${label} query types correctly`, async () => {
+      await evoSdkPage.setOperationType('queries');
+      await evoSdkPage.setQueryCategory(category);
+
+      const queryTypes = filterPlaceholderOptions(
+        await evoSdkPage.getAvailableQueryTypes()
+      );
+
+      ensureExactOptions(queryTypes, expected, `${label} query types`);
+    });
   });
 });

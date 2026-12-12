@@ -76,6 +76,31 @@ TESTNET_TEST_DATA = {
     'platform_address': 'tdash1krt0z5hrcaphyuraxmk2h2ff8nyv5fmncsgf7evf',
 }
 
+# Testnet fixtures for the SDK coverage read examples (QA data; prefer
+# finished or stable records). Keep in sync with tests/e2e/fixtures/test-data.js.
+SDK_COVERAGE_TEST_DATA = {
+    'budget_identity_id': '2esYu1iWUUyF9cCidBBWDUYqpLBsw5afyJUKjATjLGkf',
+    'ranked_contract_id': '5Kucw9g9TsiSRXbns2mPumXKVkYW7jwVrTdjFuFhMEwU',
+    'top_post_id': '2jwhLDsxpLFUCAAHhFYY6bWNLu5wvMB9cEwMRnpYtCGU',
+    'post_author_id': '4VPNH3S1rpCryznciAPJgFYVhcx6YiTKqSPxvos9iris',
+    'tombstoned_name': 'qa-ka-t0mb-2611',
+    'contract_group_id': '9P6sbYpXKLsCGYCnQn1EifqXJtE9aeYeQq4mtUx18cHP',
+    'contract_group_member_id': 'GE83PfonUhL6H4q7hBNABEnkrJvwLPcbutWFG4gfBzeH',
+    'banlist_contract_id': 'xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq',
+    'banned_identity_id': '5T9NKrPoBWrEDgyGfSHqaqDSKeTkHMr3otusqaxGmbyP',
+    'team_action_contract_id': 'DUQpJN25coBYRiH9f1eX3BRKq4tdFEAijeuYjwVcF5HD',
+    'team_action_id': 'EQvrjC4rhCbjLnm6dVisYZQeLti31dC8Tu2ZfndZxgx6',
+    'elected_contract_id': '2t8D4GKrixvbqCxRBLovAY8V64T4u4qgseTykM1pu7Pp',
+    'elected_charter_id': '8aAqmttkkZQbsGvofp3JPWAntnXNvHMY8DJemZAcU9Um',
+    'submitted_charter_id': 'r8fQCVxZjfja9RAYbYWekmjdcvQkXNkoXkA3pjEDtHn',
+    'fee_pot_contract_id': '9Z5W23rzbMdwPBEn9e5pKKz6rmRVAkoCYDTWaqzLpWqS',
+    'yes_no_proposal_id': 'EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW',
+    'yes_no_owner_id': '2esYu1iWUUyF9cCidBBWDUYqpLBsw5afyJUKjATjLGkf',
+    'multiple_choice_proposal_id': '9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy',
+    'multiple_choice_owner_id': 'HTaFBYvWRR7mMmBktgsAWsuwsZircUKJk75XrDXRV9aJ',
+    'private_contract_id': 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+}
+
 # Namespaces exported at package level (not on the EvoSDK instance); their
 # examples and reference strings use `wallet.method()` instead of
 # `sdk.wallet.method()`. Keep in sync with NAMESPACE_FILES in
@@ -598,6 +623,231 @@ def evo_example_for_query(key: str, inputs: List[dict]):
             // Each nullifier must be exactly 32 bytes.
             const nullifier = new Uint8Array(32);
             return await sdk.shielded.nullifiers([nullifier])
+        """),
+        # SDK coverage reads. Fixture IDs are testnet QA data; see
+        # tests/e2e/fixtures/test-data.js for the matching E2E parameters.
+        'getIdentityKeysRemainingBudgets': example(f"""
+            // Map of key ID -> remaining budget in credits (null = no budget limit).
+            return await sdk.identities.keysRemainingBudgets('{SDK_COVERAGE_TEST_DATA['budget_identity_id']}', [6])
+        """),
+        'getDataContractsByRange': example("""
+            // With idsOnly every map value is undefined; the keys are the contract IDs.
+            const contracts = await sdk.contracts.getByRange({ limit: 5, idsOnly: true })
+            return [...contracts.keys()]
+        """),
+        'getDataContractsLatestVersions': example(f"""
+            const versions = await sdk.contracts.getLatestVersions({{
+                contractIds: ['{data['data_contract_id']}', '{data['token_contract_id']}']
+            }})
+            // Each value is a DataContractLatestVersion (undefined for an unknown ID).
+            return Object.fromEntries([...versions].map(([id, latest]) => [id, latest ? latest.version : null]))
+        """),
+        'getDocumentsRanked': example(f"""
+            // Most-liked posts: rank 'like' documents grouped by postId.
+            return await sdk.documents.ranked({{
+                dataContractId: '{SDK_COVERAGE_TEST_DATA['ranked_contract_id']}',
+                documentTypeName: 'like',
+                groupBy: 'postId',
+                aggregate: {{ type: 'count' }},
+                direction: 'desc',
+                limit: 3
+            }})
+        """),
+        'getDocumentsHaving': example(f"""
+            // Posts with at least two likes.
+            return await sdk.documents.having({{
+                dataContractId: '{SDK_COVERAGE_TEST_DATA['ranked_contract_id']}',
+                documentTypeName: 'like',
+                groupBy: 'postId',
+                aggregate: {{ type: 'count' }},
+                having: {{ operator: '>=', value: 2 }},
+                direction: 'desc',
+                limit: 10
+            }})
+        """),
+        'getDocumentsChained': example(f"""
+            // The likes of one post (inner), joined to the post they refer to (outer).
+            return await sdk.documents.chained({{
+                dataContractId: '{SDK_COVERAGE_TEST_DATA['ranked_contract_id']}',
+                innerDocumentType: 'like',
+                where: [['postId', '==', '{SDK_COVERAGE_TEST_DATA['top_post_id']}']],
+                innerLimit: 5,
+                joinProperty: 'postId',
+                outerDocumentType: 'post'
+            }})
+        """),
+        'getDocumentsComposite': example(f"""
+            // A page of one author's posts plus a like count per post.
+            return await sdk.documents.composite({{
+                dataContractId: '{SDK_COVERAGE_TEST_DATA['ranked_contract_id']}',
+                documentType: 'post',
+                where: [['live', '==', 1], ['mod', '==', null], ['$ownerId', '==', '{SDK_COVERAGE_TEST_DATA['post_author_id']}']],
+                orderBy: [['$createdAt', 'desc']],
+                limit: 3,
+                subQueries: [{{ documentType: 'like', kind: 'counts', bind: {{ sourceProperty: '$id', field: 'postId' }} }}]
+            }})
+        """),
+        'dpnsIsNameTombstoned': example(f"""
+            return await sdk.dpns.isNameTombstoned('{SDK_COVERAGE_TEST_DATA['tombstoned_name']}')
+        """),
+        'getYesNoVotePollState': example(f"""
+            // Takes a VotePoll instance: either VotePoll.fromJSON({{ $type: 'yesNoVotePoll', ... }})
+            // or, as here, the votePoll of a decision proposal's poll state.
+            const {{ votePoll }} = await sdk.decisionProposals.pollState('{SDK_COVERAGE_TEST_DATA['yes_no_proposal_id']}')
+            return await sdk.voting.yesNoVotePollState(votePoll)
+        """),
+        'getMasternodeYesNoVote': example(f"""
+            // undefined when the masternode has not voted in this poll.
+            const {{ votePoll }} = await sdk.decisionProposals.pollState('{SDK_COVERAGE_TEST_DATA['yes_no_proposal_id']}')
+            return await sdk.voting.masternodeYesNoVote('{data['pro_tx_hash']}', votePoll)
+        """),
+        'getContractGroupInfo': example(f"""
+            return await sdk.contractGroups.info('{SDK_COVERAGE_TEST_DATA['contract_group_id']}')
+        """),
+        'getContractGroupMembers': example(f"""
+            return await sdk.contractGroups.members({{
+                contractGroupId: '{SDK_COVERAGE_TEST_DATA['contract_group_id']}',
+                kind: 'contracts',
+                limit: 10
+            }})
+        """),
+        'getContractGroupsForContract': example(f"""
+            return await sdk.contractGroups.forContract('{SDK_COVERAGE_TEST_DATA['contract_group_member_id']}')
+        """),
+        'getContractModerationStatus': example(f"""
+            // The contract must be moderated.
+            return await sdk.contracts.moderationStatus({{
+                contractId: '{SDK_COVERAGE_TEST_DATA['banlist_contract_id']}',
+                identityId: '{SDK_COVERAGE_TEST_DATA['banned_identity_id']}'
+            }})
+        """),
+        'getContractModerationEntries': example(f"""
+            return await sdk.contracts.moderationEntries({{
+                contractId: '{SDK_COVERAGE_TEST_DATA['banlist_contract_id']}',
+                list: 'banlist',
+                limit: 10
+            }})
+        """),
+        'getContractDocumentRemovals': example(f"""
+            return await sdk.contracts.documentRemovals({{
+                contractId: '{SDK_COVERAGE_TEST_DATA['team_action_contract_id']}',
+                documentTypeName: 'post',
+                limit: 10
+            }})
+        """),
+        'getContractTeamActions': example(f"""
+            return await sdk.contracts.teamActions({{
+                contractId: '{SDK_COVERAGE_TEST_DATA['team_action_contract_id']}',
+                status: 'closed',
+                limit: 10
+            }})
+        """),
+        'getContractTeamActionSigners': example(f"""
+            return await sdk.contracts.teamActionSigners({{
+                contractId: '{SDK_COVERAGE_TEST_DATA['team_action_contract_id']}',
+                status: 'closed',
+                actionId: '{SDK_COVERAGE_TEST_DATA['team_action_id']}'
+            }})
+        """),
+        'getContractModerationActionCounts': example(f"""
+            // The contract must be moderated by an elected team.
+            return await sdk.contracts.moderationActionCounts('{SDK_COVERAGE_TEST_DATA['elected_contract_id']}')
+        """),
+        'getContractFeePots': example(f"""
+            return await sdk.contracts.feePots('{SDK_COVERAGE_TEST_DATA['fee_pot_contract_id']}')
+        """),
+        'getDecisionProposal': example(f"""
+            return await sdk.decisionProposals.get('{SDK_COVERAGE_TEST_DATA['yes_no_proposal_id']}')
+        """),
+        'getDecisionProposalsByEndDate': example("""
+            // Proposals still open: end date from now onwards.
+            return await sdk.decisionProposals.byEndDate({ endDateFrom: Date.now(), limit: 10 })
+        """),
+        'getDecisionProposalsByOwner': example(f"""
+            return await sdk.decisionProposals.byOwner({{ ownerId: '{SDK_COVERAGE_TEST_DATA['yes_no_owner_id']}', limit: 10 }})
+        """),
+        'getDecisionProposals': example("""
+            return await sdk.decisionProposals.byCreatedAt({ limit: 10 })
+        """),
+        'getDecisionProposalPollState': example(f"""
+            return await sdk.decisionProposals.pollState('{SDK_COVERAGE_TEST_DATA['yes_no_proposal_id']}')
+        """),
+        'getDecisionProposalMasternodeVote': example(f"""
+            // undefined when the masternode has not voted.
+            return await sdk.decisionProposals.masternodeVote(
+                '{data['pro_tx_hash']}',
+                '{SDK_COVERAGE_TEST_DATA['yes_no_proposal_id']}'
+            )
+        """),
+        'getMultipleChoiceProposal': example(f"""
+            return await sdk.decisionProposals.multipleChoice.get('{SDK_COVERAGE_TEST_DATA['multiple_choice_proposal_id']}')
+        """),
+        'getMultipleChoiceProposalsByOwner': example(f"""
+            return await sdk.decisionProposals.multipleChoice.byOwner({{
+                ownerId: '{SDK_COVERAGE_TEST_DATA['multiple_choice_owner_id']}',
+                limit: 10
+            }})
+        """),
+        'getMultipleChoiceProposals': example("""
+            return await sdk.decisionProposals.multipleChoice.byCreatedAt({ limit: 10 })
+        """),
+        'getMultipleChoiceProposalVotePoll': example(f"""
+            // Derived locally; feed it to the contested resource queries.
+            return await sdk.decisionProposals.multipleChoice.votePoll('{SDK_COVERAGE_TEST_DATA['multiple_choice_proposal_id']}')
+        """),
+        'getMultipleChoiceProposalVoteState': example(f"""
+            return await sdk.decisionProposals.multipleChoice.voteState('{SDK_COVERAGE_TEST_DATA['multiple_choice_proposal_id']}')
+        """),
+        'getMultipleChoiceProposalKeptChoice': example(f"""
+            return await sdk.decisionProposals.multipleChoice.keptChoice('{SDK_COVERAGE_TEST_DATA['multiple_choice_proposal_id']}')
+        """),
+        'getMultipleChoiceProposalMasternodeVote': example(f"""
+            // undefined when the masternode has not voted.
+            return await sdk.decisionProposals.multipleChoice.masternodeVote(
+                '{data['pro_tx_hash']}',
+                '{SDK_COVERAGE_TEST_DATA['multiple_choice_proposal_id']}'
+            )
+        """),
+        'getModerationSeatedCharter': example(f"""
+            return await sdk.moderationCharters.seatedCharter('{SDK_COVERAGE_TEST_DATA['elected_contract_id']}')
+        """),
+        'getModerationSubmittedCharter': example(f"""
+            return await sdk.moderationCharters.submittedCharter('{SDK_COVERAGE_TEST_DATA['submitted_charter_id']}')
+        """),
+        'getModerationTeam': example(f"""
+            const team = await sdk.moderationCharters.team('{SDK_COVERAGE_TEST_DATA['elected_contract_id']}')
+            return team && {{
+                leaderId: team.leaderId.toString(),
+                members: team.members.map((id) => id.toString()),
+                electedMembers: team.electedMembers.map((id) => id.toString()),
+                electedCharterId: team.electedCharterId.toString(),
+                submittedCharterId: team.submittedCharterId.toString()
+            }}
+        """),
+        'getModerationSubmittedCharters': example(f"""
+            return await sdk.moderationCharters.submittedCharters({{
+                targetContractId: '{SDK_COVERAGE_TEST_DATA['elected_contract_id']}',
+                limit: 10
+            }})
+        """),
+        'getModerationJoinRequests': example(f"""
+            return await sdk.moderationCharters.joinRequests({{
+                submittedCharterId: '{SDK_COVERAGE_TEST_DATA['submitted_charter_id']}',
+                limit: 10
+            }})
+        """),
+        'getModerationPendingResignationRequests': example(f"""
+            return await sdk.moderationCharters.pendingResignationRequests('{SDK_COVERAGE_TEST_DATA['elected_charter_id']}')
+        """),
+        'getPrivateDocumentEntries': example(f"""
+            // startPosition is a bigint; each entry's data is encrypted bytes (shown as hex).
+            const page = await sdk.privateDocuments.entries(
+                '{SDK_COVERAGE_TEST_DATA['private_contract_id']}',
+                'privateContactRequest',
+                0n
+            )
+            const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+            return {{ ...page, entries: page.entries.map((entry) => ({{ ...entry, data: toHex(entry.data) }})) }}
         """),
         # Wallet helpers: package-level `wallet` namespace, runs locally in
         # wasm without a platform connection. Key material shown here is a

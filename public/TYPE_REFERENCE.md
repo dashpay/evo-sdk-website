@@ -185,6 +185,140 @@ export class AssetLockProof {
 }
 ```
 
+<a id="type-chaineddocumentsquery"></a>
+## `ChainedDocumentsQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+interface ChainedDocumentsQuery {
+    /** The contract both document types live in. */
+    dataContractId: string | Uint8Array;
+    /** The indexOnly document type queried directly (e.g. "like"). */
+    innerDocumentType: string;
+    /** Inner where clauses, same shape as a documents query's `where`. */
+    where?: any[];
+    /** Inner ordering, same shape as a documents query's `orderBy`. */
+    orderBy?: any[];
+    /**
+     * REQUIRED page size of the inner query — it bounds the derived
+     * outer query, so there is no server-default fallback.
+     */
+    innerLimit: number;
+    /** The inner property whose proven values become the outer `$id`s. */
+    joinProperty: string;
+    /** The joined document type — the `refersTo` target (e.g. "post"). */
+    outerDocumentType: string;
+}
+```
+
+<a id="type-chaineddocumentsresult"></a>
+## `ChainedDocumentsResult`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+interface ChainedDocumentsResult {
+    /**
+     * The inner projections exactly as the inner query alone would
+     * return them; the last one's join property is the pagination
+     * cursor.
+     */
+    innerDocuments: Document[];
+    /**
+     * The joined outer documents, ordered by first appearance of their
+     * id among the inner projections (deduplicated). When the join
+     * property is a `deletableDocument` reference, a referenced document
+     * deleted since is proven absent and has no entry here: match the
+     * halves by id, not by position.
+     */
+    outerDocuments: Document[];
+    /**
+     * The join values that have NO outer document, in first-appearance
+     * order: referenced documents deleted since, each one a proven
+     * absence. Always empty under a `permanentDocument` join property,
+     * and under a `moderatedDocument` one, which reports its missing
+     * documents in `removedOuterDocuments`.
+     */
+    missingOuterIds: Identifier[];
+    /**
+     * The join values whose outer document the contract's moderators
+     * removed, each with its proven removal record, in first-appearance
+     * order. Only a `moderatedDocument` join property reports any; there a
+     * join value with neither a document nor a record is a verification
+     * error.
+     */
+    removedOuterDocuments: JoinedDocumentRemoval[];
+}
+```
+
+<a id="type-compositedocumentsquery"></a>
+## `CompositeDocumentsQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface CompositeDocumentsQuery {
+    dataContractId: string | Uint8Array;
+    documentType: string;
+    /** Page where clauses, same shape as a documents query's `where`. */
+    where?: any[];
+    /** Page ordering, same shape as a documents query's `orderBy`. */
+    orderBy?: any[];
+    /** REQUIRED page size — it bounds every derived clause, so there is no server-default fallback. */
+    limit: number;
+    /** Between 1 and 10. */
+    subQueries: CompositeSubQuery[];
+}
+```
+
+<a id="type-compositedocumentsresult"></a>
+## `CompositeDocumentsResult`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface CompositeDocumentsResult {
+    /** The page, exactly as the page query alone would return it. */
+    pageDocuments: Document[];
+    /** One result per sub-query, in request order. */
+    subResults: CompositeSubResult[];
+}
+```
+
+<a id="type-compositesubquery"></a>
+## `CompositeSubQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface CompositeSubQuery {
+    /** Defaults to the page's contract. Any contract works (profiles keyed by owner, names by identity). */
+    dataContractId?: string | Uint8Array;
+    documentType: string;
+    /** `'documents'` (default) returns the matching documents; `'counts'` one count per derived value. */
+    kind?: 'documents' | 'counts';
+    /** The FIXED clauses, same shape as a documents query's `where`. Must not name the bound field. */
+    where?: any[];
+    /**
+     * Ordering (documents only), same shape as a documents query's `orderBy`.
+     * Every component walks in the page's direction: leave the bound field
+     * unordered and it inherits that direction; an ordering that disagrees
+     * with the page's direction is refused.
+     */
+    orderBy?: any[];
+    /**
+     * Required for a documents lookup on a non-unique index: caps the rows the
+     * lookup returns in total, in walk order, like an ordinary query's limit
+     * (at most 100). Forbidden for a lookup already bounded by its values, a
+     * by-id join, and a count.
+     */
+    limit?: number;
+    /** The derived clause. Omit for a SIBLING: an independent documents query proven under the same root. */
+    bind?: CompositeBind;
+}
+```
+
 <a id="type-contestedresourceidentityvotesquery"></a>
 ## `ContestedResourceIdentityVotesQuery`
 
@@ -362,6 +496,269 @@ export interface ContestedResourceVotersForIdentityQuery {
 }
 ```
 
+<a id="type-contractdocumentremovalspage"></a>
+## `ContractDocumentRemovalsPage`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractDocumentRemovalsPage {
+    removals: ContractDocumentRemovalEntry[];
+    nextStartAfter?: string;
+}
+```
+
+<a id="type-contractdocumentremovalsquery"></a>
+## `ContractDocumentRemovalsQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractDocumentRemovalsQuery {
+    /** The moderated contract. */
+    contractId: IdentifierLike;
+    /**
+     * The document type; it must set `moderatorAbilities.delete` and not
+     * `moderatorAbilities.deleteKeepsRecord: false`, as no other keeps records.
+     */
+    documentTypeName: string;
+    /**
+     * Read the records of these documents alone, 1 to 100 distinct ids. A document with no
+     * record is left out of the answer. Refused beside `startAfter` or `limit`.
+     */
+    documentIds?: IdentifierLike[];
+    /** Continue after this document; omit for the first page. Use the page's `nextStartAfter`. */
+    startAfter?: IdentifierLike;
+    /**
+     * Maximum number of records to return, 1 to 100.
+     * @default 100
+     */
+    limit?: number;
+}
+```
+
+<a id="type-contractfeepots"></a>
+## `ContractFeePots`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractFeePots {
+    /** The pot the contract owner claims. */
+    owner: ContractFeePotState;
+    /** The pot the contract's moderation team shares; any member claims it for all of them. */
+    moderators: ContractFeePotState;
+}
+```
+
+<a id="type-contractgroupinfo"></a>
+## `ContractGroupInfo`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class ContractGroupInfo {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    toJSON(): any;
+    /**
+     * The identities that may add members besides the owner, as base58 strings. Empty for
+     * a single owner.
+     */
+    readonly adminIds: string[];
+    /**
+     * The group's description, when it has one.
+     */
+    readonly description: string | undefined;
+    /**
+     * The group's name, when it has one.
+     */
+    readonly name: string | undefined;
+    /**
+     * The identity that registered the group and owns it, as a base58 string.
+     */
+    readonly ownerId: string;
+}
+```
+
+<a id="type-contractgroupmembercursor"></a>
+## `ContractGroupMemberCursor`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractGroupMemberCursor {
+    contractId: IdentifierLike;
+    documentTypeName?: string;
+    tokenPosition?: number;
+}
+```
+
+<a id="type-contractgroupmemberkind"></a>
+## `ContractGroupMemberKind`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type ContractGroupMemberKind = 'contracts' | 'documentTypes' | 'tokens';
+```
+
+<a id="type-contractgroupmemberspage"></a>
+## `ContractGroupMembersPage`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractGroupMembersPage {
+    kind: ContractGroupMemberKind;
+    contracts?: string[];
+    documentTypes?: ContractGroupDocumentTypeMember[];
+    tokens?: ContractGroupTokenMember[];
+    nextStartAfter?: {
+        contractId: string;
+        documentTypeName?: string;
+        tokenPosition?: number;
+    };
+}
+```
+
+<a id="type-contractgroupmembersquery"></a>
+## `ContractGroupMembersQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractGroupMembersQuery {
+    /** The contract group to read. */
+    contractGroupId: IdentifierLike;
+    /** Which kind of member to read. */
+    kind: ContractGroupMemberKind;
+    /** Continue after this entry; omit for the first page. Use the page's `nextStartAfter`. */
+    startAfter?: ContractGroupMemberCursor;
+    /**
+     * Maximum number of members to return, 1 to 100.
+     * @default 100
+     */
+    limit?: number;
+}
+```
+
+<a id="type-contractgroupmemberships"></a>
+## `ContractGroupMemberships`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractGroupMemberships {
+    contract: string[];
+    documentTypes: Record<string, string[]>;
+    tokens: Record<string, string[]>;
+}
+```
+
+<a id="type-contractmoderationactioncounts"></a>
+## `ContractModerationActionCounts`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractModerationActionCounts {
+    counts: ContractModerationActionCount[];
+}
+```
+
+<a id="type-contractmoderationentriespage"></a>
+## `ContractModerationEntriesPage`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractModerationEntriesPage {
+    entries: ContractModerationEntry[];
+    nextStartAfter?: string;
+}
+```
+
+<a id="type-contractmoderationentriesquery"></a>
+## `ContractModerationEntriesQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractModerationEntriesQuery {
+    /** The moderated contract. */
+    contractId: IdentifierLike;
+    /** The list to read; the contract must keep it. */
+    list: ContractModerationListKind;
+    /** Continue after this identity; omit for the first page. Use the page's `nextStartAfter`. */
+    startAfter?: IdentifierLike;
+    /**
+     * Maximum number of entries to return, 1 to 100.
+     * @default 100
+     */
+    limit?: number;
+}
+```
+
+<a id="type-contractmoderationlistkind"></a>
+## `ContractModerationListKind`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type ContractModerationListKind = 'banlist' | 'suspensions' | 'warnings';
+```
+
+<a id="type-contractmoderationstatus"></a>
+## `ContractModerationStatus`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractModerationStatus {
+    /** The lists this status covers: the ones the query named, or every list the contract keeps. */
+    lists: ContractModerationListKind[];
+    /** Set when `lists` includes `banlist`: the identity is on the banlist. */
+    banned?: boolean;
+    /** When the identity is banned: why, as the moderator wrote it. */
+    banReason?: ContractModerationReason;
+    /**
+     * When `lists` includes `suspensions`: the block time, in milliseconds, until which the
+     * identity is suspended; undefined when it is not. A lapsed suspension stays until the
+     * identity's next document transition sweeps it.
+     */
+    suspendedUntil?: bigint;
+    /** When the identity is suspended: why, as the moderator wrote it. */
+    suspensionReason?: ContractModerationReason;
+    /**
+     * When `lists` includes `warnings`: the identity's warnings, oldest first, an empty array
+     * when it carries none. Warnings bar nothing and stay until a moderator clears them.
+     */
+    warnings?: ContractWarning[];
+}
+```
+
+<a id="type-contractmoderationstatusquery"></a>
+## `ContractModerationStatusQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractModerationStatusQuery {
+    /** The moderated contract. */
+    contractId: IdentifierLike;
+    /** The identity. */
+    identityId: IdentifierLike;
+    /**
+     * The lists to read; each must be one the contract keeps (see the contract's
+     * `config.moderation`). Omit to read every list the contract keeps, which costs one
+     * extra request for the contract.
+     */
+    lists?: ContractModerationListKind[];
+}
+```
+
 <a id="type-contractpublishoptions"></a>
 ## `ContractPublishOptions`
 
@@ -392,6 +789,84 @@ export interface ContractPublishOptions {
      * Includes retries, timeouts, userFeeIncrease, etc.
      */
     settings?: PutSettings;
+}
+```
+
+<a id="type-contractteamactionsigners"></a>
+## `ContractTeamActionSigners`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractTeamActionSigners {
+    signerIds: string[];
+}
+```
+
+<a id="type-contractteamactionsignersquery"></a>
+## `ContractTeamActionSignersQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractTeamActionSignersQuery {
+    /** The elected contract. */
+    contractId: IdentifierLike;
+    /** Whether the action is active or closed. */
+    status: ContractTeamActionStatus;
+    /** The action. */
+    actionId: IdentifierLike;
+}
+```
+
+<a id="type-contractteamactionstatus"></a>
+## `ContractTeamActionStatus`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type ContractTeamActionStatus = 'active' | 'closed';
+```
+
+<a id="type-contractteamactionspage"></a>
+## `ContractTeamActionsPage`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractTeamActionsPage {
+    actions: ContractTeamActionEntry[];
+    nextStartAtActionId?: string;
+}
+```
+
+<a id="type-contractteamactionsquery"></a>
+## `ContractTeamActionsQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractTeamActionsQuery {
+    /** The elected contract. */
+    contractId: IdentifierLike;
+    /** Which actions to read: those still gathering approvals, or those that ran. */
+    status: ContractTeamActionStatus;
+    /**
+     * Start the page at this action; omit for the first page. Use the page's
+     * `nextStartAtActionId`.
+     */
+    startAtActionId?: IdentifierLike;
+    /**
+     * Whether the page includes the `startAtActionId` action itself. Refused without
+     * `startAtActionId`.
+     * @default false
+     */
+    startAtActionIdIncluded?: boolean;
+    /**
+     * Maximum number of actions to return, 1 to 100.
+     * @default 100
+     */
+    limit?: number | bigint;
 }
 ```
 
@@ -714,6 +1189,141 @@ export interface DataContractHistoryQuery {
      * @default 0
      */
     startAtMs?: number;
+}
+```
+
+<a id="type-datacontractlatestversion"></a>
+## `DataContractLatestVersion`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class DataContractLatestVersion {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * The contract itself, only when the query set `includeContracts`.
+     */
+    readonly dataContract: DataContract | undefined;
+    /**
+     * The contract's current version number.
+     */
+    readonly version: number;
+}
+```
+
+<a id="type-datacontractsbyrangequery"></a>
+## `DataContractsByRangeQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DataContractsByRangeQuery {
+    /**
+     * Maximum number of contracts in the page, 1..=100.
+     * @default 100
+     */
+    limit?: number;
+
+    /**
+     * Contract id to resume after (exclusive). Mutually exclusive with `startAt`.
+     * @default undefined
+     */
+    startAfter?: IdentifierLike;
+
+    /**
+     * Contract id to start at (inclusive). Mutually exclusive with `startAfter`.
+     * @default undefined
+     */
+    startAt?: IdentifierLike;
+
+    /**
+     * Return contract ids only: every map value is `undefined` and the proof is much smaller.
+     * @default false
+     */
+    idsOnly?: boolean;
+}
+```
+
+<a id="type-datacontractslatestversionsquery"></a>
+## `DataContractsLatestVersionsQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DataContractsLatestVersionsQuery {
+    /**
+     * Data contract identifiers, at least one and at most 100.
+     */
+    contractIds: IdentifierLike[]
+
+    /**
+     * Also return the contracts. Off by default: the query exists to learn the versions without
+     * transferring the contracts.
+     * @default false
+     */
+    includeContracts?: boolean;
+}
+```
+
+<a id="type-decisionproposalsbyenddatequery"></a>
+## `DecisionProposalsByEndDateQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DecisionProposalsByEndDateQuery {
+    /**
+     * The earliest end date listed, included. The current time lists the open proposals.
+     * Omit it for no lower bound.
+     */
+    endDateFrom?: bigint | number;
+    /** The end date the listing stops before. Omit it for no upper bound. */
+    endDateTo?: bigint | number;
+    /** Continue after this proposal; omit for the first page. */
+    startAfter?: IdentifierLike;
+    /**
+     * Maximum number of proposals to return, 1 to 100.
+     * @default 100
+     */
+    limit?: number;
+}
+```
+
+<a id="type-decisionproposalsbyownerquery"></a>
+## `DecisionProposalsByOwnerQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DecisionProposalsByOwnerQuery {
+    /** The proposer. */
+    ownerId: IdentifierLike;
+    /** Continue after this proposal; omit for the first page. */
+    startAfter?: IdentifierLike;
+    /**
+     * Maximum number of proposals to return, 1 to 100.
+     * @default 100
+     */
+    limit?: number;
+}
+```
+
+<a id="type-decisionproposalspagequery"></a>
+## `DecisionProposalsPageQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DecisionProposalsPageQuery {
+    /** Continue after this proposal; omit for the first page. */
+    startAfter?: IdentifierLike;
+    /**
+     * Maximum number of proposals to return, 1 to 100.
+     * @default 100
+     */
+    limit?: number;
 }
 ```
 
@@ -1373,6 +1983,144 @@ Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
 export type DocumentWhereClause = [string, DocumentWhereOperator, unknown];
 ```
 
+<a id="type-documentsaggregateselect"></a>
+## `DocumentsAggregateSelect`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type DocumentsAggregateSelect =
+| { type: 'count' }
+| { type: 'sum'; property: string }
+| { type: 'avg'; property: string };
+```
+
+<a id="type-documentshavingbound"></a>
+## `DocumentsHavingBound`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type DocumentsHavingBound =
+| { operator: '==' | '=' | '>' | '>=' | '<' | '<='; value: number | bigint }
+| {
+    operator:
+    | 'Between'
+    | 'between'
+    | 'BetweenExcludeBounds'
+    | 'BetweenExcludeLeft'
+    | 'BetweenExcludeRight';
+    value: [number | bigint, number | bigint];
+};
+```
+
+<a id="type-documentshavingquery"></a>
+## `DocumentsHavingQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DocumentsHavingQuery {
+    /** Data contract identifier. */
+    dataContractId: IdentifierLike;
+
+    /** Document type name. */
+    documentTypeName: string;
+
+    /** The single `GROUP BY` property. Same contract as `DocumentsRankedQuery`. */
+    groupBy: string;
+
+    /** Which aggregate the bound applies to. */
+    aggregate: DocumentsAggregateSelect;
+
+    /** The one bound. Exactly one clause — multi-clause `AND` is rejected. */
+    having: DocumentsHavingBound;
+
+    /** Required, `1 <= limit <= 100`. Same hard-ceiling semantics as ranked. */
+    limit: number;
+
+    /**
+     * Walk direction along the axis inside the bound. Optional here,
+     * unlike ranked, where the ordering *is* the query.
+     * @default 'asc'
+     */
+    direction?: DocumentsRankDirection;
+
+    /**
+     * Pins on the covering compound index's leading properties — `==`
+     * (`contains` on a typed array), or one bounded `in`. A having-range
+     * query has no `offset`, so the ranked surface's offset-versus-`in`
+     * exclusion does not arise here.
+     * @default []
+     */
+    where?: DocumentsIndexPin[];
+
+    /**
+     * Optional time-range bucket selection — at most one entry, pinning the
+     * covering bucketed index's window (same shape and semantics as
+     * `DocumentsQuery.timeRange`). `"newest"`/`"oldest"` rank the current
+     * window; `"byStart"` ranks any window, current or historic, named by
+     * its grid-aligned start in milliseconds.
+     * @default []
+     */
+    timeRange?: {
+        field: string;
+        selector: "newest" | "oldest" | "byStart";
+        startMs?: number;
+        grid?: { range: number; step: number; phase?: number };
+    }[];
+
+    /**
+     * Optional integer-range window selection — at most one entry, pinning
+     * the covering bucketed index's window (same shape and semantics as
+     * `DocumentsQuery.integerRange`): the window starting at `start`.
+     * @default []
+     */
+    integerRange?: {
+        field: string;
+        start: number | string;
+        grid?: { range: number; step: number; phase?: number };
+    }[];
+}
+```
+
+<a id="type-documentshavingresult"></a>
+## `DocumentsHavingResult`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DocumentsHavingResult {
+    /**
+     * The matching groups, in axis order along `direction`. Do not
+     * re-sort. There is no rank: a having-range read bounds values, it
+     * does not count positions.
+     */
+    entries: DocumentsGroupEntry[];
+
+    /** Which axis `entry.value` came from. */
+    aggregate: DocumentsAggregateKind;
+
+    /** The request's `groupBy` property. */
+    groupBy: string;
+
+    /** Same contract as `DocumentsRankedResult.valueScale`. */
+    valueScale: bigint;
+}
+```
+
+<a id="type-documentsindexpin"></a>
+## `DocumentsIndexPin`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type DocumentsIndexPin =
+| [string, '==' | '=', unknown]
+| [string, 'contains' | 'Contains', unknown]
+| [string, 'in' | 'In', unknown[]];
+```
+
 <a id="type-documentsquery"></a>
 ## `DocumentsQuery`
 
@@ -1502,6 +2250,149 @@ export interface DocumentsQuery {
         start: number | string;
         grid?: { range: number; step: number; phase?: number };
     }[];
+}
+```
+
+<a id="type-documentsrankdirection"></a>
+## `DocumentsRankDirection`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type DocumentsRankDirection = 'asc' | 'desc';
+```
+
+<a id="type-documentsrankedquery"></a>
+## `DocumentsRankedQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DocumentsRankedQuery {
+    /** Data contract identifier. */
+    dataContractId: IdentifierLike;
+
+    /** Document type name. */
+    documentTypeName: string;
+
+    /**
+     * The single `GROUP BY` property — the covering ranked index's
+     * *trailing* property, whose distinct values are the ranking's group
+     * keys. A compound ranked index ranks each prefix separately: pin
+     * every leading property through `where`, and group by the trailing
+     * one.
+     */
+    groupBy: string;
+
+    /** Which aggregate the groups are ranked by. */
+    aggregate: DocumentsAggregateSelect;
+
+    /**
+     * The ranking's `n`. Required, and `1 <= limit <= 100`.
+     *
+     * This is a hard ceiling, not a clamp: the limit is echoed inside the
+     * proof envelope and re-checked when the client reconstructs the page,
+     * so an oversized request is rejected rather than truncated.
+     */
+    limit: number;
+
+    /**
+     * `'desc'` walks from the largest aggregate down — the "top n"
+     * reading, where entry 0 is the highest-scoring group. `'asc'` is the
+     * "bottom n" reading.
+     * @default 'desc'
+     */
+    direction?: DocumentsRankDirection;
+
+    /**
+     * How many ranks to skip before the returned page. There is
+     * deliberately no ceiling: the skipped region is attested from counted
+     * subtree commitments rather than walked, so a deep offset costs what
+     * a shallow one does.
+     *
+     * An offset past the end of the ranking is a legitimate answer rather
+     * than an error — the page comes back empty and `startingRank` is the
+     * ranking's whole attested population.
+     *
+     * Cannot combine with a branching `in` pin: that attestation is per
+     * secondary, and an `in` merges several with no counted structure over
+     * the union. Page one prefix at a time (`==` pin plus `offset`), or
+     * drop the offset. `0` stays legal as the offset-free spelling.
+     * @default undefined
+     */
+    offset?: number;
+
+    /**
+     * Pins on the covering compound index's leading properties — `==`
+     * (`contains` on a typed array), or one bounded `in`. Omit entirely
+     * for a single-property ranked index.
+     * @default []
+     */
+    where?: DocumentsIndexPin[];
+
+    /**
+     * Optional time-range bucket selection — at most one entry, pinning the
+     * covering bucketed index's window (same shape and semantics as
+     * `DocumentsQuery.timeRange`). `"newest"`/`"oldest"` rank the current
+     * window; `"byStart"` ranks any window, current or historic, named by
+     * its grid-aligned start in milliseconds.
+     * @default []
+     */
+    timeRange?: {
+        field: string;
+        selector: "newest" | "oldest" | "byStart";
+        startMs?: number;
+        grid?: { range: number; step: number; phase?: number };
+    }[];
+
+    /**
+     * Optional integer-range window selection — at most one entry, pinning
+     * the covering bucketed index's window (same shape and semantics as
+     * `DocumentsQuery.integerRange`): the window starting at `start`.
+     * @default []
+     */
+    integerRange?: {
+        field: string;
+        start: number | string;
+        grid?: { range: number; step: number; phase?: number };
+    }[];
+}
+```
+
+<a id="type-documentsrankedresult"></a>
+## `DocumentsRankedResult`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DocumentsRankedResult {
+    /**
+     * The 0-based rank of `entries[0]` — the query's offset as actually
+     * honoured. On the proved path this is re-derived from the proof's
+     * counted subtree commitments rather than trusted from the node.
+     *
+     * When `entries` is empty this is a proof that the ranking holds
+     * exactly this many groups in total.
+     */
+    startingRank: bigint;
+
+    /** The groups on this page, in ranking order. Do not re-sort. */
+    entries: DocumentsRankedEntry[];
+
+    /** Which axis `entry.value` came from; echoes the request's `aggregate.type`. */
+    aggregate: DocumentsAggregateKind;
+
+    /** The request's `groupBy` property, echoed so a result is self-describing. */
+    groupBy: string;
+
+    /**
+     * Fixed-point divisor for `entry.value`: `1n` for `count` and `sum`,
+     * and the build's average scale for `avg`. Returned rather than
+     * documented precisely so callers never hardcode it.
+     * `Number(e.value) / Number(scale)` is `e.valueAsNumber`; use a
+     * decimal library on the two bigints when you need better.
+     */
+    valueScale: bigint;
 }
 ```
 
@@ -2957,6 +3848,18 @@ export class KeyPair {
 }
 ```
 
+<a id="type-masternodemultiplechoicevote"></a>
+## `MasternodeMultipleChoiceVote`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type MasternodeMultipleChoiceVote =
+| { choiceId: Identifier }
+| 'abstain'
+| 'noneOfTheChoices';
+```
+
 <a id="type-masternodevoteoptions"></a>
 ## `MasternodeVoteOptions`
 
@@ -3001,6 +3904,130 @@ export interface MasternodeVoteOptions {
      * Includes retries, timeouts, userFeeIncrease, etc.
      */
     settings?: PutSettings;
+}
+```
+
+<a id="type-masternodeyesnovote"></a>
+## `MasternodeYesNoVote`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface MasternodeYesNoVote {
+    choice: YesNoAbstainVoteChoiceName;
+    /** How many times the masternode has voted on the poll, its first vote included. */
+    timesVoted: number;
+}
+```
+
+<a id="type-moderationjoinrequestsquery"></a>
+## `ModerationJoinRequestsQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ModerationJoinRequestsQuery {
+    /** The proposal, a `submittedCharter` document. */
+    submittedCharterId: IdentifierLike;
+    /** Continue after this join request; omit for the first page. */
+    startAfter?: IdentifierLike;
+    /**
+     * Maximum number of join requests to return, 1 to 100.
+     * @default 100
+     */
+    limit?: number;
+}
+```
+
+<a id="type-moderationsubmittedchartersquery"></a>
+## `ModerationSubmittedChartersQuery`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ModerationSubmittedChartersQuery {
+    /** The contract the proposals are for. */
+    targetContractId: IdentifierLike;
+    /** Continue after this proposal; omit for the first page. */
+    startAfter?: IdentifierLike;
+    /**
+     * Maximum number of proposals to return, 1 to 100.
+     * @default 100
+     */
+    limit?: number;
+}
+```
+
+<a id="type-moderationteam"></a>
+## `ModerationTeam`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export class ModerationTeam {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Whether `identityId` is on the team: the leader or an active member.
+     */
+    contains(identityId: IdentifierLike): boolean;
+    /**
+     * The most members the team can hold, given the target contract's elected declaration's
+     * `maxAddedModerators`: the leader, the members the charter elected (a removed one keeps
+     * its seat) and the additions allowed, filled or not, as consensus counts them. A
+     * `moderatorAbilities.deleteSettled` rule asking for more approvals needs every seat's, so
+     * a settled deletion needs `Math.min(approvals, seats)`. An active team action's
+     * `approvalCount` is an upper bound: its `signerIds` that `contains` accepts are the
+     * approvals that count.
+     * A `maxAddedModerators` that is not an integer from 0 to 65535 is refused.
+     */
+    seats(maxAddedModerators: number): number;
+    /**
+     * The seated `electedCharter` document.
+     */
+    readonly electedCharterId: Identifier;
+    /**
+     * The members the charter's election seated, in declared order, removed since or not: each
+     * holds a seat. Compare with `members`, the team as it is now.
+     */
+    readonly electedMembers: Identifier[];
+    /**
+     * The leader, the owner of the elected charter.
+     */
+    readonly leaderId: Identifier;
+    /**
+     * The members besides the leader, in id order: the elected members and those the leader
+     * added, less those the leader removed.
+     */
+    readonly members: Identifier[];
+    /**
+     * The proposal the team runs on.
+     */
+    readonly submittedCharterId: Identifier;
+}
+```
+
+<a id="type-multiplechoiceproposalvote"></a>
+## `MultipleChoiceProposalVote`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface MultipleChoiceProposalVote {
+    /** The choices by their base58 document ids. Empty for a proposal with no choice. */
+    choices: Map<string, MultipleChoiceProposalChoiceInVote>;
+    /** The abstaining votes. */
+    abstainVoteTally?: number;
+    /** The votes for none of the choices. */
+    noneOfTheChoicesVoteTally?: number;
+    /** How the vote ended; left out while it runs. */
+    result?: {
+        /** The document id of the choice that was kept; left out when none was. */
+        keptChoiceId?: Identifier;
+        /** The block the vote ended at. */
+        finalizationBlock: YesNoVotePollBlock;
+    };
 }
 ```
 
@@ -3219,6 +4246,20 @@ export class PrefundedSpecializedBalance {
     toObject(): any;
     readonly balance: bigint;
     readonly identityId: Identifier;
+}
+```
+
+<a id="type-privatedocumententriespage"></a>
+## `PrivateDocumentEntriesPage`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface PrivateDocumentEntriesPage {
+    /** The entries, from the page's first position, in append order. */
+    entries: PrivateDocumentEntryInfo[];
+    /** How many entries the store holds. */
+    totalCount: bigint;
 }
 ```
 
@@ -4878,6 +5919,28 @@ Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
 export type YesNoAbstainVoteChoiceName = "yes" | "no" | "abstain";
 ```
 
+<a id="type-yesnovotepollstate"></a>
+## `YesNoVotePollState`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface YesNoVotePollState {
+    /** The poll as it was opened: its purpose and the rule that decides it. */
+    votePoll: VotePoll;
+    /** 'started' while the poll is open, 'finished' once it closed. */
+    status: 'started' | 'finished';
+    /** The block the poll opened in; set while it is open. */
+    startBlock?: YesNoVotePollBlock;
+    /** The recorded result; set once the poll finished. */
+    result?: YesNoVotePollResult;
+    /** The voting power cast so far; zero once the poll finished and its votes were removed. */
+    yesVotingPower: number;
+    noVotingPower: number;
+    abstainVotingPower: number;
+}
+```
+
 <a id="type-assetlockproofjson"></a>
 ## `AssetLockProofJSON`
 
@@ -4972,6 +6035,77 @@ export class OutPoint {
 }
 ```
 
+<a id="type-joineddocumentremoval"></a>
+## `JoinedDocumentRemoval`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+interface JoinedDocumentRemoval {
+    documentId: Identifier;
+    /** The identity that owned the document when it was removed. */
+    documentOwnerId: Identifier;
+    /** The contract owner or moderator that removed it. */
+    moderatorId: Identifier;
+    /** Why, as the moderator wrote it: the text may be empty. */
+    reason: ContractModerationReason;
+    /** The time of the block that removed it, in milliseconds. */
+    removedAt: bigint;
+    /** A double SHA-256 of the document when it was removed, as 64 hex characters. */
+    documentHash: string;
+    /** The contract owner or moderator that restored the document; absent while the removal stands. */
+    restoredBy?: Identifier;
+    /** The time of the block that restored it, in milliseconds; absent while the removal stands. */
+    restoredAt?: bigint;
+    /**
+     * The values the record keeps of the document, by the property path its type lists under
+     * `moderatorAbilities.deleteKeepsFields`, shown as the document's `properties` show them.
+     * Empty when the type keeps none.
+     */
+    keptFields: Record<string, unknown>;
+}
+```
+
+<a id="type-compositesubresult"></a>
+## `CompositeSubResult`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type CompositeSubResult = CompositeDocumentsSubResult | CompositeCountsSubResult;
+```
+
+<a id="type-compositebind"></a>
+## `CompositeBind`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface CompositeBind {
+    /** Defaults to `'page'`. */
+    source?: CompositeBindSource;
+    /**
+     * The source property read off each document: `$id`, `$ownerId`, or an
+     * identifier-typed property (dotted paths reach nested properties).
+     */
+    sourceProperty: string;
+    /**
+     * The sub-query field receiving the `IN` clause. `$id` makes this a
+     * by-id JOIN (the source property must declare `refersTo:
+     * permanentDocument`, where a missing document is a verification
+     * error, `refersTo: moderatedDocument`, where a document a moderator
+     * removed is reported by its proven removal record, or `refersTo:
+     * deletableDocument`, where a document deleted since is proven absent
+     * and left out, targeting the sub-query's
+     * document type, and whose `refersTo` carries no `lookup`: a reference
+     * resolved through a unique index holds no document ids); otherwise
+     * `$ownerId` or an indexed property (a LOOKUP, where absence is a proven
+     * fact).
+     */
+    field: string;
+}
+```
+
 <a id="type-contestedresourcevotewinner"></a>
 ## `ContestedResourceVoteWinner`
 
@@ -4986,6 +6120,197 @@ export class ContestedResourceVoteWinner {
     readonly kind: string;
     block: BlockInfo;
     info: ContestedDocumentVotePollWinnerInfo;
+}
+```
+
+<a id="type-contractdocumentremovalentry"></a>
+## `ContractDocumentRemovalEntry`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractDocumentRemovalEntry {
+    documentId: string;
+    /** The identity that owned the document when it was removed. */
+    documentOwnerId: string;
+    /** The contract owner or moderator that removed it. */
+    moderatorId: string;
+    /** Why, as the moderator wrote it: the text may be empty. */
+    reason: ContractModerationReason;
+    /** The time of the block that removed it, in milliseconds. */
+    removedAt: bigint;
+    /**
+     * A double SHA-256 of the document as it was serialized under its type when it was
+     * removed, as 64 hex characters: what a restore must bring back byte for byte.
+     */
+    documentHash: string;
+    /** The contract owner or moderator that restored the document; absent while the removal stands. */
+    restoredBy?: string;
+    /** The time of the block that restored it, in milliseconds; absent while the removal stands. */
+    restoredAt?: bigint;
+    /**
+     * The values the record keeps of the document, by the property path its type lists under
+     * `moderatorAbilities.deleteKeepsFields` (`hashtag`, `meta.tags`, `$createdAt`), copied from
+     * it as it was removed and shown as the document's `properties` show them: what of it stays
+     * public once it is gone. Empty when the type keeps none; a path the document held no value
+     * at is absent.
+     */
+    keptFields: Record<string, unknown>;
+}
+```
+
+<a id="type-contractfeepotstate"></a>
+## `ContractFeePotState`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractFeePotState {
+    /** The credits in the pot: what a claim would pay out, less what an equal split leaves over. */
+    credits: bigint;
+    /**
+     * The epoch the pot was last paid out in; undefined when it never was. A pot is paid out at
+     * most once per epoch, so a claim in this epoch is refused.
+     */
+    lastClaimEpoch?: number;
+    /** The time, in milliseconds, of the block that last paid the pot out; set with `lastClaimEpoch`. */
+    lastClaimTimeMs?: bigint;
+    /**
+     * The identity that signed the last claim, base58; set with `lastClaimEpoch`. The contract
+     * owner for the owner pot, and for the moderators pot the member of the moderation team
+     * that claimed it for the team.
+     */
+    lastClaimantId?: string;
+}
+```
+
+<a id="type-contractgroupdocumenttypemember"></a>
+## `ContractGroupDocumentTypeMember`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractGroupDocumentTypeMember {
+    contractId: string;
+    documentTypeName: string;
+}
+```
+
+<a id="type-contractgrouptokenmember"></a>
+## `ContractGroupTokenMember`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractGroupTokenMember {
+    contractId: string;
+    tokenPosition: number;
+}
+```
+
+<a id="type-contractmoderationactioncount"></a>
+## `ContractModerationActionCount`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractModerationActionCount {
+    /** The member, base58. */
+    identityId: string;
+    /** How many bans, suspensions, warnings and document deletions it signed. */
+    count: number;
+}
+```
+
+<a id="type-contractmoderationentry"></a>
+## `ContractModerationEntry`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractModerationEntry {
+    identityId: string;
+    /** For a suspension list entry: the block time, in milliseconds, at which it lapses. */
+    until?: bigint;
+    /**
+     * Why the identity is on the list, as the moderator wrote it: the ban's reason, the
+     * suspension's, or for a warning list entry the latest warning's.
+     */
+    reason: ContractModerationReason;
+    /** For a warning list entry: every warning the identity carries, oldest first. */
+    warnings?: ContractWarning[];
+}
+```
+
+<a id="type-contractmoderationreason"></a>
+## `ContractModerationReason`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractModerationReason {
+    /**
+     * Reserved for the ban codes a contract may declare in a later protocol version: a u16,
+     * expected to be left out today. A value is stored as written and never checked. A reason
+     * read back always carries it, `null` when there is none.
+     */
+    code?: number | null;
+    /** Free text, at most 1024 bytes of UTF-8. May be empty. */
+    text: string;
+    /**
+     * The documents the reason is about: the posts a warning or a ban is for. At most 16,
+     * none twice. A reason read back carries it only when there are any.
+     */
+    documents?: ContractModerationDocument[];
+    /**
+     * The `reason` document of the moderation charters contract the action is taken on, as a
+     * base58 string. A seated elected team's ban, suspension, warning, document deletion or
+     * proposal of a settled document's deletion must name one its proposal lists; for every
+     * other moderator it is stored as written. A reason read back carries it only when there
+     * is one.
+     */
+    reasonDocumentId?: string;
+}
+```
+
+<a id="type-contractwarning"></a>
+## `ContractWarning`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractWarning {
+    /** The time of the block that issued it, in milliseconds. */
+    warnedAt: bigint;
+    /** Why, as the moderator wrote it. */
+    reason: ContractModerationReason;
+}
+```
+
+<a id="type-contractteamactionentry"></a>
+## `ContractTeamActionEntry`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractTeamActionEntry {
+    /** The action's id: what the other members approve it by. */
+    actionId: string;
+    /** The member of the seated team that proposed it. */
+    proposerId: string;
+    /** The time of the block of the proposal, in milliseconds. */
+    proposedAt: bigint;
+    /** What it does once approved. */
+    event: ContractTeamActionEvent;
+    /**
+     * How many approvals it holds, the proposer's among them: an active action's so far, a closed
+     * one's that counted when it ran. An active action's is an upper bound: the approval of a
+     * member who left the team is dropped only when a later approval reads the team, and is
+     * counted here until then. For the exact figure, read the action's `signerIds`
+     * (`getContractTeamActionSigners`) and keep those the team (`getModerationTeam`) `contains`:
+     * worth it only for an action whose count could meet its rule.
+     */
+    approvalCount: number;
 }
 ```
 
@@ -5602,6 +6927,101 @@ export type DocumentWhereOperator =
 | 'ContainsAny';
 ```
 
+<a id="type-documentsaggregatekind"></a>
+## `DocumentsAggregateKind`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type DocumentsAggregateKind = 'count' | 'sum' | 'avg';
+```
+
+<a id="type-documentsgroupentry"></a>
+## `DocumentsGroupEntry`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DocumentsGroupEntry {
+    /**
+     * Hex-encoded raw index-key bytes of the group's value — byte for byte
+     * the same key `getDocumentsCount` / `getDocumentsSum` /
+     * `getDocumentsAverage` use for the same grouping, so results
+     * correlate across the surfaces. Always present, even when
+     * `groupValue` could not be produced.
+     */
+    groupKeyHex: string;
+
+    /**
+     * The group key decoded back to its typed value using the contract's
+     * document type. Identifiers arrive base58-encoded and byte
+     * properties base64-encoded, matching the document JSON convention
+     * used elsewhere in this SDK.
+     *
+     * `null` when the index key is empty — how the write path stores an
+     * *absent* optional group-by value. `undefined` when the bytes exist
+     * but do not decode as the group-by property's type. `groupKeyHex` is
+     * always the lossless fallback.
+     */
+    groupValue: unknown;
+
+    /**
+     * The group's aggregate as an exact integer.
+     *
+     * - `count` — the document count.
+     * - `sum` — the running sum, signed.
+     * - `avg` — the *fixed-point* average. Divide by `valueScale` on the
+     *   enclosing result; never by a hardcoded literal, because the scale
+     *   is a build-time constant that has already changed once.
+     *
+     * A `bigint` because none of the three fit a JS `number` in general
+     * and the average's fixed point is 128-bit. On a proved fetch this is
+     * exactly the integer the proof commits to — keep it for comparing
+     * groups, reproducing a ranking, or storing. On an unproved fetch the
+     * average is reconstructed from the wire's `double`, so digits past
+     * f64's ~15 significant decimals are noise. Ranking *order* is exact
+     * either way.
+     */
+    value: bigint;
+
+    /**
+     * `value` rendered as a `number`, with the average axis already
+     * divided by the scale. A display helper: lossy past 2^53 for counts
+     * and sums, and for every average. Two groups whose exact aggregates
+     * differ can round to the same `number`, so never compare with this.
+     */
+    valueAsNumber: number;
+
+    /**
+     * Hex-encoded index-key segment of the `in` branch this entry was
+     * merged in from — the pinned value's own encoding, or empty bytes for
+     * the `null` branch.
+     *
+     * Present only when the request carried a branching `in` pin, because
+     * only then is the page a merge of several prefixes and only then can
+     * one `groupKeyHex` legitimately appear twice. Absent — not
+     * `undefined`-valued — on every single-prefix page.
+     */
+    branchKeyHex?: string;
+}
+```
+
+<a id="type-documentsrankedentry"></a>
+## `DocumentsRankedEntry`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface DocumentsRankedEntry extends DocumentsGroupEntry {
+    /**
+     * The group's 0-based absolute rank, `startingRank + index`. This is
+     * what makes `limit: 1, offset: 4` mean "the 5th best" rather than
+     * "some entry".
+     */
+    rank: bigint;
+}
+```
+
 <a id="type-extendedepochinfojson"></a>
 ## `ExtendedEpochInfoJSON`
 
@@ -6112,6 +7532,38 @@ export interface IdentityPublicKeyInCreationOptions {
 }
 ```
 
+<a id="type-multiplechoiceproposalchoiceinvote"></a>
+## `MultipleChoiceProposalChoiceInVote`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface MultipleChoiceProposalChoiceInVote {
+    /**
+     * The `choice` document, while the vote runs. Left out once it ended: the choices that were
+     * not kept are no longer in state, and `getMultipleChoiceProposalKeptChoice` reads the one
+     * that was.
+     */
+    choice?: Document;
+    /** The votes towards the choice: so far while the vote runs, final once it ended. */
+    voteTally?: number;
+}
+```
+
+<a id="type-yesnovotepollblock"></a>
+## `YesNoVotePollBlock`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface YesNoVotePollBlock {
+    height: bigint;
+    coreHeight: number;
+    timeMs: bigint;
+    epoch: number;
+}
+```
+
 <a id="type-network"></a>
 ## `Network`
 
@@ -6285,6 +7737,23 @@ export class PlatformAddress {
     readonly isP2sh: boolean;
     static readonly __struct: string;
     readonly __type: string;
+}
+```
+
+<a id="type-privatedocumententryinfo"></a>
+## `PrivateDocumentEntryInfo`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface PrivateDocumentEntryInfo {
+    position: bigint;
+    /** The height of the block that appended it. */
+    blockHeight: bigint;
+    /** The time of the block that appended it, in milliseconds. */
+    blockTimeMs: bigint;
+    /** The encrypted entry, of the type's `entrySize`. */
+    data: Uint8Array;
 }
 ```
 
@@ -6641,6 +8110,24 @@ export interface VotePollOptions {
 }
 ```
 
+<a id="type-yesnovotepollresult"></a>
+## `YesNoVotePollResult`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface YesNoVotePollResult {
+    passed: boolean;
+    yesVotingPower: number;
+    noVotingPower: number;
+    abstainVotingPower: number;
+    /** The least yes plus no voting power the poll needed. */
+    requiredVotingPower: number;
+    startBlock: YesNoVotePollBlock;
+    finalizationBlock: YesNoVotePollBlock;
+}
+```
+
 <a id="type-chainassetlockproofjson"></a>
 ## `ChainAssetLockProofJSON`
 
@@ -6691,6 +8178,53 @@ export interface InstantAssetLockProofObject {
 }
 ```
 
+<a id="type-compositecountssubresult"></a>
+## `CompositeCountsSubResult`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface CompositeCountsSubResult {
+    kind: 'counts';
+    counts: Map<string, bigint>;
+}
+```
+
+<a id="type-compositedocumentssubresult"></a>
+## `CompositeDocumentsSubResult`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface CompositeDocumentsSubResult {
+    kind: 'documents';
+    documents: Document[];
+    /**
+     * By-id joins only: the derived ids that have NO document, in
+     * first-appearance order (referenced documents deleted since, each one
+     * a proven absence). Empty for a lookup or sibling, and always empty
+     * for a join off a `permanentDocument` or `moderatedDocument` property.
+     */
+    missingIds: Identifier[];
+    /**
+     * By-id joins off a `moderatedDocument` property only: the derived ids
+     * whose document the contract's moderators removed, each with its
+     * proven removal record, in first-appearance order. Empty for every
+     * other sub-query.
+     */
+    removed: JoinedDocumentRemoval[];
+}
+```
+
+<a id="type-compositebindsource"></a>
+## `CompositeBindSource`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type CompositeBindSource = 'page' | number;
+```
+
 <a id="type-blockinfo"></a>
 ## `BlockInfo`
 
@@ -6736,6 +8270,29 @@ export class ContestedDocumentVotePollWinnerInfo {
     static readonly __struct: string;
     readonly __type: string;
 }
+```
+
+<a id="type-contractmoderationdocument"></a>
+## `ContractModerationDocument`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractModerationDocument {
+    /** The document type of the document, on the moderated contract. */
+    documentTypeName: string;
+    /** The document's id, as a base58 string. */
+    documentId: string;
+}
+```
+
+<a id="type-contractteamactionevent"></a>
+## `ContractTeamActionEvent`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export type ContractTeamActionEvent = ContractTeamActionDeleteSettledDocument;
 ```
 
 <a id="type-contractmoderationconfig"></a>
@@ -7688,6 +9245,34 @@ export type ContestedDocumentVotePollWinnerInfoObject =
 | { $type: "noWinner" }
 | { $type: "locked" }
 | { $type: "wonByIdentity"; identity: Uint8Array };
+```
+
+<a id="type-contractteamactiondeletesettleddocument"></a>
+## `ContractTeamActionDeleteSettledDocument`
+
+Source declaration: `wasm-sdk/dist/raw/wasm_sdk.d.ts`
+
+```typescript
+export interface ContractTeamActionDeleteSettledDocument {
+    type: 'deleteSettledDocument';
+    /** The document's type. */
+    documentTypeName: string;
+    /** The document. */
+    documentId: string;
+    /**
+     * The document's `$updatedAt` (or `$createdAt`) when proposed, in milliseconds: the
+     * approvals are of the document as it was then.
+     */
+    documentLastModifiedAt: bigint;
+    /**
+     * The document's `$revision` when proposed; absent on a type whose documents carry none.
+     * An approval of a document changed since, a moderator's change of its fields included, is
+     * refused.
+     */
+    documentRevision?: bigint;
+    /** Why, as the proposer gave it: stored with the removal record the deletion leaves. */
+    reason: ContractModerationReason;
+}
 ```
 
 <a id="type-contractmoderators"></a>

@@ -369,6 +369,27 @@ Example:
 const result = await sdk.tokens.identitiesTokenInfos(['5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk'], 'Hqyu8WcRwXCTwbNxdga4CN5gsVEGc67wng4TFzceyLUv');
 ```
 
+**Get Identity Keys Remaining Budgets** - `identities.keysRemainingBudgets`
+*Fetch the remaining spending budget (in credits) of selected identity keys. Keys without a budget limit return null.*
+
+Signature: `keysRemainingBudgets(identityId: wasm.IdentifierLike, keyIds: number[]): Promise<Map<number, bigint | null>>`
+
+Parameters:
+- `identityId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+- `keyIds`: `number[]` (required)
+
+Returns:
+
+- `Promise<Map<number, bigint | null>>`
+
+Example:
+```javascript
+// Map of key ID -> remaining budget in credits (null = no budget limit).
+const result = await sdk.identities.keysRemainingBudgets('2esYu1iWUUyF9cCidBBWDUYqpLBsw5afyJUKjATjLGkf', [6]);
+```
+
 #### Data Contract Queries
 
 **Get Data Contract** - `contracts.fetch`
@@ -440,6 +461,66 @@ const result = await sdk.contracts.getMany([
     'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec',
     'ALybvzfcCwMs7sinDwmtumw17NneuW7RgFtFHgjKmF3A'
 ]);
+```
+
+**Get Data Contracts By Range** - `contracts.getByRange`
+*Page through every data contract on the network in identifier order. Enable "IDs only" to list identifiers without fetching contract bodies.*
+
+Signature: `getByRange(query: wasm.DataContractsByRangeQuery): Promise<Map<string, wasm.DataContract | undefined>>`
+
+Parameters:
+- `query`: `wasm.DataContractsByRangeQuery` (required)
+  - Type declarations: [`wasm.DataContractsByRangeQuery`](TYPE_REFERENCE.md#type-datacontractsbyrangequery)
+  - `limit`: `number` (optional)
+    - Maximum number of contracts in the page, 1..=100.
+  - `startAfter`: `IdentifierLike` (optional)
+    - Contract id to resume after (exclusive). Mutually exclusive with `startAt`.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `startAt`: `IdentifierLike` (optional)
+    - Contract id to start at (inclusive). Mutually exclusive with `startAfter`.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `idsOnly`: `boolean` (optional)
+    - Return contract ids only: every map value is `undefined` and the proof is much smaller.
+
+Returns:
+
+- `Promise<Map<string, wasm.DataContract | undefined>>`
+  - Type declarations: [`wasm.DataContract`](TYPE_REFERENCE.md#type-datacontract)
+
+Example:
+```javascript
+// With idsOnly every map value is undefined; the keys are the contract IDs.
+const contracts = await sdk.contracts.getByRange({ limit: 5, idsOnly: true })
+return [...contracts.keys()];
+```
+
+**Get Data Contracts Latest Versions** - `contracts.getLatestVersions`
+*Fetch the latest version number of several data contracts, optionally with the contract bodies. Unknown IDs return null.*
+
+Signature: `getLatestVersions(query: wasm.DataContractsLatestVersionsQuery): Promise<Map<string, wasm.DataContractLatestVersion | undefined>>`
+
+Parameters:
+- `query`: `wasm.DataContractsLatestVersionsQuery` (required)
+  - Type declarations: [`wasm.DataContractsLatestVersionsQuery`](TYPE_REFERENCE.md#type-datacontractslatestversionsquery)
+  - `contractIds`: `IdentifierLike[]` (required)
+    - Data contract identifiers, at least one and at most 100.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `includeContracts`: `boolean` (optional)
+    - Also return the contracts. Off by default: the query exists to learn the versions without
+transferring the contracts.
+
+Returns:
+
+- `Promise<Map<string, wasm.DataContractLatestVersion | undefined>>`
+  - Type declarations: [`wasm.DataContractLatestVersion`](TYPE_REFERENCE.md#type-datacontractlatestversion)
+
+Example:
+```javascript
+const versions = await sdk.contracts.getLatestVersions({
+    contractIds: ['GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec', 'ALybvzfcCwMs7sinDwmtumw17NneuW7RgFtFHgjKmF3A']
+})
+// Each value is a DataContractLatestVersion (undefined for an unknown ID).
+return Object.fromEntries([...versions].map(([id, latest]) => [id, latest ? latest.version : null]));
 ```
 
 #### Document Queries
@@ -953,6 +1034,230 @@ const result = await sdk.documents.history({
 });
 ```
 
+**Get Ranked Documents** - `documents.ranked`
+*Rank groups of documents by an aggregate (count, sum or average) over a ranked index, for example the most-liked posts.*
+
+Signature: `ranked(query: wasm.DocumentsRankedQuery): Promise<wasm.DocumentsRankedResult>`
+
+Parameters:
+- `query`: `wasm.DocumentsRankedQuery` (required)
+  - Type declarations: [`wasm.DocumentsRankedQuery`](TYPE_REFERENCE.md#type-documentsrankedquery)
+  - `dataContractId`: `IdentifierLike` (required)
+    - Data contract identifier.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `documentTypeName`: `string` (required)
+    - Document type name.
+  - `groupBy`: `string` (required)
+    - The single `GROUP BY` property — the covering ranked index's
+*trailing* property, whose distinct values are the ranking's group
+keys. A compound ranked index ranks each prefix separately: pin
+every leading property through `where`, and group by the trailing
+one.
+  - `aggregate`: `DocumentsAggregateSelect` (required)
+    - Which aggregate the groups are ranked by.
+  - Type declarations: [`DocumentsAggregateSelect`](TYPE_REFERENCE.md#type-documentsaggregateselect)
+  - `limit`: `number` (required)
+    - The ranking's `n`. Required, and `1 <= limit <= 100`.
+
+This is a hard ceiling, not a clamp: the limit is echoed inside the
+proof envelope and re-checked when the client reconstructs the page,
+so an oversized request is rejected rather than truncated.
+  - `direction`: `DocumentsRankDirection` (optional)
+    - `'desc'` walks from the largest aggregate down — the "top n"
+reading, where entry 0 is the highest-scoring group. `'asc'` is the
+"bottom n" reading.
+  - Type declarations: [`DocumentsRankDirection`](TYPE_REFERENCE.md#type-documentsrankdirection)
+  - `offset`: `number` (optional)
+    - How many ranks to skip before the returned page. There is
+deliberately no ceiling: the skipped region is attested from counted
+subtree commitments rather than walked, so a deep offset costs what
+a shallow one does.
+
+An offset past the end of the ranking is a legitimate answer rather
+than an error — the page comes back empty and `startingRank` is the
+ranking's whole attested population.
+
+Cannot combine with a branching `in` pin: that attestation is per
+secondary, and an `in` merges several with no counted structure over
+the union. Page one prefix at a time (`==` pin plus `offset`), or
+drop the offset. `0` stays legal as the offset-free spelling.
+  - `where`: `DocumentsIndexPin[]` (optional)
+    - Pins on the covering compound index's leading properties — `==`
+(`contains` on a typed array), or one bounded `in`. Omit entirely
+for a single-property ranked index.
+  - Type declarations: [`DocumentsIndexPin`](TYPE_REFERENCE.md#type-documentsindexpin)
+  - `timeRange`: `{ field: string; selector: "newest" | "oldest" | "byStart"; startMs?: number; grid?: { range: number; step: number; phase?: number; }; }[]` (optional)
+    - Optional time-range bucket selection — at most one entry, pinning the
+covering bucketed index's window (same shape and semantics as
+`DocumentsQuery.timeRange`). `"newest"`/`"oldest"` rank the current
+window; `"byStart"` ranks any window, current or historic, named by
+its grid-aligned start in milliseconds.
+  - `integerRange`: `{ field: string; start: number | string; grid?: { range: number; step: number; phase?: number; }; }[]` (optional)
+    - Optional integer-range window selection — at most one entry, pinning
+the covering bucketed index's window (same shape and semantics as
+`DocumentsQuery.integerRange`): the window starting at `start`.
+
+Returns:
+
+- `Promise<wasm.DocumentsRankedResult>`
+  - Type declarations: [`wasm.DocumentsRankedResult`](TYPE_REFERENCE.md#type-documentsrankedresult)
+
+Example:
+```javascript
+// Most-liked posts: rank 'like' documents grouped by postId.
+const result = await sdk.documents.ranked({
+    dataContractId: '5Kucw9g9TsiSRXbns2mPumXKVkYW7jwVrTdjFuFhMEwU',
+    documentTypeName: 'like',
+    groupBy: 'postId',
+    aggregate: { type: 'count' },
+    direction: 'desc',
+    limit: 3
+});
+```
+
+**Get Documents Having** - `documents.having`
+*Return groups of documents whose aggregate (count, sum or average) passes a HAVING bound, ranked by that aggregate.*
+
+Signature: `having(query: wasm.DocumentsHavingQuery): Promise<wasm.DocumentsHavingResult>`
+
+Parameters:
+- `query`: `wasm.DocumentsHavingQuery` (required)
+  - Type declarations: [`wasm.DocumentsHavingQuery`](TYPE_REFERENCE.md#type-documentshavingquery)
+  - `dataContractId`: `IdentifierLike` (required)
+    - Data contract identifier.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `documentTypeName`: `string` (required)
+    - Document type name.
+  - `groupBy`: `string` (required)
+    - The single `GROUP BY` property. Same contract as `DocumentsRankedQuery`.
+  - `aggregate`: `DocumentsAggregateSelect` (required)
+    - Which aggregate the bound applies to.
+  - Type declarations: [`DocumentsAggregateSelect`](TYPE_REFERENCE.md#type-documentsaggregateselect)
+  - `having`: `DocumentsHavingBound` (required)
+    - The one bound. Exactly one clause — multi-clause `AND` is rejected.
+  - Type declarations: [`DocumentsHavingBound`](TYPE_REFERENCE.md#type-documentshavingbound)
+  - `limit`: `number` (required)
+    - Required, `1 <= limit <= 100`. Same hard-ceiling semantics as ranked.
+  - `direction`: `DocumentsRankDirection` (optional)
+    - Walk direction along the axis inside the bound. Optional here,
+unlike ranked, where the ordering *is* the query.
+  - Type declarations: [`DocumentsRankDirection`](TYPE_REFERENCE.md#type-documentsrankdirection)
+  - `where`: `DocumentsIndexPin[]` (optional)
+    - Pins on the covering compound index's leading properties — `==`
+(`contains` on a typed array), or one bounded `in`. A having-range
+query has no `offset`, so the ranked surface's offset-versus-`in`
+exclusion does not arise here.
+  - Type declarations: [`DocumentsIndexPin`](TYPE_REFERENCE.md#type-documentsindexpin)
+  - `timeRange`: `{ field: string; selector: "newest" | "oldest" | "byStart"; startMs?: number; grid?: { range: number; step: number; phase?: number; }; }[]` (optional)
+    - Optional time-range bucket selection — at most one entry, pinning the
+covering bucketed index's window (same shape and semantics as
+`DocumentsQuery.timeRange`). `"newest"`/`"oldest"` rank the current
+window; `"byStart"` ranks any window, current or historic, named by
+its grid-aligned start in milliseconds.
+  - `integerRange`: `{ field: string; start: number | string; grid?: { range: number; step: number; phase?: number; }; }[]` (optional)
+    - Optional integer-range window selection — at most one entry, pinning
+the covering bucketed index's window (same shape and semantics as
+`DocumentsQuery.integerRange`): the window starting at `start`.
+
+Returns:
+
+- `Promise<wasm.DocumentsHavingResult>`
+  - Type declarations: [`wasm.DocumentsHavingResult`](TYPE_REFERENCE.md#type-documentshavingresult)
+
+Example:
+```javascript
+// Posts with at least two likes.
+const result = await sdk.documents.having({
+    dataContractId: '5Kucw9g9TsiSRXbns2mPumXKVkYW7jwVrTdjFuFhMEwU',
+    documentTypeName: 'like',
+    groupBy: 'postId',
+    aggregate: { type: 'count' },
+    having: { operator: '>=', value: 2 },
+    direction: 'desc',
+    limit: 10
+});
+```
+
+**Get Chained Documents** - `documents.chained`
+*Run a provable semi-join: query an indexOnly inner document type, then fetch the outer documents its join property refers to (for example the posts a set of likes point at).*
+
+Signature: `chained(query: wasm.ChainedDocumentsQuery): Promise<wasm.ChainedDocumentsResult>`
+
+Parameters:
+- `query`: `wasm.ChainedDocumentsQuery` (required)
+  - Type declarations: [`wasm.ChainedDocumentsQuery`](TYPE_REFERENCE.md#type-chaineddocumentsquery)
+  - `dataContractId`: `string | Uint8Array` (required)
+    - The contract both document types live in.
+  - `innerDocumentType`: `string` (required)
+    - The indexOnly document type queried directly (e.g. "like").
+  - `where`: `any[]` (optional)
+    - Inner where clauses, same shape as a documents query's `where`.
+  - `orderBy`: `any[]` (optional)
+    - Inner ordering, same shape as a documents query's `orderBy`.
+  - `innerLimit`: `number` (required)
+    - REQUIRED page size of the inner query — it bounds the derived
+outer query, so there is no server-default fallback.
+  - `joinProperty`: `string` (required)
+    - The inner property whose proven values become the outer `$id`s.
+  - `outerDocumentType`: `string` (required)
+    - The joined document type — the `refersTo` target (e.g. "post").
+
+Returns:
+
+- `Promise<wasm.ChainedDocumentsResult>`
+  - Type declarations: [`wasm.ChainedDocumentsResult`](TYPE_REFERENCE.md#type-chaineddocumentsresult)
+
+Example:
+```javascript
+// The likes of one post (inner), joined to the post they refer to (outer).
+const result = await sdk.documents.chained({
+    dataContractId: '5Kucw9g9TsiSRXbns2mPumXKVkYW7jwVrTdjFuFhMEwU',
+    innerDocumentType: 'like',
+    where: [['postId', '==', '2jwhLDsxpLFUCAAHhFYY6bWNLu5wvMB9cEwMRnpYtCGU']],
+    innerLimit: 5,
+    joinProperty: 'postId',
+    outerDocumentType: 'post'
+});
+```
+
+**Get Composite Documents** - `documents.composite`
+*Fetch a page of documents plus up to 10 bound sub-queries (joins, lookups or per-document counts) proven together in one request.*
+
+Signature: `composite(query: wasm.CompositeDocumentsQuery): Promise<wasm.CompositeDocumentsResult>`
+
+Parameters:
+- `query`: `wasm.CompositeDocumentsQuery` (required)
+  - Type declarations: [`wasm.CompositeDocumentsQuery`](TYPE_REFERENCE.md#type-compositedocumentsquery)
+  - `dataContractId`: `string | Uint8Array` (required)
+  - `documentType`: `string` (required)
+  - `where`: `any[]` (optional)
+    - Page where clauses, same shape as a documents query's `where`.
+  - `orderBy`: `any[]` (optional)
+    - Page ordering, same shape as a documents query's `orderBy`.
+  - `limit`: `number` (required)
+    - REQUIRED page size — it bounds every derived clause, so there is no server-default fallback.
+  - `subQueries`: `CompositeSubQuery[]` (required)
+    - Between 1 and 10.
+  - Type declarations: [`CompositeSubQuery`](TYPE_REFERENCE.md#type-compositesubquery)
+
+Returns:
+
+- `Promise<wasm.CompositeDocumentsResult>`
+  - Type declarations: [`wasm.CompositeDocumentsResult`](TYPE_REFERENCE.md#type-compositedocumentsresult)
+
+Example:
+```javascript
+// A page of one author's posts plus a like count per post.
+const result = await sdk.documents.composite({
+    dataContractId: '5Kucw9g9TsiSRXbns2mPumXKVkYW7jwVrTdjFuFhMEwU',
+    documentType: 'post',
+    where: [['live', '==', 1], ['mod', '==', null], ['$ownerId', '==', '4VPNH3S1rpCryznciAPJgFYVhcx6YiTKqSPxvos9iris']],
+    orderBy: [['$createdAt', 'desc']],
+    limit: 3,
+    subQueries: [{ documentType: 'like', kind: 'counts', bind: { sourceProperty: '$id', field: 'postId' } }]
+});
+```
+
 #### DPNS Queries
 
 **Get Primary Username** - `dpns.username`
@@ -1097,6 +1402,23 @@ Returns:
 Example:
 ```javascript
 const result = sdk.dpns.isContestedUsername('alice');
+```
+
+**Is Name Tombstoned** - `dpns.isNameTombstoned`
+*Check whether a DPNS name was deleted and tombstoned, which blocks it from being registered again.*
+
+Signature: `isNameTombstoned(name: string): Promise<boolean>`
+
+Parameters:
+- `name`: `string` (required)
+
+Returns:
+
+- `Promise<boolean>`
+
+Example:
+```javascript
+const result = await sdk.dpns.isNameTombstoned('qa-ka-t0mb-2611');
 ```
 
 #### Voting & Contested Resources
@@ -1313,6 +1635,68 @@ const result = await sdk.voting.votePollsByEndDate({
     limit: 10,
     orderAscending: true,
 });
+```
+
+**Get Yes/No Vote Poll State** - `voting.yesNoVotePollState`
+*Fetch the tally and status of a yes/no vote poll (such as a decision proposal poll) from its VotePoll JSON.*
+
+Signature: `yesNoVotePollState(votePoll: wasm.VotePoll): Promise<wasm.YesNoVotePollState | undefined>`
+
+Parameters:
+- `votePoll`: `wasm.VotePoll` (required)
+  - Type declarations: [`wasm.VotePoll`](TYPE_REFERENCE.md#type-votepoll)
+  - `documentTypeName`: `string` (required)
+  - `indexName`: `string` (required)
+  - `indexValues`: `Array<any>` (required)
+  - `kind`: `string` (required)
+    - The kind of poll: `contestedDocumentResourceVotePoll` or `yesNoVotePoll`, the `$type`
+tag `toJSON()` writes (the specs check they agree).
+  - `__struct`: `string` (required)
+  - `__type`: `string` (required)
+
+Returns:
+
+- `Promise<wasm.YesNoVotePollState | undefined>`
+  - Type declarations: [`wasm.YesNoVotePollState`](TYPE_REFERENCE.md#type-yesnovotepollstate)
+
+Example:
+```javascript
+// Takes a VotePoll instance: either VotePoll.fromJSON({ $type: 'yesNoVotePoll', ... })
+// or, as here, the votePoll of a decision proposal's poll state.
+const { votePoll } = await sdk.decisionProposals.pollState('EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW')
+return await sdk.voting.yesNoVotePollState(votePoll);
+```
+
+**Get Masternode Yes/No Vote** - `voting.masternodeYesNoVote`
+*Fetch how a masternode voted in a yes/no vote poll (such as a decision proposal poll), from its ProTxHash and the poll's VotePoll JSON. Empty if it has not voted.*
+
+Signature: `masternodeYesNoVote(proTxHash: wasm.IdentifierLike, votePoll: wasm.VotePoll): Promise<wasm.MasternodeYesNoVote | undefined>`
+
+Parameters:
+- `proTxHash`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+- `votePoll`: `wasm.VotePoll` (required)
+  - Type declarations: [`wasm.VotePoll`](TYPE_REFERENCE.md#type-votepoll)
+  - `documentTypeName`: `string` (required)
+  - `indexName`: `string` (required)
+  - `indexValues`: `Array<any>` (required)
+  - `kind`: `string` (required)
+    - The kind of poll: `contestedDocumentResourceVotePoll` or `yesNoVotePoll`, the `$type`
+tag `toJSON()` writes (the specs check they agree).
+  - `__struct`: `string` (required)
+  - `__type`: `string` (required)
+
+Returns:
+
+- `Promise<wasm.MasternodeYesNoVote | undefined>`
+  - Type declarations: [`wasm.MasternodeYesNoVote`](TYPE_REFERENCE.md#type-masternodeyesnovote)
+
+Example:
+```javascript
+// undefined when the masternode has not voted in this poll.
+const { votePoll } = await sdk.decisionProposals.pollState('EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW')
+return await sdk.voting.masternodeYesNoVote('143dcd6a6b7684fde01e88a10e5d65de9a29244c5ecd586d14a342657025f113', votePoll);
 ```
 
 #### Protocol & Version
@@ -2092,6 +2476,778 @@ Example:
 // Each nullifier must be exactly 32 bytes.
 const nullifier = new Uint8Array(32);
 return await sdk.shielded.nullifiers([nullifier]);
+```
+
+#### Contract Groups
+
+**Get Contract Group Info** - `contractGroups.info`
+*Fetch the owner, admins, name and description of a contract group (an identity-owned set of contracts, document types and tokens).*
+
+Signature: `info(contractGroupId: wasm.IdentifierLike): Promise<wasm.ContractGroupInfo | undefined>`
+
+Parameters:
+- `contractGroupId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.ContractGroupInfo | undefined>`
+  - Type declarations: [`wasm.ContractGroupInfo`](TYPE_REFERENCE.md#type-contractgroupinfo)
+
+Example:
+```javascript
+const result = await sdk.contractGroups.info('9P6sbYpXKLsCGYCnQn1EifqXJtE9aeYeQq4mtUx18cHP');
+```
+
+**Get Contract Group Members** - `contractGroups.members`
+*List the contracts, document types or tokens that belong to a contract group.*
+
+Signature: `members(query: wasm.ContractGroupMembersQuery): Promise<wasm.ContractGroupMembersPage>`
+
+Parameters:
+- `query`: `wasm.ContractGroupMembersQuery` (required)
+  - Type declarations: [`wasm.ContractGroupMembersQuery`](TYPE_REFERENCE.md#type-contractgroupmembersquery)
+  - `contractGroupId`: `IdentifierLike` (required)
+    - The contract group to read.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `kind`: `ContractGroupMemberKind` (required)
+    - Which kind of member to read.
+  - Type declarations: [`ContractGroupMemberKind`](TYPE_REFERENCE.md#type-contractgroupmemberkind)
+  - `startAfter`: `ContractGroupMemberCursor` (optional)
+    - Continue after this entry; omit for the first page. Use the page's `nextStartAfter`.
+  - Type declarations: [`ContractGroupMemberCursor`](TYPE_REFERENCE.md#type-contractgroupmembercursor)
+  - `limit`: `number` (optional)
+    - Maximum number of members to return, 1 to 100.
+
+Returns:
+
+- `Promise<wasm.ContractGroupMembersPage>`
+  - Type declarations: [`wasm.ContractGroupMembersPage`](TYPE_REFERENCE.md#type-contractgroupmemberspage)
+
+Example:
+```javascript
+const result = await sdk.contractGroups.members({
+    contractGroupId: '9P6sbYpXKLsCGYCnQn1EifqXJtE9aeYeQq4mtUx18cHP',
+    kind: 'contracts',
+    limit: 10
+});
+```
+
+**Get Contract Groups For Contract** - `contractGroups.forContract`
+*List the contract groups that include a contract, its document types or its tokens.*
+
+Signature: `forContract(contractId: wasm.IdentifierLike): Promise<wasm.ContractGroupMemberships>`
+
+Parameters:
+- `contractId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.ContractGroupMemberships>`
+  - Type declarations: [`wasm.ContractGroupMemberships`](TYPE_REFERENCE.md#type-contractgroupmemberships)
+
+Example:
+```javascript
+const result = await sdk.contractGroups.forContract('GE83PfonUhL6H4q7hBNABEnkrJvwLPcbutWFG4gfBzeH');
+```
+
+#### Contract Moderation
+
+**Get Moderation Status** - `contracts.moderationStatus`
+*Check whether an identity is banned, suspended or warned on a moderated contract.*
+
+Signature: `moderationStatus(query: wasm.ContractModerationStatusQuery): Promise<wasm.ContractModerationStatus>`
+
+Parameters:
+- `query`: `wasm.ContractModerationStatusQuery` (required)
+  - Type declarations: [`wasm.ContractModerationStatusQuery`](TYPE_REFERENCE.md#type-contractmoderationstatusquery)
+  - `contractId`: `IdentifierLike` (required)
+    - The moderated contract.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `identityId`: `IdentifierLike` (required)
+    - The identity.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `lists`: `ContractModerationListKind[]` (optional)
+    - The lists to read; each must be one the contract keeps (see the contract's
+`config.moderation`). Omit to read every list the contract keeps, which costs one
+extra request for the contract.
+  - Type declarations: [`ContractModerationListKind`](TYPE_REFERENCE.md#type-contractmoderationlistkind)
+
+Returns:
+
+- `Promise<wasm.ContractModerationStatus>`
+  - Type declarations: [`wasm.ContractModerationStatus`](TYPE_REFERENCE.md#type-contractmoderationstatus)
+
+Example:
+```javascript
+// The contract must be moderated.
+const result = await sdk.contracts.moderationStatus({
+    contractId: 'xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq',
+    identityId: '5T9NKrPoBWrEDgyGfSHqaqDSKeTkHMr3otusqaxGmbyP'
+});
+```
+
+**Get Moderation Entries** - `contracts.moderationEntries`
+*List the identities on one moderation list (ban list, suspensions or warnings) of a moderated contract.*
+
+Signature: `moderationEntries(query: wasm.ContractModerationEntriesQuery): Promise<wasm.ContractModerationEntriesPage>`
+
+Parameters:
+- `query`: `wasm.ContractModerationEntriesQuery` (required)
+  - Type declarations: [`wasm.ContractModerationEntriesQuery`](TYPE_REFERENCE.md#type-contractmoderationentriesquery)
+  - `contractId`: `IdentifierLike` (required)
+    - The moderated contract.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `list`: `ContractModerationListKind` (required)
+    - The list to read; the contract must keep it.
+  - Type declarations: [`ContractModerationListKind`](TYPE_REFERENCE.md#type-contractmoderationlistkind)
+  - `startAfter`: `IdentifierLike` (optional)
+    - Continue after this identity; omit for the first page. Use the page's `nextStartAfter`.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `limit`: `number` (optional)
+    - Maximum number of entries to return, 1 to 100.
+
+Returns:
+
+- `Promise<wasm.ContractModerationEntriesPage>`
+  - Type declarations: [`wasm.ContractModerationEntriesPage`](TYPE_REFERENCE.md#type-contractmoderationentriespage)
+
+Example:
+```javascript
+const result = await sdk.contracts.moderationEntries({
+    contractId: 'xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq',
+    list: 'banlist',
+    limit: 10
+});
+```
+
+**Get Document Removals** - `contracts.documentRemovals`
+*List the records of documents a contract's moderators removed from a document type.*
+
+Signature: `documentRemovals(query: wasm.ContractDocumentRemovalsQuery): Promise<wasm.ContractDocumentRemovalsPage>`
+
+Parameters:
+- `query`: `wasm.ContractDocumentRemovalsQuery` (required)
+  - Type declarations: [`wasm.ContractDocumentRemovalsQuery`](TYPE_REFERENCE.md#type-contractdocumentremovalsquery)
+  - `contractId`: `IdentifierLike` (required)
+    - The moderated contract.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `documentTypeName`: `string` (required)
+    - The document type; it must set `moderatorAbilities.delete` and not
+`moderatorAbilities.deleteKeepsRecord: false`, as no other keeps records.
+  - `documentIds`: `IdentifierLike[]` (optional)
+    - Read the records of these documents alone, 1 to 100 distinct ids. A document with no
+record is left out of the answer. Refused beside `startAfter` or `limit`.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `startAfter`: `IdentifierLike` (optional)
+    - Continue after this document; omit for the first page. Use the page's `nextStartAfter`.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `limit`: `number` (optional)
+    - Maximum number of records to return, 1 to 100.
+
+Returns:
+
+- `Promise<wasm.ContractDocumentRemovalsPage>`
+  - Type declarations: [`wasm.ContractDocumentRemovalsPage`](TYPE_REFERENCE.md#type-contractdocumentremovalspage)
+
+Example:
+```javascript
+const result = await sdk.contracts.documentRemovals({
+    contractId: 'DUQpJN25coBYRiH9f1eX3BRKq4tdFEAijeuYjwVcF5HD',
+    documentTypeName: 'post',
+    limit: 10
+});
+```
+
+**Get Moderation Team Actions** - `contracts.teamActions`
+*List the active or closed actions an elected moderation team proposed for a contract, with their approval counts.*
+
+Signature: `teamActions(query: wasm.ContractTeamActionsQuery): Promise<wasm.ContractTeamActionsPage>`
+
+Parameters:
+- `query`: `wasm.ContractTeamActionsQuery` (required)
+  - Type declarations: [`wasm.ContractTeamActionsQuery`](TYPE_REFERENCE.md#type-contractteamactionsquery)
+  - `contractId`: `IdentifierLike` (required)
+    - The elected contract.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `status`: `ContractTeamActionStatus` (required)
+    - Which actions to read: those still gathering approvals, or those that ran.
+  - Type declarations: [`ContractTeamActionStatus`](TYPE_REFERENCE.md#type-contractteamactionstatus)
+  - `startAtActionId`: `IdentifierLike` (optional)
+    - Start the page at this action; omit for the first page. Use the page's
+`nextStartAtActionId`.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `startAtActionIdIncluded`: `boolean` (optional)
+    - Whether the page includes the `startAtActionId` action itself. Refused without
+`startAtActionId`.
+  - `limit`: `number | bigint` (optional)
+    - Maximum number of actions to return, 1 to 100.
+
+Returns:
+
+- `Promise<wasm.ContractTeamActionsPage>`
+  - Type declarations: [`wasm.ContractTeamActionsPage`](TYPE_REFERENCE.md#type-contractteamactionspage)
+
+Example:
+```javascript
+const result = await sdk.contracts.teamActions({
+    contractId: 'DUQpJN25coBYRiH9f1eX3BRKq4tdFEAijeuYjwVcF5HD',
+    status: 'closed',
+    limit: 10
+});
+```
+
+**Get Moderation Team Action Signers** - `contracts.teamActionSigners`
+*List the moderators who signed (approved) a moderation team action.*
+
+Signature: `teamActionSigners(query: wasm.ContractTeamActionSignersQuery): Promise<wasm.ContractTeamActionSigners>`
+
+Parameters:
+- `query`: `wasm.ContractTeamActionSignersQuery` (required)
+  - Type declarations: [`wasm.ContractTeamActionSignersQuery`](TYPE_REFERENCE.md#type-contractteamactionsignersquery)
+  - `contractId`: `IdentifierLike` (required)
+    - The elected contract.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `status`: `ContractTeamActionStatus` (required)
+    - Whether the action is active or closed.
+  - Type declarations: [`ContractTeamActionStatus`](TYPE_REFERENCE.md#type-contractteamactionstatus)
+  - `actionId`: `IdentifierLike` (required)
+    - The action.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.ContractTeamActionSigners>`
+  - Type declarations: [`wasm.ContractTeamActionSigners`](TYPE_REFERENCE.md#type-contractteamactionsigners)
+
+Example:
+```javascript
+const result = await sdk.contracts.teamActionSigners({
+    contractId: 'DUQpJN25coBYRiH9f1eX3BRKq4tdFEAijeuYjwVcF5HD',
+    status: 'closed',
+    actionId: 'EQvrjC4rhCbjLnm6dVisYZQeLti31dC8Tu2ZfndZxgx6'
+});
+```
+
+**Get Moderation Action Counts** - `contracts.moderationActionCounts`
+*Fetch how many moderation actions each elected moderator of a contract has taken.*
+
+Signature: `moderationActionCounts(contractId: wasm.IdentifierLike): Promise<wasm.ContractModerationActionCounts>`
+
+Parameters:
+- `contractId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.ContractModerationActionCounts>`
+  - Type declarations: [`wasm.ContractModerationActionCounts`](TYPE_REFERENCE.md#type-contractmoderationactioncounts)
+
+Example:
+```javascript
+// The contract must be moderated by an elected team.
+const result = await sdk.contracts.moderationActionCounts('2t8D4GKrixvbqCxRBLovAY8V64T4u4qgseTykM1pu7Pp');
+```
+
+**Get Contract Fee Pots** - `contracts.feePots`
+*Fetch the owner and moderator fee pots of a contract (credits accrued and the last claim).*
+
+Signature: `feePots(contractId: wasm.IdentifierLike): Promise<wasm.ContractFeePots>`
+
+Parameters:
+- `contractId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.ContractFeePots>`
+  - Type declarations: [`wasm.ContractFeePots`](TYPE_REFERENCE.md#type-contractfeepots)
+
+Example:
+```javascript
+const result = await sdk.contracts.feePots('9Z5W23rzbMdwPBEn9e5pKKz6rmRVAkoCYDTWaqzLpWqS');
+```
+
+#### Decision Proposals
+
+**Get Decision Proposal** - `decisionProposals.get`
+*Fetch a yes/no decision proposal document by its ID.*
+
+Signature: `get(proposalId: wasm.IdentifierLike): Promise<wasm.Document | undefined>`
+
+Parameters:
+- `proposalId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.Document | undefined>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+const result = await sdk.decisionProposals.get('EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW');
+```
+
+**Get Decision Proposals By End Date** - `decisionProposals.byEndDate`
+*List yes/no decision proposals ordered by end date, optionally within a time window.*
+
+Signature: `byEndDate(query?: wasm.DecisionProposalsByEndDateQuery): Promise<Map<string, wasm.Document | undefined>>`
+
+Parameters:
+- `query`: `wasm.DecisionProposalsByEndDateQuery` (optional)
+  - Type declarations: [`wasm.DecisionProposalsByEndDateQuery`](TYPE_REFERENCE.md#type-decisionproposalsbyenddatequery)
+  - `endDateFrom`: `bigint | number` (optional)
+    - The earliest end date listed, included. The current time lists the open proposals.
+Omit it for no lower bound.
+  - `endDateTo`: `bigint | number` (optional)
+    - The end date the listing stops before. Omit it for no upper bound.
+  - `startAfter`: `IdentifierLike` (optional)
+    - Continue after this proposal; omit for the first page.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `limit`: `number` (optional)
+    - Maximum number of proposals to return, 1 to 100.
+
+Returns:
+
+- `Promise<Map<string, wasm.Document | undefined>>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+// Proposals still open: end date from now onwards.
+const result = await sdk.decisionProposals.byEndDate({ endDateFrom: Date.now(), limit: 10 });
+```
+
+**Get Decision Proposals By Owner** - `decisionProposals.byOwner`
+*List the yes/no decision proposals created by an identity.*
+
+Signature: `byOwner(query: wasm.DecisionProposalsByOwnerQuery): Promise<Map<string, wasm.Document | undefined>>`
+
+Parameters:
+- `query`: `wasm.DecisionProposalsByOwnerQuery` (required)
+  - Type declarations: [`wasm.DecisionProposalsByOwnerQuery`](TYPE_REFERENCE.md#type-decisionproposalsbyownerquery)
+  - `ownerId`: `IdentifierLike` (required)
+    - The proposer.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `startAfter`: `IdentifierLike` (optional)
+    - Continue after this proposal; omit for the first page.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `limit`: `number` (optional)
+    - Maximum number of proposals to return, 1 to 100.
+
+Returns:
+
+- `Promise<Map<string, wasm.Document | undefined>>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+const result = await sdk.decisionProposals.byOwner({ ownerId: '2esYu1iWUUyF9cCidBBWDUYqpLBsw5afyJUKjATjLGkf', limit: 10 });
+```
+
+**Get Decision Proposals** - `decisionProposals.byCreatedAt`
+*List yes/no decision proposals, newest first.*
+
+Signature: `byCreatedAt(query?: wasm.DecisionProposalsPageQuery): Promise<Map<string, wasm.Document | undefined>>`
+
+Parameters:
+- `query`: `wasm.DecisionProposalsPageQuery` (optional)
+  - Type declarations: [`wasm.DecisionProposalsPageQuery`](TYPE_REFERENCE.md#type-decisionproposalspagequery)
+  - `startAfter`: `IdentifierLike` (optional)
+    - Continue after this proposal; omit for the first page.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `limit`: `number` (optional)
+    - Maximum number of proposals to return, 1 to 100.
+
+Returns:
+
+- `Promise<Map<string, wasm.Document | undefined>>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+const result = await sdk.decisionProposals.byCreatedAt({ limit: 10 });
+```
+
+**Get Decision Proposal Poll State** - `decisionProposals.pollState`
+*Fetch the vote tally, status and result of a yes/no decision proposal's poll.*
+
+Signature: `pollState(proposalId: wasm.IdentifierLike): Promise<wasm.YesNoVotePollState | undefined>`
+
+Parameters:
+- `proposalId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.YesNoVotePollState | undefined>`
+  - Type declarations: [`wasm.YesNoVotePollState`](TYPE_REFERENCE.md#type-yesnovotepollstate)
+
+Example:
+```javascript
+const result = await sdk.decisionProposals.pollState('EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW');
+```
+
+**Get Masternode Decision Proposal Vote** - `decisionProposals.masternodeVote`
+*Fetch a masternode's vote on a yes/no decision proposal (empty if it has not voted).*
+
+Signature: `masternodeVote(proTxHash: wasm.IdentifierLike, proposalId: wasm.IdentifierLike): Promise<wasm.MasternodeYesNoVote | undefined>`
+
+Parameters:
+- `proTxHash`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+- `proposalId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.MasternodeYesNoVote | undefined>`
+  - Type declarations: [`wasm.MasternodeYesNoVote`](TYPE_REFERENCE.md#type-masternodeyesnovote)
+
+Example:
+```javascript
+// undefined when the masternode has not voted.
+const result = await sdk.decisionProposals.masternodeVote(
+    '143dcd6a6b7684fde01e88a10e5d65de9a29244c5ecd586d14a342657025f113',
+    'EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW'
+);
+```
+
+**Get Multiple-Choice Proposal** - `decisionProposals.multipleChoice.get`
+*Fetch a multiple-choice decision proposal document by its ID.*
+
+Signature: `get(proposalId: wasm.IdentifierLike): Promise<wasm.Document | undefined>`
+
+Parameters:
+- `proposalId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.Document | undefined>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+const result = await sdk.decisionProposals.multipleChoice.get('9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy');
+```
+
+**Get Multiple-Choice Proposals By Owner** - `decisionProposals.multipleChoice.byOwner`
+*List the multiple-choice decision proposals created by an identity.*
+
+Signature: `byOwner(query: wasm.DecisionProposalsByOwnerQuery): Promise<Map<string, wasm.Document | undefined>>`
+
+Parameters:
+- `query`: `wasm.DecisionProposalsByOwnerQuery` (required)
+  - Type declarations: [`wasm.DecisionProposalsByOwnerQuery`](TYPE_REFERENCE.md#type-decisionproposalsbyownerquery)
+  - `ownerId`: `IdentifierLike` (required)
+    - The proposer.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `startAfter`: `IdentifierLike` (optional)
+    - Continue after this proposal; omit for the first page.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `limit`: `number` (optional)
+    - Maximum number of proposals to return, 1 to 100.
+
+Returns:
+
+- `Promise<Map<string, wasm.Document | undefined>>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+const result = await sdk.decisionProposals.multipleChoice.byOwner({
+    ownerId: 'HTaFBYvWRR7mMmBktgsAWsuwsZircUKJk75XrDXRV9aJ',
+    limit: 10
+});
+```
+
+**Get Multiple-Choice Proposals** - `decisionProposals.multipleChoice.byCreatedAt`
+*List multiple-choice decision proposals, newest first.*
+
+Signature: `byCreatedAt(query?: wasm.DecisionProposalsPageQuery): Promise<Map<string, wasm.Document | undefined>>`
+
+Parameters:
+- `query`: `wasm.DecisionProposalsPageQuery` (optional)
+  - Type declarations: [`wasm.DecisionProposalsPageQuery`](TYPE_REFERENCE.md#type-decisionproposalspagequery)
+  - `startAfter`: `IdentifierLike` (optional)
+    - Continue after this proposal; omit for the first page.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `limit`: `number` (optional)
+    - Maximum number of proposals to return, 1 to 100.
+
+Returns:
+
+- `Promise<Map<string, wasm.Document | undefined>>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+const result = await sdk.decisionProposals.multipleChoice.byCreatedAt({ limit: 10 });
+```
+
+**Get Multiple-Choice Proposal Vote Poll** - `decisionProposals.multipleChoice.votePoll`
+*Derive the contested-resource VotePoll of a multiple-choice proposal's choices (computed locally, no network call). Use it with the contested resource queries.*
+
+Signature: `votePoll(proposalId: wasm.IdentifierLike): Promise<wasm.VotePoll>`
+
+Parameters:
+- `proposalId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.VotePoll>`
+  - Type declarations: [`wasm.VotePoll`](TYPE_REFERENCE.md#type-votepoll)
+
+Example:
+```javascript
+// Derived locally; feed it to the contested resource queries.
+const result = await sdk.decisionProposals.multipleChoice.votePoll('9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy');
+```
+
+**Get Multiple-Choice Proposal Vote State** - `decisionProposals.multipleChoice.voteState`
+*Fetch the per-choice vote tallies of a multiple-choice proposal and, once finished, the kept choice.*
+
+Signature: `voteState(proposalId: wasm.IdentifierLike): Promise<wasm.MultipleChoiceProposalVote>`
+
+Parameters:
+- `proposalId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.MultipleChoiceProposalVote>`
+  - Type declarations: [`wasm.MultipleChoiceProposalVote`](TYPE_REFERENCE.md#type-multiplechoiceproposalvote)
+
+Example:
+```javascript
+const result = await sdk.decisionProposals.multipleChoice.voteState('9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy');
+```
+
+**Get Multiple-Choice Proposal Kept Choice** - `decisionProposals.multipleChoice.keptChoice`
+*Fetch the winning (kept) choice document of a finished multiple-choice proposal.*
+
+Signature: `keptChoice(proposalId: wasm.IdentifierLike): Promise<wasm.Document | undefined>`
+
+Parameters:
+- `proposalId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.Document | undefined>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+const result = await sdk.decisionProposals.multipleChoice.keptChoice('9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy');
+```
+
+**Get Masternode Multiple-Choice Vote** - `decisionProposals.multipleChoice.masternodeVote`
+*Fetch a masternode's vote on a multiple-choice proposal (empty if it has not voted).*
+
+Signature: `masternodeVote(proTxHash: wasm.IdentifierLike, proposalId: wasm.IdentifierLike): Promise<wasm.MasternodeMultipleChoiceVote | undefined>`
+
+Parameters:
+- `proTxHash`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+- `proposalId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.MasternodeMultipleChoiceVote | undefined>`
+  - Type declarations: [`wasm.MasternodeMultipleChoiceVote`](TYPE_REFERENCE.md#type-masternodemultiplechoicevote)
+
+Example:
+```javascript
+// undefined when the masternode has not voted.
+const result = await sdk.decisionProposals.multipleChoice.masternodeVote(
+    '143dcd6a6b7684fde01e88a10e5d65de9a29244c5ecd586d14a342657025f113',
+    '9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy'
+);
+```
+
+#### Moderation Charters
+
+**Get Seated Charter** - `moderationCharters.seatedCharter`
+*Fetch the elected charter currently seated as a contract's moderation team.*
+
+Signature: `seatedCharter(targetContractId: wasm.IdentifierLike): Promise<wasm.Document | undefined>`
+
+Parameters:
+- `targetContractId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.Document | undefined>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+const result = await sdk.moderationCharters.seatedCharter('2t8D4GKrixvbqCxRBLovAY8V64T4u4qgseTykM1pu7Pp');
+```
+
+**Get Submitted Charter** - `moderationCharters.submittedCharter`
+*Fetch a submitted moderation charter document by its ID.*
+
+Signature: `submittedCharter(submittedCharterId: wasm.IdentifierLike): Promise<wasm.Document | undefined>`
+
+Parameters:
+- `submittedCharterId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.Document | undefined>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+const result = await sdk.moderationCharters.submittedCharter('r8fQCVxZjfja9RAYbYWekmjdcvQkXNkoXkA3pjEDtHn');
+```
+
+**Get Moderation Team** - `moderationCharters.team`
+*Fetch a contract's seated moderation team: leader, members and the charters behind it.*
+
+Signature: `team(targetContractId: wasm.IdentifierLike): Promise<wasm.ModerationTeam | undefined>`
+
+Parameters:
+- `targetContractId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.ModerationTeam | undefined>`
+  - Type declarations: [`wasm.ModerationTeam`](TYPE_REFERENCE.md#type-moderationteam)
+
+Example:
+```javascript
+const team = await sdk.moderationCharters.team('2t8D4GKrixvbqCxRBLovAY8V64T4u4qgseTykM1pu7Pp')
+return team && {
+    leaderId: team.leaderId.toString(),
+    members: team.members.map((id) => id.toString()),
+    electedMembers: team.electedMembers.map((id) => id.toString()),
+    electedCharterId: team.electedCharterId.toString(),
+    submittedCharterId: team.submittedCharterId.toString()
+};
+```
+
+**Get Submitted Charters** - `moderationCharters.submittedCharters`
+*List the moderation charters submitted for a contract.*
+
+Signature: `submittedCharters(query: wasm.ModerationSubmittedChartersQuery): Promise<Map<string, wasm.Document | undefined>>`
+
+Parameters:
+- `query`: `wasm.ModerationSubmittedChartersQuery` (required)
+  - Type declarations: [`wasm.ModerationSubmittedChartersQuery`](TYPE_REFERENCE.md#type-moderationsubmittedchartersquery)
+  - `targetContractId`: `IdentifierLike` (required)
+    - The contract the proposals are for.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `startAfter`: `IdentifierLike` (optional)
+    - Continue after this proposal; omit for the first page.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `limit`: `number` (optional)
+    - Maximum number of proposals to return, 1 to 100.
+
+Returns:
+
+- `Promise<Map<string, wasm.Document | undefined>>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+const result = await sdk.moderationCharters.submittedCharters({
+    targetContractId: '2t8D4GKrixvbqCxRBLovAY8V64T4u4qgseTykM1pu7Pp',
+    limit: 10
+});
+```
+
+**Get Join Requests** - `moderationCharters.joinRequests`
+*List the requests to join a submitted moderation charter.*
+
+Signature: `joinRequests(query: wasm.ModerationJoinRequestsQuery): Promise<Map<string, wasm.Document | undefined>>`
+
+Parameters:
+- `query`: `wasm.ModerationJoinRequestsQuery` (required)
+  - Type declarations: [`wasm.ModerationJoinRequestsQuery`](TYPE_REFERENCE.md#type-moderationjoinrequestsquery)
+  - `submittedCharterId`: `IdentifierLike` (required)
+    - The proposal, a `submittedCharter` document.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `startAfter`: `IdentifierLike` (optional)
+    - Continue after this join request; omit for the first page.
+  - Type declarations: [`IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+  - `limit`: `number` (optional)
+    - Maximum number of join requests to return, 1 to 100.
+
+Returns:
+
+- `Promise<Map<string, wasm.Document | undefined>>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+const result = await sdk.moderationCharters.joinRequests({
+    submittedCharterId: 'r8fQCVxZjfja9RAYbYWekmjdcvQkXNkoXkA3pjEDtHn',
+    limit: 10
+});
+```
+
+**Get Pending Resignation Requests** - `moderationCharters.pendingResignationRequests`
+*List the pending resignation requests of a seated (elected) charter.*
+
+Signature: `pendingResignationRequests(electedCharterId: wasm.IdentifierLike): Promise<wasm.Document[]>`
+
+Parameters:
+- `electedCharterId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+Returns:
+
+- `Promise<wasm.Document[]>`
+  - Type declarations: [`wasm.Document`](TYPE_REFERENCE.md#type-document)
+
+Example:
+```javascript
+const result = await sdk.moderationCharters.pendingResignationRequests('8aAqmttkkZQbsGvofp3JPWAntnXNvHMY8DJemZAcU9Um');
+```
+
+#### Private Documents
+
+**Get Private Document Entries** - `privateDocuments.entries`
+*Fetch the encrypted entries of a private document type from a position onwards. Entry data is shown as hex.*
+
+Signature: `entries(dataContractId: wasm.IdentifierLike, documentTypeName: string, startPosition: bigint): Promise<wasm.PrivateDocumentEntriesPage>`
+
+Parameters:
+- `dataContractId`: `wasm.IdentifierLike` (required)
+  - Type declarations: [`wasm.IdentifierLike`](TYPE_REFERENCE.md#type-identifierlike)
+
+- `documentTypeName`: `string` (required)
+
+- `startPosition`: `bigint` (required)
+
+Returns:
+
+- `Promise<wasm.PrivateDocumentEntriesPage>`
+  - Type declarations: [`wasm.PrivateDocumentEntriesPage`](TYPE_REFERENCE.md#type-privatedocumententriespage)
+
+Example:
+```javascript
+// startPosition is a bigint; each entry's data is encrypted bytes (shown as hex).
+const page = await sdk.privateDocuments.entries(
+    'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+    'privateContactRequest',
+    0n
+)
+const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+return { ...page, entries: page.entries.map((entry) => ({ ...entry, data: toHex(entry.data) })) };
 ```
 
 ## State Transition Operations

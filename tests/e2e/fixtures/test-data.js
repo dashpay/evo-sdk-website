@@ -196,6 +196,15 @@ const testData = {
         testnet: [
           { id: "5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk" }
         ]
+      },
+      // Key 6 of this identity has a spending budget (testnet QA data)
+      getIdentityKeysRemainingBudgets: {
+        testnet: [
+          {
+            identityId: "2esYu1iWUUyF9cCidBBWDUYqpLBsw5afyJUKjATjLGkf",
+            keyIds: [6]
+          }
+        ]
       }
     },
 
@@ -222,6 +231,27 @@ const testData = {
             dataContractId: "HLY575cNazmc5824FxqaEMEBuzFeE4a98GDRNKbyJqCM",
             limit: 10,
             startAtMs: 0
+          }
+        ]
+      },
+      getDataContractsByRange: {
+        testnet: [
+          {
+            limit: 3,
+            idsOnly: true
+          }
+        ]
+      },
+      // DPNS and DashPay exist; EETVvW... is not a deployed contract, so it
+      // must come back as null rather than being dropped from the result.
+      getDataContractsLatestVersions: {
+        testnet: [
+          {
+            contractIds: [
+              "GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec",
+              "ALybvzfcCwMs7sinDwmtumw17NneuW7RgFtFHgjKmF3A",
+              "EETVvWgohFDKtbB3ejEzBcDRMNYkc9TtgXY6y8hzP3Ta"
+            ]
           }
         ]
       }
@@ -292,6 +322,58 @@ const testData = {
             documentTypeName: "review",
             documentId: "2kWsepFc3PoHEee97xpJQTfbXtaDU9RHB4KdH52wk8f4",
             limit: 5
+          }
+        ]
+      },
+      // Yappr-style contract: indexOnly "like" documents reference "post"
+      // documents through postId (testnet QA data).
+      getDocumentsRanked: {
+        testnet: [
+          {
+            dataContractId: "5Kucw9g9TsiSRXbns2mPumXKVkYW7jwVrTdjFuFhMEwU",
+            documentTypeName: "like",
+            groupBy: "postId",
+            aggregateType: "count",
+            limit: 3,
+            direction: "desc"
+          }
+        ]
+      },
+      getDocumentsHaving: {
+        testnet: [
+          {
+            dataContractId: "5Kucw9g9TsiSRXbns2mPumXKVkYW7jwVrTdjFuFhMEwU",
+            documentTypeName: "like",
+            groupBy: "postId",
+            aggregateType: "count",
+            havingOperator: ">=",
+            havingValue: "2",
+            limit: 10,
+            direction: "desc"
+          }
+        ]
+      },
+      getDocumentsChained: {
+        testnet: [
+          {
+            dataContractId: "5Kucw9g9TsiSRXbns2mPumXKVkYW7jwVrTdjFuFhMEwU",
+            innerDocumentType: "like",
+            where: '[["postId", "==", "2jwhLDsxpLFUCAAHhFYY6bWNLu5wvMB9cEwMRnpYtCGU"]]',
+            innerLimit: 5,
+            joinProperty: "postId",
+            outerDocumentType: "post"
+          }
+        ]
+      },
+      getDocumentsComposite: {
+        testnet: [
+          {
+            dataContractId: "5Kucw9g9TsiSRXbns2mPumXKVkYW7jwVrTdjFuFhMEwU",
+            documentType: "post",
+            where: '[["live", "==", 1], ["mod", "==", null], ["$ownerId", "==", "4VPNH3S1rpCryznciAPJgFYVhcx6YiTKqSPxvos9iris"]]',
+            orderBy: '[["$createdAt", "desc"]]',
+            limit: 3,
+            subQueries: '[{"documentType": "like", "kind": "counts", "bind": {"sourceProperty": "$id", "field": "postId"}}]'
           }
         ]
       }
@@ -452,6 +534,12 @@ const testData = {
             limit: 5
           }
         ]
+      },
+      // A deleted (tombstoned) DPNS name (testnet QA data)
+      dpnsIsNameTombstoned: {
+        testnet: [
+          { name: "qa-ka-t0mb-2611" }
+        ]
       }
     },
 
@@ -567,6 +655,24 @@ const testData = {
             orderAscending: true
           }
         ]
+      },
+      // Poll of a finished yes/no decision proposal (stable result)
+      getYesNoVotePollState: {
+        testnet: [
+          {
+            votePoll: '{"$type":"yesNoVotePoll","purpose":{"$type":"decisionProposal","documentId":"EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW"},"supermajorityNumerator":60,"supermajorityDenominator":100,"minimumVotingPower":{"$type":"fractionOfTotal","numerator":10,"denominator":100,"rounding":"up"}}'
+          }
+        ]
+      },
+      // The fixture masternode has not voted in this finished poll, so the
+      // result is empty; the query still runs (and verifies, in proof mode).
+      getMasternodeYesNoVote: {
+        testnet: [
+          {
+            proTxHash: "143dcd6a6b7684fde01e88a10e5d65de9a29244c5ecd586d14a342657025f113",
+            votePoll: '{"$type":"yesNoVotePoll","purpose":{"$type":"decisionProposal","documentId":"EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW"},"supermajorityNumerator":60,"supermajorityDenominator":100,"minimumVotingPower":{"$type":"fractionOfTotal","numerator":10,"denominator":100,"rounding":"up"}}'
+          }
+        ]
       }
     },
 
@@ -678,6 +784,229 @@ const testData = {
           {
             // Any well-formed 32-byte value works; unspent ones return isSpent: false
             nullifiers: ["0000000000000000000000000000000000000000000000000000000000000000"]
+          }
+        ]
+      }
+    },
+
+    // Testnet QA fixtures for the SDK coverage reads. Moderation reads error
+    // on the wrong kind of contract, so each one uses the contract that keeps
+    // the data it asks for.
+    contractGroups: {
+      getContractGroupInfo: {
+        testnet: [
+          { contractGroupId: "9P6sbYpXKLsCGYCnQn1EifqXJtE9aeYeQq4mtUx18cHP" }
+        ]
+      },
+      getContractGroupMembers: {
+        testnet: [
+          {
+            contractGroupId: "9P6sbYpXKLsCGYCnQn1EifqXJtE9aeYeQq4mtUx18cHP",
+            kind: "contracts",
+            limit: 3
+          }
+        ]
+      },
+      getContractGroupsForContract: {
+        testnet: [
+          { contractId: "GE83PfonUhL6H4q7hBNABEnkrJvwLPcbutWFG4gfBzeH" }
+        ]
+      }
+    },
+
+    contractModeration: {
+      // Appointed-moderation contract whose ban list holds 5T9NKr...
+      getContractModerationStatus: {
+        testnet: [
+          {
+            contractId: "xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq",
+            identityId: "5T9NKrPoBWrEDgyGfSHqaqDSKeTkHMr3otusqaxGmbyP"
+          }
+        ]
+      },
+      getContractModerationEntries: {
+        testnet: [
+          {
+            contractId: "xYdwEvUCcKiPfhZMpjvUptReYR34DDgGNP9Ti4AFtHq",
+            list: "banlist",
+            limit: 10
+          }
+        ]
+      },
+      // Elected-moderation contract with a removed post and a closed team action
+      getContractDocumentRemovals: {
+        testnet: [
+          {
+            contractId: "DUQpJN25coBYRiH9f1eX3BRKq4tdFEAijeuYjwVcF5HD",
+            documentTypeName: "post",
+            limit: 10
+          }
+        ]
+      },
+      getContractTeamActions: {
+        testnet: [
+          {
+            contractId: "DUQpJN25coBYRiH9f1eX3BRKq4tdFEAijeuYjwVcF5HD",
+            status: "closed",
+            limit: 5
+          }
+        ]
+      },
+      getContractTeamActionSigners: {
+        testnet: [
+          {
+            contractId: "DUQpJN25coBYRiH9f1eX3BRKq4tdFEAijeuYjwVcF5HD",
+            status: "closed",
+            actionId: "EQvrjC4rhCbjLnm6dVisYZQeLti31dC8Tu2ZfndZxgx6"
+          }
+        ]
+      },
+      // Elected-moderation contract with a seated charter
+      getContractModerationActionCounts: {
+        testnet: [
+          { contractId: "2t8D4GKrixvbqCxRBLovAY8V64T4u4qgseTykM1pu7Pp" }
+        ]
+      },
+      getContractFeePots: {
+        testnet: [
+          { contractId: "9Z5W23rzbMdwPBEn9e5pKKz6rmRVAkoCYDTWaqzLpWqS" }
+        ]
+      }
+    },
+
+    decisionProposals: {
+      // Finished yes/no proposal (stable) and its owner
+      getDecisionProposal: {
+        testnet: [
+          { proposalId: "EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW" }
+        ]
+      },
+      getDecisionProposalsByEndDate: {
+        testnet: [
+          { limit: 10 }
+        ]
+      },
+      getDecisionProposalsByOwner: {
+        testnet: [
+          {
+            ownerId: "2esYu1iWUUyF9cCidBBWDUYqpLBsw5afyJUKjATjLGkf",
+            limit: 10
+          }
+        ]
+      },
+      getDecisionProposals: {
+        testnet: [
+          { limit: 10 }
+        ]
+      },
+      getDecisionProposalPollState: {
+        testnet: [
+          { proposalId: "EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW" }
+        ]
+      },
+      // This masternode has not voted on the proposal: an empty result
+      getDecisionProposalMasternodeVote: {
+        testnet: [
+          {
+            proTxHash: "143dcd6a6b7684fde01e88a10e5d65de9a29244c5ecd586d14a342657025f113",
+            proposalId: "EtVXH6bwz4ChrkAzo6VoQsUdGruLYkVuL2iPB4em91vW"
+          }
+        ]
+      },
+      // Finished multiple-choice proposal whose kept choice is BKNTZR...
+      getMultipleChoiceProposal: {
+        testnet: [
+          { proposalId: "9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy" }
+        ]
+      },
+      getMultipleChoiceProposalsByOwner: {
+        testnet: [
+          {
+            ownerId: "HTaFBYvWRR7mMmBktgsAWsuwsZircUKJk75XrDXRV9aJ",
+            limit: 10
+          }
+        ]
+      },
+      getMultipleChoiceProposals: {
+        testnet: [
+          { limit: 10 }
+        ]
+      },
+      getMultipleChoiceProposalVotePoll: {
+        testnet: [
+          { proposalId: "9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy" }
+        ]
+      },
+      getMultipleChoiceProposalVoteState: {
+        testnet: [
+          { proposalId: "9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy" }
+        ]
+      },
+      getMultipleChoiceProposalKeptChoice: {
+        testnet: [
+          { proposalId: "9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy" }
+        ]
+      },
+      getMultipleChoiceProposalMasternodeVote: {
+        testnet: [
+          {
+            proTxHash: "143dcd6a6b7684fde01e88a10e5d65de9a29244c5ecd586d14a342657025f113",
+            proposalId: "9TLMC1UoUWvC7kEYhDaGtwgXprQQffyx5Gqw654dfEVy"
+          }
+        ]
+      }
+    },
+
+    moderationCharters: {
+      // Elected contract 2t8D4G... seats electedCharter 8aAqmt..., which was
+      // submitted as r8fQCV...
+      getModerationSeatedCharter: {
+        testnet: [
+          { targetContractId: "2t8D4GKrixvbqCxRBLovAY8V64T4u4qgseTykM1pu7Pp" }
+        ]
+      },
+      getModerationSubmittedCharter: {
+        testnet: [
+          { submittedCharterId: "r8fQCVxZjfja9RAYbYWekmjdcvQkXNkoXkA3pjEDtHn" }
+        ]
+      },
+      getModerationTeam: {
+        testnet: [
+          { targetContractId: "2t8D4GKrixvbqCxRBLovAY8V64T4u4qgseTykM1pu7Pp" }
+        ]
+      },
+      getModerationSubmittedCharters: {
+        testnet: [
+          {
+            targetContractId: "2t8D4GKrixvbqCxRBLovAY8V64T4u4qgseTykM1pu7Pp",
+            limit: 10
+          }
+        ]
+      },
+      getModerationJoinRequests: {
+        testnet: [
+          {
+            submittedCharterId: "r8fQCVxZjfja9RAYbYWekmjdcvQkXNkoXkA3pjEDtHn",
+            limit: 10
+          }
+        ]
+      },
+      // No resignation requests exist on testnet: an empty list
+      getModerationPendingResignationRequests: {
+        testnet: [
+          { electedCharterId: "8aAqmttkkZQbsGvofp3JPWAntnXNvHMY8DJemZAcU9Um" }
+        ]
+      }
+    },
+
+    privateDocuments: {
+      // DashPay private contact request store (9 entries on testnet)
+      getPrivateDocumentEntries: {
+        testnet: [
+          {
+            dataContractId: "Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7",
+            documentTypeName: "privateContactRequest",
+            startPosition: "5"
           }
         ]
       }

@@ -169,3 +169,58 @@ describe('formatResult — ProofMetadataResponse shape', () => {
     });
   });
 });
+
+describe('formatResult — SDK coverage read shapes', () => {
+  const wasmWithGetters = (getters) => {
+    const wasm = {};
+    Object.defineProperty(wasm, '__wbg_ptr', { value: 1, enumerable: false });
+    for (const [name, get] of Object.entries(getters)) {
+      Object.defineProperty(wasm, name, { get, enumerable: false });
+    }
+    return wasm;
+  };
+  const identifier = (value) => ({ __wbg_ptr: 9, toJSON() { return value; } });
+
+  it('keeps Map keys whose value is undefined as null (unknown IDs, ID-only listings)', () => {
+    const m = new Map([['known', 1], ['unknown', undefined]]);
+    expect(JSON.parse(formatResult(m))).toEqual({ known: 1, unknown: null });
+  });
+
+  it('keeps undefined Map values as null inside a proof-wrapped response', () => {
+    const resp = wasmWithGetters({
+      data: () => new Map([['id', undefined]]),
+      metadata: () => ({ height: 1 }),
+      proof: () => ({ grovedbProof: 'ab' }),
+    });
+    expect(JSON.parse(formatResult(resp)).data).toEqual({ id: null });
+  });
+
+  it('extracts version and dataContract (DataContractLatestVersion shape)', () => {
+    const withoutContract = wasmWithGetters({ version: () => 3, dataContract: () => undefined });
+    expect(JSON.parse(formatResult(new Map([['dpns', withoutContract], ['missing', undefined]]))))
+      .toEqual({ dpns: { version: 3 }, missing: null });
+
+    const withContract = wasmWithGetters({
+      version: () => 2,
+      dataContract: () => ({ __wbg_ptr: 5, toJSON() { return { id: 'dpns', version: 2 }; } }),
+    });
+    expect(JSON.parse(formatResult(withContract))).toEqual({ version: 2, dataContract: { id: 'dpns', version: 2 } });
+  });
+
+  it('extracts the ModerationTeam getters with identifiers as strings', () => {
+    const team = wasmWithGetters({
+      leaderId: () => identifier('leader'),
+      members: () => [identifier('leader'), identifier('m2')],
+      electedMembers: () => [identifier('m2')],
+      electedCharterId: () => identifier('elected'),
+      submittedCharterId: () => identifier('submitted'),
+    });
+    expect(JSON.parse(formatResult(team))).toEqual({
+      leaderId: 'leader',
+      members: ['leader', 'm2'],
+      electedMembers: ['m2'],
+      electedCharterId: 'elected',
+      submittedCharterId: 'submitted',
+    });
+  });
+});
