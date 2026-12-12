@@ -35,6 +35,7 @@ yarn test
 yarn test:smoke         # Smoke tests (SDK UI functionality)
 yarn test:queries       # Query execution tests
 yarn test:playground    # Playground example execution
+yarn test:wallet        # Wallet helper tests
 yarn test:transitions   # State transition tests
 
 # Interactive modes
@@ -134,6 +135,7 @@ yarn test:unit              # Run Vitest and type-extraction tests
 yarn test:smoke            # Run smoke tests only
 yarn test:queries          # Run query tests only
 yarn test:playground       # Run playground example execution only
+yarn test:wallet           # Run wallet helper tests only
 yarn test:transitions      # Run transition tests only
 
 # Interactive modes

@@ -118,13 +118,48 @@ WALLET_TEST_DATA = {
 }
 
 
+# docs.html examples that run entirely in the browser's wasm runtime. Their Run
+# button uses a never-connected EvoSDK instance, so they work even when
+# Platform is unreachable; every other `sdk` example waits for the connected
+# client. Package-level namespace examples (wallet) are always local. Keep in
+# sync with LOCAL_QUERIES in public/src/definitions-data.js —
+# tests/unit/docs-examples.test.js enforces it and executes every local
+# example against the real SDK without a connection.
+LOCAL_EXAMPLES = {
+    'calculateTokenId',
+    'encryptDocumentProperty',
+    'decryptDocumentProperty',
+    'getEncryptedPropertyEnvelope',
+}
+
+
+def is_local_example(item_key: str, item: dict) -> bool:
+    sdk_namespace = str(item.get('sdk_method') or '').rpartition('.')[0]
+    return item_key in LOCAL_EXAMPLES or sdk_namespace in PACKAGE_LEVEL_NAMESPACES
+
+
 # Shared setup for the runnable encryptedFor examples: DashPay's contactRequest
-# declares `encryptedFor` on encryptedAccountLabel; fresh throwaway keys stand
-# in for the sender ENCRYPTION and recipient DECRYPTION keys. The setup lines
-# start at the example's indentation so example() dedents them with the body.
+# declares `encryptedFor` on encryptedAccountLabel. The contract is embedded
+# (trimmed to the properties the examples touch) instead of fetched, so the
+# examples need no Platform connection; fresh throwaway keys stand in for the
+# sender ENCRYPTION and recipient DECRYPTION keys. The setup lines start at the
+# example's indentation so example() dedents them with the body.
 ENCRYPTED_FOR_SETUP = """
-            const { Document, IdentityPublicKey, PlatformVersion, PrivateKey } = await import('./dist/evo-sdk.module.js')
-            const dataContract = await sdk.contracts.fetch('Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7')
+            const { DataContract, Document, IdentityPublicKey, PlatformVersion, PrivateKey } = await import('./dist/evo-sdk.module.js')
+            // DashPay contactRequest, trimmed to the fields used here.
+            const encryptedFor = { recipient: 'toUserId', recipientKey: 'recipientKeyIndex', senderKey: 'senderKeyIndex', scheme: 'ecdh-secp256k1-aes256-cbc' }
+            const dataContract = DataContract.fromJSON({
+                $formatVersion: '1', id: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7', ownerId: '11111111111111111111111111111111', version: 3,
+                documentSchemas: { contactRequest: {
+                    type: 'object', additionalProperties: false, required: ['toUserId', 'senderKeyIndex', 'recipientKeyIndex'],
+                    properties: {
+                        toUserId: { type: 'array', byteArray: true, minItems: 32, maxItems: 32, contentMediaType: 'application/x.dash.dpp.identifier', position: 0 },
+                        senderKeyIndex: { type: 'integer', minimum: 0, maximum: 4294967295, position: 1 },
+                        recipientKeyIndex: { type: 'integer', minimum: 0, maximum: 4294967295, position: 2 },
+                        encryptedAccountLabel: { type: 'array', byteArray: true, minItems: 48, maxItems: 80, encryptedFor, position: 3 }
+                    }
+                } }
+            }, true, PlatformVersion.latest())
             const [sender, recipient] = await wallet.generateKeyPairs('testnet', 2)
             const toBase64 = hex => btoa(String.fromCharCode(...hex.match(/../g).map(b => parseInt(b, 16))))
             const key = (id, purpose, pair) => IdentityPublicKey.fromJSON({
@@ -1258,8 +1293,10 @@ def render_operation(
         status_html = f'            <p class="description"><strong>Disabled:</strong> {safe_value(item["disabled"])}</p>\n'
 
     if include_run_button:
+        # data-local examples run on a never-connected client (see LOCAL_EXAMPLES).
+        local_attr = ' data-local="true"' if is_local_example(item_key, item) else ''
         run_section = (
-            f"                <div class=\"example-code\" id=\"code-{item_key}\">{example_html}</div>\n"
+            f"                <div class=\"example-code\" id=\"code-{item_key}\"{local_attr}>{example_html}</div>\n"
             f"                <button class=\"run-button\" id=\"run-{item_key}\" onclick=\"runExample('{item_key}')\">Run</button>\n"
             f"                <div class=\"example-result\" id=\"result-{item_key}\"></div>"
         )
@@ -1384,16 +1421,25 @@ def generate_docs_script() -> str:
             }
         }
 
-        async function getClient() {
+        // The eager page-load connect passes { background: true } so its
+        // full-screen preloader does not block the page (and local-only Runs)
+        // while Platform is slow or unreachable; a Run that needs the
+        // connection shows the preloader while it waits.
+        async function getClient({ background = false } = {}) {
             if (client && client.isConnected !== false) {
                 return client;
             }
             if (clientPromise) {
+                if (!background) {
+                    showPreloader('Connecting to Dash Platform...');
+                }
                 return clientPromise;
             }
 
             clientPromise = (async () => {
-                showPreloader();
+                if (!background) {
+                    showPreloader();
+                }
                 try {
                     updateProgress(20, 'Creating Evo SDK client...');
                     let instance;
@@ -1424,6 +1470,22 @@ def generate_docs_script() -> str:
             })();
 
             return clientPromise;
+        }
+
+        // Local-only examples (data-local) need no Platform connection. Reuse
+        // the connected client when it is ready, otherwise use an instance
+        // that is never connected so these Runs neither wait for nor depend on
+        // the background connect.
+        let localClient = null;
+
+        function getLocalClient() {
+            if (client && client.isConnected !== false) {
+                return client;
+            }
+            if (!localClient) {
+                localClient = new EvoSDK({ network: 'testnet', trusted: true });
+            }
+            return localClient;
         }
 
         function formatResult(output) {
@@ -1542,9 +1604,11 @@ def generate_docs_script() -> str:
 
             try {
                 const code = codeElement.textContent;
-                // Wallet helper examples run locally in wasm; only connect a
-                // platform client for examples that actually use `sdk`.
-                const sdk = /\\bsdk\\b/.test(code) ? await getClient() : null;
+                // Wallet helper examples never touch `sdk`; local-only examples
+                // get a disconnected client; the rest wait for the connection.
+                const usesSdk = /\\bsdk\\b/.test(code);
+                const local = codeElement.dataset.local === 'true';
+                const sdk = !usesSdk ? null : local ? getLocalClient() : await getClient();
                 const fn = new Function('EvoSDK', 'getClient', 'sdk', 'wallet', 'return (async () => { ' + code + ' })();');
                 const output = await fn(EvoSDK, getClient, sdk, wallet);
                 result.className = 'example-result success';
@@ -1792,7 +1856,7 @@ def generate_docs_script() -> str:
                 });
             }
 
-            getClient().catch((error) => {
+            getClient({ background: true }).catch((error) => {
                 const consoleMessage = error?.message || error;
                 console.error('Evo SDK docs client failed to initialize:', consoleMessage);
             });
