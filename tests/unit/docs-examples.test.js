@@ -89,6 +89,77 @@ describe('docs.html local example markers', () => {
   });
 });
 
+// Runs the page's own generated runExample()/getLocalClient() source with a
+// stubbed DOM and a getClient() that never settles (Platform unreachable), so
+// a change that makes local Runs wait for the connection fails here.
+describe('docs.html Run button routing', () => {
+  function extractSource(start, end) {
+    const from = docs.indexOf(start);
+    expect(from, start).toBeGreaterThan(-1);
+    const to = docs.indexOf(end, from);
+    expect(to, end).toBeGreaterThan(from);
+    return docs.slice(from, to + end.length);
+  }
+
+  function loadRunner(getClientImpl = () => new Promise(() => {})) {
+    const runExampleSource = extractSource('window.runExample = async function(exampleId) {', '\n        };\n');
+    const getLocalClientSource = extractSource('function getLocalClient() {', '\n        }\n');
+    const elements = new Map();
+    const element = () => ({ style: {}, dataset: {}, disabled: false, innerHTML: '', textContent: '', className: '' });
+    const addExample = (id, code, local) => {
+      const codeElement = element();
+      codeElement.textContent = code;
+      if (local) codeElement.dataset.local = 'true';
+      elements.set(`code-${id}`, codeElement);
+      elements.set(`run-${id}`, element());
+      elements.set(`result-${id}`, element());
+    };
+    const getClient = vi.fn(getClientImpl);
+    class EvoSDK {
+      constructor(options) {
+        this.options = options;
+        this.kind = 'local';
+      }
+    }
+    const window = {};
+    const document = { getElementById: (id) => elements.get(id) ?? null };
+    const wallet = { kind: 'wallet' };
+    new Function(
+      'window', 'document', 'EvoSDK', 'getClient', 'wallet', 'formatResult',
+      `let client = null; let localClient = null;\n${getLocalClientSource}\n${runExampleSource}`,
+    )(window, document, EvoSDK, getClient, wallet, (output) => JSON.stringify(output));
+    return { runExample: window.runExample, addExample, getClient };
+  }
+
+  it('runs a data-local example without waiting for the connection', async () => {
+    const { runExample, addExample, getClient } = loadRunner();
+    addExample('localOp', 'return { kind: sdk.kind, network: sdk.options.network }', true);
+    await expect(runExample('localOp')).resolves.toEqual({ success: true, output: { kind: 'local', network: 'testnet' } });
+    expect(getClient).not.toHaveBeenCalled();
+  });
+
+  it('runs an example that never mentions sdk without a client', async () => {
+    const { runExample, addExample, getClient } = loadRunner();
+    addExample('walletOp', 'return wallet.kind', false);
+    await expect(runExample('walletOp')).resolves.toEqual({ success: true, output: 'wallet' });
+    expect(getClient).not.toHaveBeenCalled();
+  });
+
+  it('makes a network example wait for the connected client, then run on it', async () => {
+    let connect;
+    const connection = new Promise((resolve) => { connect = resolve; });
+    const { runExample, addExample, getClient } = loadRunner(() => connection);
+    addExample('networkOp', 'return sdk.kind', false);
+    const settled = vi.fn();
+    const run = runExample('networkOp').then((outcome) => { settled(); return outcome; });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(getClient).toHaveBeenCalledTimes(1);
+    expect(settled).not.toHaveBeenCalled();
+    connect({ kind: 'connected' });
+    await expect(run).resolves.toEqual({ success: true, output: 'connected' });
+  });
+});
+
 describe('docs.html local examples run offline against the real SDK', () => {
   let sdkModule;
   let sdk;
