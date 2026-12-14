@@ -48,6 +48,14 @@ export function formatResult(value) {
       ['version', 'dataContract'],
       // ModerationTeam (moderationCharters.team)
       ['leaderId', 'members', 'electedMembers', 'electedCharterId', 'submittedCharterId'],
+      // ContestedResourceVoteState (voting.contestedResourceVoteState); winner
+      // is undefined until the poll has ended
+      ['contenders', 'abstainVoteTally', 'lockVoteTally', 'winner'],
+      // ContestedResourceContender (ContestedResourceVoteState.contenders);
+      // serializedDocument is undefined unless documents were requested
+      ['identityId', 'voteTally', 'serializedDocument'],
+      // ContestedResourceVoteWinner (ContestedResourceVoteState.winner)
+      ['kind', 'identityId', 'block'],
     ];
     for (const getterSet of knownGetters) {
       if (getterSet.every(prop => prop in val)) {

@@ -207,6 +207,43 @@ describe('formatResult — SDK coverage read shapes', () => {
     expect(JSON.parse(formatResult(withContract))).toEqual({ version: 2, dataContract: { id: 'dpns', version: 2 } });
   });
 
+  it('extracts the ContestedResourceVoteState getters and its contenders (vote tallies)', () => {
+    const contender = (id, voteTally) => wasmWithGetters({
+      identityId: () => identifier(id),
+      voteTally: () => voteTally,
+      serializedDocument: () => undefined,
+    });
+    const state = wasmWithGetters({
+      contenders: () => [contender('alice', 4), contender('bob', 0)],
+      abstainVoteTally: () => 0,
+      lockVoteTally: () => 1,
+      winner: () => undefined,
+    });
+    expect(JSON.parse(formatResult(state))).toEqual({
+      contenders: [{ identityId: 'alice', voteTally: 4 }, { identityId: 'bob', voteTally: 0 }],
+      abstainVoteTally: 0,
+      lockVoteTally: 1,
+    });
+  });
+
+  it('extracts the ContestedResourceVoteWinner getters once a poll has ended', () => {
+    const winner = wasmWithGetters({
+      kind: () => 'wonByIdentity',
+      identityId: () => identifier('alice'),
+      block: () => ({ __wbg_ptr: 7, toJSON() { return { height: '42', timeMs: '1000' }; } }),
+    });
+    const state = wasmWithGetters({
+      contenders: () => [],
+      abstainVoteTally: () => undefined,
+      lockVoteTally: () => undefined,
+      winner: () => winner,
+    });
+    expect(JSON.parse(formatResult(state))).toEqual({
+      contenders: [],
+      winner: { kind: 'wonByIdentity', identityId: 'alice', block: { height: '42', timeMs: '1000' } },
+    });
+  });
+
   it('extracts the ModerationTeam getters with identifiers as strings', () => {
     const team = wasmWithGetters({
       leaderId: () => identifier('leader'),
