@@ -461,27 +461,6 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
       );
     case 'walletXprvToXpub':
       return wallet.xprvToXpub(requireTrimmed(n.xprv, 'Extended private key'));
-    case 'dpnsRegisterName': {
-      if (!n.label) {
-        throw new Error('Label is required for DPNS registration.');
-      }
-      if (!n.identityId) {
-        throw new Error('Identity ID is required for DPNS registration.');
-      }
-      if (!n.privateKeyWif) {
-        throw new Error('Private key WIF is required for DPNS registration.');
-      }
-      const publicKeyId = toNumber(n.publicKeyId);
-      if (publicKeyId === null) {
-        throw new Error('Identity public key ID must be provided for DPNS registration.');
-      }
-      return c.dpns.registerName({
-        label: n.label,
-        identityId: n.identityId,
-        publicKeyId,
-        privateKeyWif: n.privateKeyWif,
-      });
-    }
 
     // Epoch
     case 'getEpochsInfo':
@@ -676,46 +655,6 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
         orderAscending: n.orderAscending ?? undefined,
       };
       return useProof ? c.voting.votePollsByEndDateWithProof(query) : c.voting.votePollsByEndDate(query);
-    }
-
-    case 'masternodeVote': {
-      const contested = (typeof n.contestedResourceDropdown === 'object' && n.contestedResourceDropdown !== null)
-        ? n.contestedResourceDropdown
-        : {};
-      const contractId = n.contractId || contested.contractId;
-      const documentTypeName = n.documentTypeName || contested.documentTypeName;
-      const indexName = n.indexName || contested.indexName;
-      let indexValues = Array.isArray(n.indexValues) ? n.indexValues : contested.indexValues;
-      if (!Array.isArray(indexValues) || !indexValues.length) {
-        throw new Error('Index values are required. Use "Get Contested Resources" to load them.');
-      }
-      let voteChoice = n.voteChoice;
-      if (!voteChoice) {
-        throw new Error('Vote choice is required.');
-      }
-      if (voteChoice === 'towardsIdentity') {
-        const targetIdentity = n.targetIdentity || '';
-        if (!targetIdentity) {
-          throw new Error('Target identity ID is required when voting towards an identity.');
-        }
-        voteChoice = `towardsIdentity:${targetIdentity}`;
-      }
-      const masternodeProTxHash = n.masternodeProTxHash || contested.masternodeProTxHash;
-      if (!masternodeProTxHash) {
-        throw new Error('Masternode ProTxHash is required. Enter it in the Identity ID field.');
-      }
-      if (!contractId || !documentTypeName || !indexName) {
-        throw new Error('Contested resource details are incomplete. Fetch contested resources and select one.');
-      }
-      return c.voting.masternodeVote({
-        masternodeProTxHash,
-        contractId,
-        documentTypeName,
-        indexName,
-        indexValues,
-        voteChoice,
-        votingKeyWif: n.votingKeyWif,
-      });
     }
 
     // System

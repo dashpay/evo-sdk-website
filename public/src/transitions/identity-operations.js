@@ -230,4 +230,38 @@ export const identityTransitionOperations = {
       ].join('\n');
     },
   },
+  identityUpdateKeyLimits: {
+    sdkMethod: 'identities.updateKeyLimits',
+    async prepare(values, sdk) {
+      const keyId = unsignedInteger(values.keyId, 'Target key ID', 0xffffffff);
+      const options = { keyId };
+      if (hasValue(values.addBudget)) {
+        options.addBudget = unsignedBigInt(values.addBudget, 'Added budget');
+        if (options.addBudget === 0n) throw new Error('Added budget must be positive');
+      }
+      if (hasValue(values.expiresAt)) {
+        options.expiresAt = BigInt(unsignedInteger(values.expiresAt, 'New expiry'));
+        if (options.expiresAt === 0n) throw new Error('New expiry must be positive');
+      }
+      if (options.addBudget === undefined && options.expiresAt === undefined) {
+        throw new Error('Provide an added budget or a new expiry');
+      }
+      const { identity, signer } = await identityContext(values, sdk);
+      return { options: { ...options, identity, signer } };
+    },
+    async execute({ options }, sdk) {
+      return sdk.identities.updateKeyLimits(options);
+    },
+    renderCode(values) {
+      return [
+        ...renderContext(values),
+        '',
+        'await sdk.identities.updateKeyLimits({',
+        `  identity, keyId: Number(${JSON.stringify(values.keyId ?? '<keyId>')}), signer,`,
+        '  addBudget: addBudget == null || addBudget === "" ? undefined : BigInt(addBudget),',
+        '  expiresAt: expiresAt == null || expiresAt === "" ? undefined : BigInt(expiresAt),',
+        '});',
+      ].join('\n');
+    },
+  },
 };

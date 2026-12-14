@@ -1,5 +1,5 @@
 import { MAX_KEY_ID } from './auth-preview.js';
-import { IdentitySigner } from './sdk-types.js';
+import { IdentitySigner, PrivateKey } from './sdk-types.js';
 
 export const DEFAULT_SECURITY_LEVELS = ['CRITICAL', 'HIGH', 'MEDIUM'];
 export const CONTRACT_SECURITY_LEVELS = ['CRITICAL', 'HIGH'];
@@ -40,4 +40,39 @@ export async function prepareTransition(client, identityId, privateKeyWif, keyId
   const identityKey = getIdentityKey(identity, keyId, securityLevels);
   const signer = createSigner(privateKeyWif);
   return { identity, identityKey, signer };
+}
+
+export async function prepareAuthenticationSigning(sdk, identityId, privateKeyWif, keyId, securityLevels = DEFAULT_SECURITY_LEVELS) {
+  if (!privateKeyWif) throw new Error('Private key is required');
+  const privateKey = PrivateKey.fromWIF(privateKeyWif);
+  const identity = await sdk.identities.fetch(identityId);
+  if (!identity) throw new Error(`Identity not found: ${identityId}`);
+  const candidates = keyId == null ? identity.publicKeys : [lookupKeyById(identity, keyId)];
+  const hash = privateKey.getPublicKeyHash();
+  const identityKey = candidates.find(key => key
+    && key.purpose === 'AUTHENTICATION'
+    && key.disabledAt == null
+    && securityLevels.includes(key.securityLevel)
+    && key.getPublicKeyHash() === hash);
+  if (!identityKey) throw new Error('No enabled authentication key at the required security level matches the WIF');
+  const signer = new IdentitySigner();
+  signer.addKey(privateKey);
+  return { identity, identityKey, signer };
+}
+
+export function renderAuthenticationSigning(identityIdExpression, keyId, securityLevels = DEFAULT_SECURITY_LEVELS) {
+  return [
+    `const identity = await sdk.identities.fetch(${identityIdExpression});`,
+    "if (!identity) throw new Error('Identity not found');",
+    'const privateKey = PrivateKey.fromWIF(privateKeyWif);',
+    keyId == null
+      ? 'const candidates = identity.publicKeys;'
+      : `const candidates = [identity.getPublicKeyById(${JSON.stringify(keyId)})];`,
+    "const identityKey = candidates.find(key => key?.purpose === 'AUTHENTICATION'",
+    `  && key.disabledAt == null && ${JSON.stringify(securityLevels)}.includes(key.securityLevel)`,
+    '  && key.getPublicKeyHash() === privateKey.getPublicKeyHash());',
+    "if (!identityKey) throw new Error('No matching authentication key');",
+    'const signer = new IdentitySigner();',
+    'signer.addKey(privateKey);',
+  ];
 }

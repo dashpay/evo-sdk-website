@@ -4196,6 +4196,39 @@
             }
           ],
           "sdk_method": "identities.creditWithdrawal"
+        },
+        "identityUpdateKeyLimits": {
+          "label": "Identity Update Key Limits",
+          "description": "Raise an existing authentication key’s spending budget or extend its expiry. Sign with the identity’s MASTER key or an unlimited, unbounded CRITICAL authentication key. Requires protocol 14.",
+          "inputs": [
+            {
+              "name": "keyId",
+              "type": "number",
+              "label": "Target Key ID",
+              "required": true,
+              "min": 0,
+              "max": 4294967295,
+              "step": 1
+            },
+            {
+              "name": "addBudget",
+              "type": "text",
+              "label": "Additional Credits",
+              "required": false,
+              "help": "Positive decimal integer. Leave blank to keep the current budget."
+            },
+            {
+              "name": "expiresAt",
+              "type": "number",
+              "label": "New Expiry (epoch milliseconds)",
+              "required": false,
+              "min": 1,
+              "step": 1,
+              "help": "Enter an expiry later than the current one."
+            }
+          ],
+          "sdk_method": "identities.updateKeyLimits",
+          "sdk_example": "await sdk.identities.updateKeyLimits({ identity, keyId, addBudget: BigInt(addBudget), signer });"
         }
       }
     },
@@ -4518,8 +4551,7 @@
         },
         "dpnsRegister": {
           "label": "DPNS Register Name",
-          "disabled": "Typed preorder and registration flow is not covered by a usable credential fixture.",
-          "description": "Register a new DPNS username",
+          "description": "Register a DPNS username. The SDK handles the preorder and domain submission. Enter the owner identity and its DPNS authentication key in the shared fields.",
           "inputs": [
             {
               "name": "label",
@@ -4528,9 +4560,91 @@
               "required": true,
               "placeholder": "Enter username (e.g., alice)",
               "validateOnType": true
+            },
+            {
+              "name": "contestFund",
+              "type": "text",
+              "label": "Maximum Contest Fund (credits)",
+              "required": false,
+              "help": "Leave blank to let the SDK read the amount needed to join the contest."
             }
           ],
-          "sdk_method": "dpns.registerName"
+          "sdk_method": "dpns.registerName",
+          "sdk_example": "await sdk.dpns.registerName({ label, identity, identityKey, signer });"
+        },
+        "documentErase": {
+          "label": "Document Erase",
+          "description": "Irreversible. Permanently erase one history chunk of an already deleted document of an erasable type. Requires protocol 15. The owner signs the first erase. A funded identity can sign subsequent erases by entering its ID in the shared field.",
+          "inputs": [
+            {
+              "name": "dataContractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true
+            },
+            {
+              "name": "documentTypeName",
+              "type": "text",
+              "label": "Document Type",
+              "required": true
+            },
+            {
+              "name": "documentId",
+              "type": "text",
+              "label": "Document ID",
+              "required": true
+            },
+            {
+              "name": "ownerId",
+              "type": "text",
+              "label": "Document Owner ID",
+              "required": true
+            },
+            {
+              "name": "confirmErase",
+              "type": "checkbox",
+              "label": "I confirm that erasing document history is irreversible",
+              "required": true
+            }
+          ],
+          "sdk_method": "documents.erase",
+          "sdk_example": "const document = { id: documentId, ownerId, dataContractId, documentTypeName };\nawait sdk.documents.erase({ document, identityId, identityKey, signer });"
+        },
+        "dpnsDeleteName": {
+          "label": "DPNS Delete Name",
+          "description": "Delete a DPNS name and release it for registration. The name must be non-contested and held by the signing identity. Requires protocol 15.",
+          "inputs": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "DPNS Name",
+              "required": true,
+              "placeholder": "alice or alice.dash"
+            }
+          ],
+          "sdk_method": "dpns.deleteName",
+          "sdk_example": "await sdk.dpns.deleteName({ name, identityKey, signer });"
+        },
+        "dpnsTombstoneName": {
+          "label": "DPNS Tombstone Name",
+          "description": "Irreversible. Tombstoning deletes the owner’s DPNS name and blocks re-registration. Includes names won in a contest. Requires protocol 15.",
+          "inputs": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "DPNS Name",
+              "required": true,
+              "placeholder": "alice or alice.dash"
+            },
+            {
+              "name": "confirmTombstone",
+              "type": "checkbox",
+              "label": "I confirm that tombstoning is irreversible",
+              "required": true
+            }
+          ],
+          "sdk_method": "dpns.tombstoneName",
+          "sdk_example": "await sdk.dpns.tombstoneName({ name, identity, identityKey, signer });"
         }
       }
     },
@@ -4899,6 +5013,72 @@
             }
           ],
           "sdk_method": "tokens.destroyFrozen"
+        },
+        "tokenConfigUpdate": {
+          "label": "Token Configuration Update",
+          "description": "Update maximum supply or whether minting can choose a destination. Sign with the authorized identity’s CRITICAL authentication key. The SDK also supports conventions, perpetual distribution, marketplace trade mode, the default mint destination, manual mint and burn authority, freeze and unfreeze authority, frozen-fund destruction, emergency action authority, and admin and control groups. This form supports direct updates for the two changes shown.",
+          "inputs": [
+            {
+              "name": "dataContractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true
+            },
+            {
+              "name": "tokenPosition",
+              "type": "number",
+              "label": "Token Contract Position",
+              "required": true,
+              "min": 0,
+              "max": 65535,
+              "step": 1
+            },
+            {
+              "name": "configItemType",
+              "type": "select",
+              "label": "Configuration Change",
+              "required": true,
+              "options": [
+                {
+                  "value": "max_supply",
+                  "label": "Maximum Supply"
+                },
+                {
+                  "value": "minting_allow_choosing_destination",
+                  "label": "Allow Minting to Choose Destination"
+                }
+              ]
+            },
+            {
+              "name": "configValue",
+              "type": "text",
+              "label": "Maximum Supply",
+              "required": false,
+              "help": "Leave blank to remove the maximum supply.",
+              "dependsOn": {
+                "field": "configItemType",
+                "value": "max_supply"
+              }
+            },
+            {
+              "name": "allowChoosingDestination",
+              "type": "checkbox",
+              "label": "Allow Minting to Choose Destination",
+              "required": false,
+              "dependsOn": {
+                "field": "configItemType",
+                "value": "minting_allow_choosing_destination"
+              }
+            },
+            {
+              "name": "publicNote",
+              "type": "text",
+              "label": "Public Note",
+              "required": false
+            }
+          ],
+          "sdk_method": "tokens.configUpdate",
+          "sdk_example": "const configurationChangeItem = configItemType === 'max_supply'\n  ? TokenConfigurationChangeItem.MaxSupplyItem(configValue ? BigInt(configValue) : null)\n  : TokenConfigurationChangeItem.MintingAllowChoosingDestinationItem(allowChoosingDestination);\nawait sdk.tokens.configUpdate({ dataContractId: Identifier.fromBase58(dataContractId), tokenPosition, identityId: Identifier.fromBase58(identityId), configurationChangeItem, identityKey, signer });"
         }
       }
     },
@@ -4906,9 +5086,8 @@
       "label": "Voting Transitions",
       "transitions": {
         "dpnsUsername": {
-          "label": "DPNS Username",
-          "disabled": "Typed masternode voting flow is not covered by a usable voting-key fixture.",
-          "description": "Cast a vote for a contested DPNS username",
+          "label": "DPNS Username Vote",
+          "description": "Cast a vote for a contested DPNS username. Enter the masternode ProTxHash in the shared Identity ID field and its registered voting WIF in the Private Key field.",
           "inputs": [
             {
               "name": "contestedUsername",
@@ -4949,12 +5128,12 @@
               }
             }
           ],
-          "sdk_method": "voting.masternodeVote"
+          "sdk_method": "voting.masternodeVote",
+          "sdk_example": "await sdk.voting.masternodeVote({ masternodeProTxHash, votePoll, voteChoice, votingKey, signer });"
         },
         "masternodeVote": {
           "label": "Contested Resource",
-          "disabled": "Typed masternode voting flow is not covered by a usable voting-key fixture.",
-          "description": "Cast a vote for contested resources as a masternode",
+          "description": "Cast a vote for contested resources as a masternode. Enter the masternode ProTxHash in the shared Identity ID field and its registered voting WIF in the Private Key field.",
           "inputs": [
             {
               "name": "contractId",
@@ -5006,7 +5185,86 @@
               }
             }
           ],
-          "sdk_method": "voting.masternodeVote"
+          "sdk_method": "voting.masternodeVote",
+          "sdk_example": "await sdk.voting.masternodeVote({ masternodeProTxHash, votePoll, voteChoice, votingKey, signer });"
+        },
+        "decisionProposalVote": {
+          "label": "Decision Proposal Vote",
+          "description": "Cast a yes, no, or abstain vote on an active decision proposal. Requires protocol 15. Enter the masternode ProTxHash in the shared Identity ID field and its registered voting WIF in the Private Key field.",
+          "inputs": [
+            {
+              "name": "proposalId",
+              "type": "text",
+              "label": "Proposal ID",
+              "required": true
+            },
+            {
+              "name": "voteChoice",
+              "type": "select",
+              "label": "Vote Choice",
+              "required": true,
+              "options": [
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "abstain",
+                  "label": "Abstain"
+                }
+              ]
+            }
+          ],
+          "sdk_method": "decisionProposals.vote",
+          "sdk_example": "await sdk.decisionProposals.vote({ masternodeProTxHash, proposalId, voteChoice: 'yes', votingKey, signer });"
+        },
+        "multipleChoiceProposalVote": {
+          "label": "Multiple-choice Proposal Vote",
+          "description": "Cast a vote on an active multiple-choice proposal. Requires protocol 15. Enter the masternode ProTxHash in the shared Identity ID field and its registered voting WIF in the Private Key field.",
+          "inputs": [
+            {
+              "name": "proposalId",
+              "type": "text",
+              "label": "Proposal ID",
+              "required": true
+            },
+            {
+              "name": "voteChoice",
+              "type": "select",
+              "label": "Vote Choice",
+              "required": true,
+              "options": [
+                {
+                  "value": "choice",
+                  "label": "Vote for a Choice"
+                },
+                {
+                  "value": "abstain",
+                  "label": "Abstain"
+                },
+                {
+                  "value": "noneOfTheChoices",
+                  "label": "None of the Choices"
+                }
+              ]
+            },
+            {
+              "name": "choiceId",
+              "type": "text",
+              "label": "Choice Document ID",
+              "required": false,
+              "dependsOn": {
+                "field": "voteChoice",
+                "value": "choice"
+              }
+            }
+          ],
+          "sdk_method": "decisionProposals.multipleChoice.vote",
+          "sdk_example": "await sdk.decisionProposals.multipleChoice.vote({ masternodeProTxHash, proposalId, voteChoice: { choiceId }, votingKey, signer });"
         }
       }
     },
@@ -5167,6 +5425,349 @@
             }
           ],
           "sdk_method": "addresses.createIdentity"
+        }
+      }
+    },
+    "contractModeration": {
+      "label": "Contract Moderation",
+      "transitions": {
+        "banUser": {
+          "label": "Ban User",
+          "description": "Ban a target identity on a contract that enables bans. An active suspension is removed. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true
+            },
+            {
+              "name": "identityId",
+              "type": "text",
+              "label": "Target Identity ID",
+              "required": true
+            },
+            {
+              "name": "reason",
+              "type": "json",
+              "label": "Moderation Reason",
+              "required": true,
+              "placeholder": "{\"text\": \"\"}",
+              "help": "Use an object with text (up to 1024 UTF-8 bytes, may be empty) and optional code, documents, and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when required by the moderation rules."
+            }
+          ],
+          "sdk_method": "contracts.banUser",
+          "sdk_example": "await sdk.contracts.banUser({ identity, contractId, signer, identityId, reason });"
+        },
+        "unbanUser": {
+          "label": "Unban User",
+          "description": "Remove a target identity from a contract banlist. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true
+            },
+            {
+              "name": "identityId",
+              "type": "text",
+              "label": "Target Identity ID",
+              "required": true
+            }
+          ],
+          "sdk_method": "contracts.unbanUser",
+          "sdk_example": "await sdk.contracts.unbanUser({ identity, contractId, signer, identityId });"
+        },
+        "suspendUser": {
+          "label": "Suspend User",
+          "description": "Suspend a target identity until the specified block time. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true
+            },
+            {
+              "name": "identityId",
+              "type": "text",
+              "label": "Target Identity ID",
+              "required": true
+            },
+            {
+              "name": "until",
+              "type": "number",
+              "label": "Suspend Until (epoch milliseconds)",
+              "required": true,
+              "min": 1,
+              "step": 1
+            },
+            {
+              "name": "reason",
+              "type": "json",
+              "label": "Moderation Reason",
+              "required": true,
+              "placeholder": "{\"text\": \"\"}",
+              "help": "Use an object with text (up to 1024 UTF-8 bytes, may be empty) and optional code, documents, and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when required by the moderation rules."
+            }
+          ],
+          "sdk_method": "contracts.suspendUser",
+          "sdk_example": "await sdk.contracts.suspendUser({ identity, contractId, signer, identityId, until: BigInt(until), reason });"
+        },
+        "unsuspendUser": {
+          "label": "Unsuspend User",
+          "description": "End a target identity’s suspension on the contract. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true
+            },
+            {
+              "name": "identityId",
+              "type": "text",
+              "label": "Target Identity ID",
+              "required": true
+            }
+          ],
+          "sdk_method": "contracts.unsuspendUser",
+          "sdk_example": "await sdk.contracts.unsuspendUser({ identity, contractId, signer, identityId });"
+        },
+        "warnUser": {
+          "label": "Warn User",
+          "description": "Add a warning for a target identity on a contract that enables warnings. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true
+            },
+            {
+              "name": "identityId",
+              "type": "text",
+              "label": "Target Identity ID",
+              "required": true
+            },
+            {
+              "name": "reason",
+              "type": "json",
+              "label": "Moderation Reason",
+              "required": true,
+              "placeholder": "{\"text\": \"\"}",
+              "help": "Use an object with text (up to 1024 UTF-8 bytes, may be empty) and optional code, documents, and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when required by the moderation rules."
+            }
+          ],
+          "sdk_method": "contracts.warnUser",
+          "sdk_example": "await sdk.contracts.warnUser({ identity, contractId, signer, identityId, reason });"
+        },
+        "clearUserWarnings": {
+          "label": "Clear User Warnings",
+          "description": "Clear all warnings for the target identity on the contract. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true
+            },
+            {
+              "name": "identityId",
+              "type": "text",
+              "label": "Target Identity ID",
+              "required": true
+            }
+          ],
+          "sdk_method": "contracts.clearUserWarnings",
+          "sdk_example": "await sdk.contracts.clearUserWarnings({ identity, contractId, signer, identityId });"
+        },
+        "moderatorDeleteDocument": {
+          "label": "Moderator Delete Document",
+          "description": "Delete a document within the document type’s moderator deletion window. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true
+            },
+            {
+              "name": "documentTypeName",
+              "type": "text",
+              "label": "Document Type",
+              "required": true
+            },
+            {
+              "name": "documentId",
+              "type": "text",
+              "label": "Document ID",
+              "required": true
+            },
+            {
+              "name": "reason",
+              "type": "json",
+              "label": "Moderation Reason",
+              "required": false,
+              "placeholder": "{\"text\": \"\"}",
+              "help": "Use an object with text (up to 1024 UTF-8 bytes, may be empty) and optional code, documents, and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when required by the moderation rules."
+            }
+          ],
+          "sdk_method": "contracts.moderatorDeleteDocument",
+          "sdk_example": "await sdk.contracts.moderatorDeleteDocument({ identity, contractId, signer, documentTypeName, documentId, reason });"
+        },
+        "moderatorDeleteSettledDocument": {
+          "label": "Moderator Propose Settled Document Deletion",
+          "description": "Propose a seated team action to delete a document past its moderator deletion window. The proposal counts as the first approval. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true
+            },
+            {
+              "name": "documentTypeName",
+              "type": "text",
+              "label": "Document Type",
+              "required": true
+            },
+            {
+              "name": "documentId",
+              "type": "text",
+              "label": "Document ID",
+              "required": true
+            },
+            {
+              "name": "reason",
+              "type": "json",
+              "label": "Moderation Reason",
+              "required": true,
+              "placeholder": "{\"text\": \"\", \"reasonDocumentId\": \"<reason document ID>\"}",
+              "help": "Include reasonDocumentId from the reason documents listed in the seated team’s proposal."
+            }
+          ],
+          "sdk_method": "contracts.moderatorDeleteSettledDocument",
+          "sdk_example": "await sdk.contracts.moderatorDeleteSettledDocument({ identity, contractId, signer, documentTypeName, documentId, reason });"
+        },
+        "moderatorApproveTeamAction": {
+          "label": "Moderator Approve Team Action",
+          "description": "Approve an open moderation team action. The final required approval executes the action. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true
+            },
+            {
+              "name": "actionId",
+              "type": "text",
+              "label": "Team Action ID",
+              "required": true
+            }
+          ],
+          "sdk_method": "contracts.moderatorApproveTeamAction",
+          "sdk_example": "await sdk.contracts.moderatorApproveTeamAction({ identity, contractId, signer, actionId });"
+        },
+        "moderatorRestoreDocument": {
+          "label": "Moderator Restore Document",
+          "description": "Restore a document from its pre-deletion snapshot within one week of a moderator deletion that kept a removal record. Settled team deletions are permanent. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true
+            },
+            {
+              "name": "documentTypeName",
+              "type": "text",
+              "label": "Document Type",
+              "required": true
+            },
+            {
+              "name": "documentSnapshot",
+              "type": "textarea",
+              "label": "Pre-deletion Snapshot (base64)",
+              "required": true,
+              "help": "Export the document before deleting it with Document.toBase64(contract, platformVersion). Include the exact bytes from that snapshot."
+            }
+          ],
+          "sdk_method": "contracts.moderatorRestoreDocument",
+          "sdk_example": "const contract = await sdk.contracts.fetch(contractId);\nconst document = Document.fromBase64(documentSnapshot, contract, documentTypeName, sdk.version());\nawait sdk.contracts.moderatorRestoreDocument({ identity, contractId, signer, documentTypeName, document });"
+        },
+        "moderatorChangeDocumentFields": {
+          "label": "Moderator Change Document Fields",
+          "description": "Change top-level fields reserved for moderators by the document type. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true
+            },
+            {
+              "name": "documentTypeName",
+              "type": "text",
+              "label": "Document Type",
+              "required": true
+            },
+            {
+              "name": "documentId",
+              "type": "text",
+              "label": "Document ID",
+              "required": true
+            },
+            {
+              "name": "fields",
+              "type": "json",
+              "label": "Document Fields",
+              "required": true,
+              "help": "Use an object keyed by field name. Use null to remove a field, base58 for identifiers and base64 for binary values."
+            },
+            {
+              "name": "reason",
+              "type": "json",
+              "label": "Moderation Reason",
+              "required": false,
+              "placeholder": "{\"text\": \"\"}",
+              "help": "Use an object with text (up to 1024 UTF-8 bytes, may be empty) and optional code, documents, and reasonDocumentId. Seated elected teams must supply the reason document listed in their proposal when required by the moderation rules."
+            }
+          ],
+          "sdk_method": "contracts.moderatorChangeDocumentFields",
+          "sdk_example": "await sdk.contracts.moderatorChangeDocumentFields({ identity, contractId, signer, documentTypeName, documentId, fields, reason });"
+        },
+        "claimFees": {
+          "label": "Claim Contract Fees",
+          "description": "Claim an eligible contract fee pot once per epoch. Enter the acting identity in the shared Identity ID field and use its unbounded CRITICAL authentication key. Requires protocol 14.",
+          "inputs": [
+            {
+              "name": "contractId",
+              "type": "text",
+              "label": "Data Contract ID",
+              "required": true
+            },
+            {
+              "name": "pot",
+              "type": "select",
+              "label": "Fee Pot",
+              "required": true,
+              "options": [
+                {
+                  "value": "owner",
+                  "label": "Owner"
+                },
+                {
+                  "value": "moderators",
+                  "label": "Moderators"
+                }
+              ]
+            }
+          ],
+          "sdk_method": "contracts.claimFees",
+          "sdk_example": "await sdk.contracts.claimFees({ identity, contractId, signer, pot });"
         }
       }
     }

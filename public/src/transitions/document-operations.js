@@ -1,5 +1,6 @@
-import { prepareTransition } from '../transition-auth.js';
+import { prepareAuthenticationSigning, prepareTransition, renderAuthenticationSigning } from '../transition-auth.js';
 import { Document, Identifier } from '../sdk-types.js';
+import { required } from './inputs.js';
 
 const DOCUMENT_FIELDS = [
   { name: 'contractId', group: 'Document', produces: 'document.dataContractId' },
@@ -9,11 +10,6 @@ const DOCUMENT_FIELDS = [
   { name: 'recipientId', group: 'SDK Options', produces: 'recipientId' },
   { name: 'price', group: 'SDK Options', produces: 'price' },
 ];
-
-function required(value, label) {
-  if (value === undefined || value === null || value === '') throw new Error(`${label} is required`);
-  return value;
-}
 
 function documentData(values, replace = false) {
   const dynamic = values.documentFields && typeof values.documentFields === 'object'
@@ -110,6 +106,40 @@ const operations = {
     async prepare(values, sdk) { const { identityKey, signer } = await signingContext(values, sdk); return { options: { document: { id: required(values.documentId, 'Document ID'), ownerId: values.ownerId, dataContractId: required(values.contractId, 'Data Contract ID'), documentTypeName: required(values.documentType, 'Document Type') }, identityKey, signer }, context: { documentId: values.documentId } }; },
     async execute(prepared, sdk) { await sdk.documents.delete(prepared.options); return { status: 'success', documentId: prepared.context.documentId, message: 'Document deleted successfully' }; },
     renderCode(values) { return [...renderCommon(values), '', 'const document = { id: documentId, ownerId, dataContractId, documentTypeName };', 'await sdk.documents.delete({ document, identityKey, signer });'].join('\n'); },
+  },
+  documentErase: {
+    sdkMethod: 'documents.erase',
+    async prepare(values, sdk) {
+      if (values.confirmErase !== true) {
+        throw new Error('Confirm that you want to permanently erase this document history');
+      }
+      const document = {
+        id: required(values.documentId, 'Document ID'),
+        ownerId: required(values.ownerId, 'Document Owner ID'),
+        dataContractId: required(values.dataContractId, 'Data Contract ID'),
+        documentTypeName: required(values.documentTypeName, 'Document Type'),
+      };
+      const { identityKey, signer } = await prepareAuthenticationSigning(
+        sdk, values.identityId || document.ownerId, values.privateKeyWif, values.keyId,
+      );
+      const options = { document, identityKey, signer };
+      if (values.identityId) options.identityId = values.identityId;
+      return { options };
+    },
+    async execute({ options }, sdk) {
+      await sdk.documents.erase(options);
+      return { status: 'success', documentId: options.document.id, message: 'Document history erase submitted' };
+    },
+    renderCode(values) {
+      return [
+        "import { IdentitySigner, PrivateKey } from '@dashevo/evo-sdk';",
+        ...renderAuthenticationSigning('identityId || ownerId', values.keyId),
+        '',
+        '// Irreversible. This permanently erases the document history chunk.',
+        'const document = { id: documentId, ownerId, dataContractId, documentTypeName };',
+        'await sdk.documents.erase({ document, identityId: identityId || undefined, identityKey, signer });',
+      ].join('\n');
+    },
   },
 };
 

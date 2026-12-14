@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { EvoSdkPage } = require('../utils/sdk-page');
+const { coverageTransitionCases, testData } = require('../fixtures/test-data');
 
 /**
  * Filter out placeholder options from dropdown arrays
@@ -93,6 +94,83 @@ test.describe('Evo SDK Basic Smoke Tests', () => {
       await expect(generatedCode).toContainText(typedConstruction);
       await expect(generatedCode).not.toContainText(secret);
     }
+  });
+
+  test('SDK coverage transitions show their inputs and redact the signing WIF in code', async ({ page }) => {
+    const secret = 'test-key-never-render-this';
+    for (const [category, operation, field, method] of coverageTransitionCases) {
+      await evoSdkPage.setupStateTransition(category, operation);
+      await expect(page.locator(`[data-input-name="${field}"]`)).toBeVisible();
+      const key = page.locator('#privateKey');
+      await expect(key).toHaveAttribute('type', 'password');
+      await key.fill(secret);
+      const code = page.locator('#generatedCode');
+      await expect(code).toBeVisible();
+      await expect(code).toContainText(`sdk.${method}({`);
+      await expect(code).not.toContainText(secret);
+      await expect(page.locator('#executeQuery')).toBeEnabled();
+    }
+  });
+
+  test('vote and token configuration choices update their fields and typed previews', async ({ page }) => {
+    const field = name => page.locator(`[data-input-name="${name}"]`);
+    const code = page.locator('#generatedCode');
+
+    await evoSdkPage.setupStateTransition('voting', 'multipleChoiceProposalVote');
+    await field('choiceId').fill(testData.identityIds.testnet[0]);
+    await expect(code).toContainText('choiceId:');
+    await field('voteChoice').selectOption('noneOfTheChoices');
+    await expect(field('choiceId')).toBeHidden();
+    await expect(code).toContainText('"noneOfTheChoices"');
+    await expect(code).not.toContainText('choiceId:');
+
+    await evoSdkPage.setupStateTransition('voting', 'dpnsUsername');
+    await field('voteChoice').selectOption('towardsIdentity');
+    await expect(field('targetIdentity')).toBeVisible();
+    await expect(code).toContainText('ResourceVoteChoice.TowardsIdentity');
+    await expect(code).toContainText('new VotePoll');
+
+    await evoSdkPage.setupStateTransition('token', 'tokenConfigUpdate');
+    await expect(field('configValue')).toBeVisible();
+    await expect(code).toContainText('TokenConfigurationChangeItem.MaxSupplyItem');
+    await field('configItemType').selectOption('minting_allow_choosing_destination');
+    await expect(field('configValue')).toBeHidden();
+    await field('allowChoosingDestination').check();
+    await expect(code).toContainText('TokenConfigurationChangeItem.MintingAllowChoosingDestinationItem(true)');
+  });
+
+  test('contested resource voting loads the DPNS resource index', async ({ page }) => {
+    await evoSdkPage.setupStateTransition('voting', 'masternodeVote', {
+      contractId: testData.dataContracts.testnet.dpns,
+    });
+    await page.getByRole('button', { name: 'Get Contested Resources' }).click();
+    const resource = page.locator('.contested-resource-select');
+    await expect(resource.locator('option').filter({ hasText: 'domain - parentNameAndLabel' })).toHaveCount(1);
+    await resource.selectOption({ index: 1 });
+    await expect(page.locator('.index-values-group textarea')).toBeVisible();
+    await expect(page.locator('#generatedCode')).toContainText('new VotePoll');
+  });
+
+  test('tombstoning requires explicit irreversible action confirmation', async ({ page }) => {
+    await evoSdkPage.setupStateTransition('document', 'dpnsTombstoneName', { name: 'disposable-example' });
+    await evoSdkPage.fillAuthentication(testData.identityIds.testnet[0], 'unused-test-key');
+    await expect(page.locator('#queryDescription')).toContainText('Irreversible');
+    await expect(page.locator('[data-input-name="confirmTombstone"]')).not.toBeChecked();
+    await page.locator('#executeQuery').click();
+    await expect(page.locator('#identityInfo')).toContainText('Confirm that you want to permanently tombstone this name');
+  });
+
+  test('erasing document history requires explicit irreversible action confirmation', async ({ page }) => {
+    const id = testData.identityIds.testnet[0];
+    await evoSdkPage.setupStateTransition('document', 'documentErase', {
+      dataContractId: id, documentId: id, ownerId: id,
+    });
+    await page.locator('[data-input-name="documentTypeName"]').fill('note');
+    await evoSdkPage.fillAuthentication(testData.identityIds.testnet[0], 'unused-test-key');
+    await expect(page.locator('#queryDescription')).toContainText('Irreversible');
+    await expect(page.locator('[data-input-name="confirmErase"]')).not.toBeChecked();
+    await page.locator('#executeQuery').click();
+    await expect(page.locator('#identityInfo')).toContainText('Confirm that you want to permanently erase this document history');
   });
 
   test('should load query categories', async () => {
@@ -272,6 +350,7 @@ test.describe('State Transitions UI Tests', () => {
       'Token Transitions',
       'Voting Transitions',
       'Platform Address Transitions',
+      'Contract Moderation',
     ];
 
     const missing = expected.filter(cat => !categories.includes(cat));
@@ -295,7 +374,8 @@ test.describe('State Transitions UI Tests', () => {
       'Identity Top Up',
       'Identity Update',
       'Identity Credit Transfer',
-      'Identity Credit Withdrawal'
+      'Identity Credit Withdrawal',
+      'Identity Update Key Limits',
     ];
 
     expect(new Set(transitionTypes)).toEqual(new Set(expected));
@@ -331,6 +411,10 @@ test.describe('State Transitions UI Tests', () => {
       'Document Transfer',
       'Document Purchase',
       'Document Set Price',
+      'Document Erase',
+      'DPNS Register Name',
+      'DPNS Delete Name',
+      'DPNS Tombstone Name',
     ];
 
     expect(new Set(transitionTypes)).toEqual(new Set(expected));
@@ -351,8 +435,7 @@ test.describe('State Transitions UI Tests', () => {
       'Token Claim',
       'Token Set Price',
       'Token Direct Purchase',
-      // TODO: re-enable Token Config Update once it is added back into wasm-sdk
-      // 'Token Config Update',
+      'Token Configuration Update',
       'Token Emergency Action',
       'Token Transfer',
       'Token Freeze',
@@ -364,8 +447,7 @@ test.describe('State Transitions UI Tests', () => {
     expect(transitionTypes.length).toBe(expected.length);
   });
 
-  // TODO: re-enable once supported on the site
-  test.skip('should populate voting transition types correctly', async () => {
+  test('should populate voting transition types correctly', async () => {
     await evoSdkPage.setOperationType('transitions');
     await evoSdkPage.setQueryCategory('voting');
 
@@ -373,7 +455,7 @@ test.describe('State Transitions UI Tests', () => {
       await evoSdkPage.getAvailableQueryTypes()
     );
 
-    const expected = ['DPNS Username', 'Contested Resource'];
+    const expected = ['DPNS Username Vote', 'Contested Resource', 'Decision Proposal Vote', 'Multiple-choice Proposal Vote'];
 
     expect(new Set(transitionTypes)).toEqual(new Set(expected));
     expect(transitionTypes.length).toBe(expected.length);

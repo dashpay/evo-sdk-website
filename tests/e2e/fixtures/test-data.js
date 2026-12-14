@@ -1310,13 +1310,12 @@ const testData = {
           }
         ]
       },
-      // Note: tokenConfigUpdate was inadvertently removed in SDK 3.0 but will return in the next release
       tokenConfigUpdate: {
         testnet: [
           {
             identityId: "7XcruVSsGQVSgTcmPewaE4tXLutnW1F6PXxwMbo8GYQC",
             privateKey: process.env.TEST_PRIVATE_KEY_CONTRACT || "PLACEHOLDER_CONTRACT_KEY",
-            contractId: "Afk9QSj9UDE14K1y9y3iSx6kUSm5LLmhbdAvPvWL4P2i",
+            dataContractId: "Afk9QSj9UDE14K1y9y3iSx6kUSm5LLmhbdAvPvWL4P2i",
             tokenPosition: 0,
             configItemType: "max_supply",
             configValue: "1000000",
@@ -1324,7 +1323,7 @@ const testData = {
             description: "Update token configuration max supply"
           }
         ]
-      },      
+      },
       tokenEmergencyAction: {
         testnet: [
           {
@@ -1640,10 +1639,51 @@ function getAllStateTransitionParameters(category, transitionType, network = 'te
   return transitionData[network] || [];
 }
 
+const coverageTransitionCases = [
+  ['contractModeration', 'banUser', 'reason', 'contracts.banUser'],
+  ['contractModeration', 'unbanUser', 'identityId', 'contracts.unbanUser'],
+  ['contractModeration', 'suspendUser', 'until', 'contracts.suspendUser'],
+  ['contractModeration', 'unsuspendUser', 'identityId', 'contracts.unsuspendUser'],
+  ['contractModeration', 'warnUser', 'reason', 'contracts.warnUser'],
+  ['contractModeration', 'clearUserWarnings', 'identityId', 'contracts.clearUserWarnings'],
+  ['contractModeration', 'moderatorDeleteDocument', 'documentId', 'contracts.moderatorDeleteDocument'],
+  ['contractModeration', 'moderatorDeleteSettledDocument', 'reason', 'contracts.moderatorDeleteSettledDocument'],
+  ['contractModeration', 'moderatorApproveTeamAction', 'actionId', 'contracts.moderatorApproveTeamAction'],
+  ['contractModeration', 'moderatorRestoreDocument', 'documentSnapshot', 'contracts.moderatorRestoreDocument'],
+  ['contractModeration', 'moderatorChangeDocumentFields', 'fields', 'contracts.moderatorChangeDocumentFields'],
+  ['contractModeration', 'claimFees', 'pot', 'contracts.claimFees'],
+  ['identity', 'identityUpdate', 'addPublicKeys', 'identities.update'],
+  ['identity', 'identityUpdateKeyLimits', 'keyId', 'identities.updateKeyLimits'],
+  ['document', 'documentErase', 'ownerId', 'documents.erase'],
+  ['document', 'dpnsRegister', 'contestFund', 'dpns.registerName'],
+  ['document', 'dpnsDeleteName', 'name', 'dpns.deleteName'],
+  ['document', 'dpnsTombstoneName', 'confirmTombstone', 'dpns.tombstoneName'],
+  ['token', 'tokenConfigUpdate', 'configItemType', 'tokens.configUpdate'],
+  ['voting', 'dpnsUsername', 'contestedUsername', 'voting.masternodeVote'],
+  ['voting', 'masternodeVote', 'fetchContestedResources', 'voting.masternodeVote'],
+  ['voting', 'decisionProposalVote', 'proposalId', 'decisionProposals.vote'],
+  ['voting', 'multipleChoiceProposalVote', 'choiceId', 'decisionProposals.multipleChoice.vote'],
+];
+
+// Optional, disposable testnet fixtures keyed by operation. Each entry has
+// { authId, privateKey, inputs } where inputs use UI field names and authId is
+// the shared Identity ID value.
+function getCoverageTransitionFixture(operation) {
+  const source = process.env.TEST_SDK_TRANSITION_FIXTURES;
+  if (!source) return undefined;
+  try {
+    return JSON.parse(source)[operation];
+  } catch {
+    throw new Error('TEST_SDK_TRANSITION_FIXTURES must be a JSON object keyed by operation');
+  }
+}
+
 module.exports = {
   testData,
   getTestParameters,
   getAllTestParameters,
   getStateTransitionParameters,
-  getAllStateTransitionParameters
+  getAllStateTransitionParameters,
+  coverageTransitionCases,
+  getCoverageTransitionFixture,
 };

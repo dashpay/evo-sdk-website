@@ -26,4 +26,14 @@ describe('generated state transition examples', () => {
     expect(docs).not.toMatch(/\breturn\s+(?:const|let|var|\/\/)/);
     expect(aiReference).not.toMatch(/const result =\s*import\b/);
   });
+
+  it('publishes the typed examples for the restored and nested transition methods', () => {
+    for (const reference of [docs, aiReference]) {
+      expect(reference).toContain('sdk.dpns.registerName({ label, identity, identityKey, signer })');
+      expect(reference).toContain('sdk.voting.masternodeVote({ masternodeProTxHash, votePoll, voteChoice, votingKey, signer })');
+      expect(reference).toContain('sdk.decisionProposals.multipleChoice.vote({');
+      expect(reference).toContain('Document.fromBase64(documentSnapshot, contract, documentTypeName, sdk.version())');
+      expect(reference).toContain('TokenConfigurationChangeItem.MintingAllowChoosingDestinationItem(allowChoosingDestination)');
+    }
+  });
 });

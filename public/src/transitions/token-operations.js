@@ -1,5 +1,6 @@
-import { prepareTransition } from '../transition-auth.js';
-import { Identifier } from '../sdk-types.js';
+import { prepareAuthenticationSigning, prepareTransition, renderAuthenticationSigning } from '../transition-auth.js';
+import { Identifier, TokenConfigurationChangeItem } from '../sdk-types.js';
+import { hasValue, required, unsignedBigInt, unsignedInteger } from './inputs.js';
 
 const FIELDS = [
   { name: 'contractId', group: 'Token', produces: 'dataContractId' },
@@ -21,15 +22,6 @@ const CONFIG = {
   tokenClaim: { method: 'claim', ids: { identityId: 'identityId' }, values: { distributionType: 'distributionType' } },
   tokenEmergencyAction: { method: 'emergencyAction', ids: { authorityId: 'identityId' }, values: { action: 'actionType' } },
 };
-
-function required(value, label) {
-  if (value === undefined || value === null || value === '') throw new Error(`${label} is required`);
-  return value;
-}
-
-function hasValue(value) {
-  return value !== undefined && value !== null && value !== '';
-}
 
 function renderCode(config) {
   const optionLines = [
@@ -150,3 +142,54 @@ export const tokenTransitionOperations = Object.fromEntries(Object.entries(CONFI
   },
   renderCode() { return renderCode(config); },
 }]));
+
+tokenTransitionOperations.tokenConfigUpdate = {
+  sdkMethod: 'tokens.configUpdate',
+  async prepare(values, sdk) {
+    const dataContractId = Identifier.fromBase58(required(values.dataContractId, 'Data Contract ID'));
+    const tokenPosition = unsignedInteger(values.tokenPosition, 'Token position', 65535);
+    let configurationChangeItem;
+    switch (values.configItemType) {
+      case 'max_supply': {
+        const supply = hasValue(values.configValue) ? unsignedBigInt(values.configValue, 'Max supply') : null;
+        configurationChangeItem = TokenConfigurationChangeItem.MaxSupplyItem(supply);
+        break;
+      }
+      case 'minting_allow_choosing_destination':
+        if (typeof values.allowChoosingDestination !== 'boolean') throw new Error('Specify whether minting can choose its destination');
+        configurationChangeItem = TokenConfigurationChangeItem.MintingAllowChoosingDestinationItem(values.allowChoosingDestination);
+        break;
+      default:
+        throw new Error('Select a token configuration change');
+    }
+    const identityId = required(values.identityId, 'Identity ID');
+    const { identityKey, signer } = await prepareAuthenticationSigning(
+      sdk, identityId, values.privateKeyWif, values.keyId, ['CRITICAL'],
+    );
+    const options = {
+      dataContractId, tokenPosition, identityId: Identifier.fromBase58(identityId), configurationChangeItem, identityKey, signer,
+    };
+    if (values.publicNote) options.publicNote = values.publicNote;
+    return { options };
+  },
+  async execute({ options }, sdk) {
+    const result = await sdk.tokens.configUpdate(options);
+    return { status: 'success', document: result?.document, groupPower: result?.groupPower };
+  },
+  renderCode(values) {
+    const changeItem = values.configItemType === 'minting_allow_choosing_destination'
+      ? `TokenConfigurationChangeItem.MintingAllowChoosingDestinationItem(${values.allowChoosingDestination === true})`
+      : 'TokenConfigurationChangeItem.MaxSupplyItem(configValue == null || configValue === "" ? null : BigInt(configValue))';
+    return [
+      "import { Identifier, IdentitySigner, PrivateKey, TokenConfigurationChangeItem } from '@dashevo/evo-sdk';",
+      ...renderAuthenticationSigning('identityId', values.keyId, ['CRITICAL']),
+      `const configurationChangeItem = ${changeItem};`,
+      '',
+      'await sdk.tokens.configUpdate({',
+      '  dataContractId: Identifier.fromBase58(dataContractId),',
+      '  tokenPosition: Number(tokenPosition), identityId: Identifier.fromBase58(identityId),',
+      '  configurationChangeItem, publicNote: publicNote || undefined, identityKey, signer,',
+      '});',
+    ].join('\n');
+  },
+};
