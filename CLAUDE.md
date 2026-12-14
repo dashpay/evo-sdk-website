@@ -34,6 +34,7 @@ Playwright E2E:
 yarn test:smoke         # Quick UI validation tests
 yarn test:queries       # Query execution tests (parallel)
 yarn test:playground    # Playground example tests
+yarn test:wallet        # Wallet helper tests (local wasm, no Platform)
 yarn test:transitions   # State transition tests (sequential, slow)
 yarn test:ui            # Interactive Playwright UI
 yarn test:report        # View HTML report
@@ -111,7 +112,7 @@ Playwright config defines 4 test projects: `site-tests`, `smoke-tests`, `paralle
 ### Adding New Operations
 
 1. Add definition to `public/api-definitions.json`
-2. Implement a query handler in the `callEvo()` switch statement in `public/src/operations.js`, or add a state-transition implementation to the appropriate module under `public/src/transitions/` and export it through `public/src/transitions/registry.js`
+2. Implement a query handler in the `callEvo()` switch statement in `public/src/operations.js`, or add a state-transition implementation to the appropriate module under `public/src/transitions/` and export it through `public/src/transitions/registry.js`. Local utility operations that parse SDK objects from user-supplied JSON/bytes (encrypted fields, private contact requests) live in the `utilityOperations` map in `public/src/utility-operations.js`, which `callEvo()` checks before its switch, like the transition registry
 3. Run `yarn generate` to update documentation
 4. Add test parameters to `tests/e2e/fixtures/test-data.js`
 

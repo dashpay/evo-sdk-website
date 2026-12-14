@@ -1,9 +1,9 @@
 import { collectAuthArgs } from './auth.js';
-import { getTypeConfig } from './definitions.js';
+import { LOCAL_QUERIES, getTypeConfig } from './definitions.js';
 import { collectArgs } from './form/collect.js';
 import { callEvo } from './operations.js';
 import { formatResult } from './result-format.js';
-import { ensureClient } from './sdk-client.js';
+import { ensureClient, getLocalClient } from './sdk-client.js';
 import { elements, state } from './state.js';
 import { setStatus } from './ui.js';
 
@@ -17,8 +17,12 @@ export async function executeSelected() {
     const args = collectArgs(definition);
     const authArgs = collectAuthArgs(auth);
     // Wallet helpers run locally in the wasm runtime — never create or
-    // connect a platform client for them.
-    const client = state.selected.type === 'wallet' ? null : await ensureClient();
+    // connect a platform client for them. Local queries (LOCAL_QUERIES) get a
+    // client instance whose facades they call, but no platform connection.
+    let client = null;
+    if (state.selected.type !== 'wallet') {
+      client = LOCAL_QUERIES.has(state.selected.operationKey) ? getLocalClient() : await ensureClient();
+    }
     const typeConfig = getTypeConfig(state.selected.type);
     const useProof = Boolean(typeConfig?.allowProof
       && elements.proofToggleContainer.style.display !== 'none'

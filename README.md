@@ -45,6 +45,7 @@ Playwright E2E:
 yarn test:smoke         # Quick UI validation tests
 yarn test:queries       # Query execution tests (parallel)
 yarn test:playground    # Playground example tests
+yarn test:wallet        # Wallet helper tests (local wasm, no Platform)
 yarn test:transitions   # State transition tests (sequential, slow)
 ```
 
