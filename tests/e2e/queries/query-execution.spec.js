@@ -1225,6 +1225,8 @@ test.describe('Evo SDK Query Execution Tests', () => {
           const voteStateData = JSON.parse(result);
           expect(voteStateData).toBeDefined();
           expect(typeof voteStateData === 'object').toBe(true);
+          // The vote state must render its fields, not an empty object
+          expect(Array.isArray(voteStateData.contenders)).toBe(true);
         }
       },
       {

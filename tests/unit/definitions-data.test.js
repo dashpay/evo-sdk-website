@@ -9,6 +9,7 @@ import {
   PROOF_CAPABLE,
   SUPPORTED_QUERIES,
   SUPPORTED_TRANSITIONS,
+  TRANSITION_AUTH_REQUIREMENTS,
   WALLET_CATEGORY_DEFINITIONS,
 } from '../../public/src/definitions-data.js';
 
@@ -106,6 +107,37 @@ describe('SDK facade surface coverage', () => {
         && !(`${namespace}.${method}` in PENDING_SDK_METHODS))
       .map(item => item.key);
     expect(unwired).toEqual([]);
+  });
+});
+
+describe('Transition auth fields', () => {
+  const definitions = JSON.parse(
+    fs.readFileSync(new URL('../../public/api-definitions.json', import.meta.url), 'utf8'),
+  );
+
+  // A parameter filled from the shared auth inputs (Identity ID, private key,
+  // asset lock proof) must not also be declared as an operation form input.
+  // Otherwise the form shows two fields for it and validates its own,
+  // possibly empty, copy before the auth value is merged in.
+  it('never declares a form input that a shared auth field already fills', () => {
+    const duplicates = [];
+    for (const category of Object.values(definitions.transitions)) {
+      for (const [operationKey, definition] of Object.entries(category.transitions || {})) {
+        const auth = TRANSITION_AUTH_REQUIREMENTS[operationKey];
+        if (!auth) continue;
+        const authTargets = new Set([
+          ...(auth.identity?.targets || []),
+          ...(auth.privateKey?.targets || []),
+          auth.privateKey?.target,
+          auth.privateKey?.keyIdTarget,
+          auth.assetLockProof?.target,
+        ].filter(Boolean));
+        for (const input of definition.inputs || []) {
+          if (authTargets.has(input.name)) duplicates.push(`${operationKey}.${input.name}`);
+        }
+      }
+    }
+    expect(duplicates).toEqual([]);
   });
 });
 

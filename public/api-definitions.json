@@ -4111,16 +4111,7 @@
         "identityTopUp": {
           "label": "Identity Top Up",
           "description": "Add credits to an existing identity",
-          "inputs": [
-            {
-              "name": "identityId",
-              "type": "text",
-              "label": "Identity ID",
-              "required": true,
-              "placeholder": "Enter the identity ID to top up (base58)",
-              "help": "The identity ID that will receive the credits from the asset lock proof"
-            }
-          ],
+          "inputs": [],
           "sdk_method": "identities.topUp"
         },
         "identityUpdate": {
