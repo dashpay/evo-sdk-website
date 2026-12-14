@@ -1310,6 +1310,20 @@ const testData = {
           }
         ]
       },
+      tokenConfigUpdate: {
+        testnet: [
+          {
+            identityId: "7XcruVSsGQVSgTcmPewaE4tXLutnW1F6PXxwMbo8GYQC",
+            privateKey: process.env.TEST_PRIVATE_KEY_CONTRACT || "PLACEHOLDER_CONTRACT_KEY",
+            dataContractId: "Afk9QSj9UDE14K1y9y3iSx6kUSm5LLmhbdAvPvWL4P2i",
+            tokenPosition: 0,
+            configItemType: "max_supply",
+            configValue: "1000000",
+            publicNote: "Update max supply test",
+            description: "Update token configuration max supply"
+          }
+        ]
+      },
       tokenEmergencyAction: {
         testnet: [
           {
@@ -1653,8 +1667,7 @@ const coverageTransitionCases = [
 
 // Optional, disposable testnet fixtures keyed by operation. Each entry has
 // { authId, privateKey, inputs } where inputs use UI field names and authId is
-// the shared Identity ID (or ProTxHash) value. For masternodeVote also set
-// contestedResource: { label, indexValues } using the contract's dropdown label.
+// the shared Identity ID value.
 function getCoverageTransitionFixture(operation) {
   const source = process.env.TEST_SDK_TRANSITION_FIXTURES;
   if (!source) return undefined;
