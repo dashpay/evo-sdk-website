@@ -110,6 +110,9 @@ const operations = {
   documentErase: {
     sdkMethod: 'documents.erase',
     async prepare(values, sdk) {
+      if (values.confirmErase !== true) {
+        throw new Error('Confirm that you want to permanently erase this document history');
+      }
       const document = {
         id: required(values.documentId, 'Document ID'),
         ownerId: required(values.ownerId, 'Document Owner ID'),
@@ -131,6 +134,8 @@ const operations = {
       return [
         "import { IdentitySigner, PrivateKey } from '@dashevo/evo-sdk';",
         ...renderAuthenticationSigning('identityId || ownerId', values.keyId),
+        '',
+        '// Irreversible. This permanently erases the document history chunk.',
         'const document = { id: documentId, ownerId, dataContractId, documentTypeName };',
         'await sdk.documents.erase({ document, identityId: identityId || undefined, identityKey, signer });',
       ].join('\n');

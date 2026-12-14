@@ -236,7 +236,7 @@ describe('DPNS, document erase, identity key limits, and token configuration tra
     const erase = vi.fn();
     const get = vi.fn();
     const sdk = { identities: mockIdentity(), documents: { erase, get } };
-    const values = { documentId: otherId, dataContractId: dpnsContractId, documentTypeName: 'note', ownerId, identityId, privateKeyWif };
+    const values = { documentId: otherId, dataContractId: dpnsContractId, documentTypeName: 'note', ownerId, identityId, privateKeyWif, confirmErase: true };
     await expect(registeredCall('documentErase', values, sdk)).resolves.toMatchObject({ status: 'success', documentId: otherId });
     expect(sdk.identities.fetch).toHaveBeenCalledWith(identityId ?? ownerId);
     expect(get).not.toHaveBeenCalled();
@@ -285,7 +285,8 @@ describe('DPNS, document erase, identity key limits, and token configuration tra
   it.each([
     ['dpnsTombstoneName', { name: 'example', confirmTombstone: false }, 'permanently tombstone'],
     ['dpnsRegister', { label: 'example', contestFund: '-1' }, 'Contest fund must be an unsigned 64-bit integer'],
-    ['documentErase', { documentId: otherId }, 'Document Owner ID is required'],
+    ['documentErase', { documentId: otherId, confirmErase: false }, 'permanently erase this document history'],
+    ['documentErase', { documentId: otherId, confirmErase: true }, 'Document Owner ID is required'],
     ['identityUpdateKeyLimits', { keyId: 0, addBudget: '0' }, 'Added budget must be positive'],
     ['identityUpdateKeyLimits', { keyId: 0 }, 'Provide an added budget or a new expiry'],
     ['identityUpdateKeyLimits', { keyId: 0, expiresAt: Number.MAX_SAFE_INTEGER + 1 }, 'New expiry must be an integer'],

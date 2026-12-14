@@ -4293,7 +4293,7 @@ const result = await sdk.dpns.registerName({ label, identity, identityKey, signe
 ```
 
 **Document Erase** - `documents.erase`
-*Permanently erase one history chunk of an already deleted document of an erasable type. Requires protocol 15. The owner signs the first erase. A funded identity can sign subsequent erases by entering its ID in the shared field.*
+*Irreversible. Permanently erase one history chunk of an already deleted document of an erasable type. Requires protocol 15. The owner signs the first erase. A funded identity can sign subsequent erases by entering its ID in the shared field.*
 
 Signature: `erase(options: wasm.DocumentEraseOptions): Promise<void>`
 

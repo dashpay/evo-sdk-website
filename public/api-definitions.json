@@ -4574,7 +4574,7 @@
         },
         "documentErase": {
           "label": "Document Erase",
-          "description": "Permanently erase one history chunk of an already deleted document of an erasable type. Requires protocol 15. The owner signs the first erase. A funded identity can sign subsequent erases by entering its ID in the shared field.",
+          "description": "Irreversible. Permanently erase one history chunk of an already deleted document of an erasable type. Requires protocol 15. The owner signs the first erase. A funded identity can sign subsequent erases by entering its ID in the shared field.",
           "inputs": [
             {
               "name": "dataContractId",
@@ -4598,6 +4598,12 @@
               "name": "ownerId",
               "type": "text",
               "label": "Document Owner ID",
+              "required": true
+            },
+            {
+              "name": "confirmErase",
+              "type": "checkbox",
+              "label": "I confirm that erasing document history is irreversible",
               "required": true
             }
           ],

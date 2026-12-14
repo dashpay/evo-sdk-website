@@ -160,6 +160,19 @@ test.describe('Evo SDK Basic Smoke Tests', () => {
     await expect(page.locator('#identityInfo')).toContainText('Confirm that you want to permanently tombstone this name');
   });
 
+  test('erasing document history requires explicit irreversible action confirmation', async ({ page }) => {
+    const id = testData.identityIds.testnet[0];
+    await evoSdkPage.setupStateTransition('document', 'documentErase', {
+      dataContractId: id, documentId: id, ownerId: id,
+    });
+    await page.locator('[data-input-name="documentTypeName"]').fill('note');
+    await evoSdkPage.fillAuthentication(testData.identityIds.testnet[0], 'unused-test-key');
+    await expect(page.locator('#queryDescription')).toContainText('Irreversible');
+    await expect(page.locator('[data-input-name="confirmErase"]')).not.toBeChecked();
+    await page.locator('#executeQuery').click();
+    await expect(page.locator('#identityInfo')).toContainText('Confirm that you want to permanently erase this document history');
+  });
+
   test('should load query categories', async () => {
     await evoSdkPage.setOperationType('queries');
     

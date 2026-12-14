@@ -4,6 +4,10 @@ const { EvoSdkPage } = require('../utils/sdk-page');
 const { ParameterInjector } = require('../utils/parameter-injector');
 const { coverageTransitionCases, getCoverageTransitionFixture } = require('../fixtures/test-data');
 
+// These tests type private keys into the page. Playwright traces record action
+// arguments, so never keep a trace for this file, even on a retry.
+test.use({ trace: 'off' });
+
 /**
  * Helper function to execute a state transition
  * @param {EvoSdkPage} evoSdkPage - The page object instance
