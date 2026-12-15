@@ -10,11 +10,14 @@ const getLocalClient = vi.fn(() => ({ local: true }));
 const collectArgs = vi.fn(definition => ({ collectedFor: definition.label }));
 const collectAuthArgs = vi.fn(auth => ({ authFor: auth?.id }));
 const setStatus = vi.fn();
+let selectedNetwork = 'testnet';
+const getSelectedNetwork = vi.fn(() => selectedNetwork);
 
 vi.mock('../../public/src/operations.js', () => ({ callEvo: (...args) => callEvo(...args) }));
 vi.mock('../../public/src/sdk-client.js', () => ({
   ensureClient: (...args) => ensureClient(...args),
   getLocalClient: (...args) => getLocalClient(...args),
+  getSelectedNetwork: (...args) => getSelectedNetwork(...args),
 }));
 vi.mock('../../public/src/form/collect.js', () => ({ collectArgs: (...args) => collectArgs(...args) }));
 vi.mock('../../public/src/auth.js', () => ({ collectAuthArgs: (...args) => collectAuthArgs(...args) }));
@@ -60,6 +63,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks();
   state.selected = null;
+  selectedNetwork = 'testnet';
 });
 
 describe('executeSelected', () => {
@@ -125,6 +129,24 @@ describe('executeSelected', () => {
     expect(ensureClient).not.toHaveBeenCalled();
     expect(callEvo.mock.calls[0][0]).toBeNull();
     expect(callEvo.mock.calls[0][2]).toBe('deriveKey');
+  });
+
+  it('does not run with already-collected credentials when the network changes mid-connect', async () => {
+    const connecting = deferred();
+    ensureClient.mockReturnValue(connecting.promise);
+    state.selected = selection('identityCreditTransfer', { type: 'transitions' });
+
+    const run = executeSelected();
+    // The user switches networks while the SDK is still connecting.
+    selectedNetwork = 'mainnet';
+    connecting.resolve({ client: true });
+    await run;
+
+    expect(callEvo).not.toHaveBeenCalled();
+    expect(setStatus).toHaveBeenLastCalledWith(
+      expect.stringContaining('Network changed to mainnet while connecting'),
+      'error',
+    );
   });
 
   it('does nothing without a selection', async () => {

@@ -3,7 +3,7 @@ import { LOCAL_QUERIES, getTypeConfig } from './definitions.js';
 import { collectArgs } from './form/collect.js';
 import { callEvo } from './operations.js';
 import { formatResult } from './result-format.js';
-import { ensureClient, getLocalClient } from './sdk-client.js';
+import { ensureClient, getLocalClient, getSelectedNetwork } from './sdk-client.js';
 import { elements, state } from './state.js';
 import { setStatus } from './ui.js';
 
@@ -29,7 +29,18 @@ export async function executeSelected() {
     // client instance whose facades they call, but no platform connection.
     let client = null;
     if (type !== 'wallet') {
-      client = LOCAL_QUERIES.has(operationKey) ? getLocalClient() : await ensureClient();
+      if (LOCAL_QUERIES.has(operationKey)) {
+        client = getLocalClient();
+      } else {
+        // A network switch while connecting clears the secret fields, but the
+        // credentials collected above would still be submitted on the network
+        // the user just left. Refuse to run instead.
+        const network = getSelectedNetwork();
+        client = await ensureClient();
+        if (getSelectedNetwork() !== network) {
+          throw new Error(`Network changed to ${getSelectedNetwork()} while connecting; ${operationKey} was not run. Re-enter any keys and execute again.`);
+        }
+      }
     }
     setStatus(`Running ${operationKey}${useProof ? ' (proof)' : ''}...`, 'loading');
     const result = await callEvo(
