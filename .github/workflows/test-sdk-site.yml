@@ -91,7 +91,6 @@ jobs:
 
       - name: Run smoke tests
         if: github.event_name != 'workflow_dispatch' || inputs.test_type == 'smoke' || inputs.test_type == 'all'
-        continue-on-error: true
         run: |
           yarn test:smoke
 
