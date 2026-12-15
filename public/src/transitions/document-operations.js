@@ -1,6 +1,6 @@
 import { prepareAuthenticationSigning, prepareTransition, renderAuthenticationSigning } from '../transition-auth.js';
 import { Document, Identifier } from '../sdk-types.js';
-import { required } from './inputs.js';
+import { required, unsignedBigInt } from './inputs.js';
 
 const DOCUMENT_FIELDS = [
   { name: 'contractId', group: 'Document', produces: 'document.dataContractId' },
@@ -156,8 +156,8 @@ for (const [key, method, identityField] of [
       const document = await fetchMutableDocument(values, sdk);
       const options = { document, identityKey, signer };
       if (key === 'documentTransfer') options.recipientId = Identifier.fromBase58(required(values.recipientId, 'Recipient identity ID'));
-      if (key === 'documentPurchase') { options.buyerId = Identifier.fromBase58(required(values.buyerId, 'Buyer identity ID')); options.price = BigInt(required(values.price, 'Price')); }
-      if (key === 'documentSetPrice') options.price = BigInt(required(values.price, 'Price'));
+      if (key === 'documentPurchase') { options.buyerId = Identifier.fromBase58(required(values.buyerId, 'Buyer identity ID')); options.price = unsignedBigInt(values.price, 'Price'); }
+      if (key === 'documentSetPrice') options.price = unsignedBigInt(values.price, 'Price');
       return { options, context: { document, price: values.price, recipientId: values.recipientId, buyerId: values.buyerId } };
     },
     async execute(prepared, sdk) {
@@ -170,8 +170,8 @@ for (const [key, method, identityField] of [
     renderCode(values) {
       const lines = [...renderCommon(values, identityField, key !== 'documentSetPrice'), '', ...renderFetchedDocument(values), ''];
       if (key === 'documentTransfer') lines.push('const recipientIdentifier = Identifier.fromBase58(recipientId);', 'await sdk.documents.transfer({ document, recipientId: recipientIdentifier, identityKey, signer });');
-      if (key === 'documentPurchase') lines.push('const buyerIdentifier = Identifier.fromBase58(buyerId);', 'await sdk.documents.purchase({ document, buyerId: buyerIdentifier, price: BigInt(price), identityKey, signer });');
-      if (key === 'documentSetPrice') lines.push('await sdk.documents.setPrice({ document, price: BigInt(price), identityKey, signer });');
+      if (key === 'documentPurchase') lines.push('const buyerIdentifier = Identifier.fromBase58(buyerId);', 'await sdk.documents.purchase({ document, buyerId: buyerIdentifier, price: BigInt(' + JSON.stringify(values.price || '<price>') + '), identityKey, signer });');
+      if (key === 'documentSetPrice') lines.push('await sdk.documents.setPrice({ document, price: BigInt(' + JSON.stringify(values.price || '<price>') + '), identityKey, signer });');
       return lines.join('\n');
     },
   };
