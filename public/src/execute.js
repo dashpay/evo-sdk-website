@@ -9,29 +9,33 @@ import { setStatus } from './ui.js';
 
 export async function executeSelected() {
   if (!state.selected) return;
+  // Snapshot everything the run needs before the first await. Connecting can
+  // take seconds, and the user can switch operations (or category/type) in
+  // that window; state.selected and the form DOM then describe a different
+  // operation than the one whose arguments were collected here.
+  const { operationKey, categoryKey, type, definition, auth } = state.selected;
   try {
     if (elements.executeButton) {
       elements.executeButton.disabled = true;
     }
-    const { definition, auth } = state.selected;
     const args = collectArgs(definition);
     const authArgs = collectAuthArgs(auth);
+    const typeConfig = getTypeConfig(type);
+    const useProof = Boolean(typeConfig?.allowProof
+      && elements.proofToggleContainer.style.display !== 'none'
+      && elements.proofToggle.checked);
     // Wallet helpers run locally in the wasm runtime — never create or
     // connect a platform client for them. Local queries (LOCAL_QUERIES) get a
     // client instance whose facades they call, but no platform connection.
     let client = null;
-    if (state.selected.type !== 'wallet') {
-      client = LOCAL_QUERIES.has(state.selected.operationKey) ? getLocalClient() : await ensureClient();
+    if (type !== 'wallet') {
+      client = LOCAL_QUERIES.has(operationKey) ? getLocalClient() : await ensureClient();
     }
-    const typeConfig = getTypeConfig(state.selected.type);
-    const useProof = Boolean(typeConfig?.allowProof
-      && elements.proofToggleContainer.style.display !== 'none'
-      && elements.proofToggle.checked);
-    setStatus(`Running ${state.selected.operationKey}${useProof ? ' (proof)' : ''}...`, 'loading');
+    setStatus(`Running ${operationKey}${useProof ? ' (proof)' : ''}...`, 'loading');
     const result = await callEvo(
       client,
-      state.selected.categoryKey,
-      state.selected.operationKey,
+      categoryKey,
+      operationKey,
       definition.inputs || [],
       args,
       useProof,
