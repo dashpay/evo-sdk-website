@@ -56,7 +56,8 @@ PLAYWRIGHT_BASE_URL=https://dashpay.github.io/evo-sdk-website/ yarn test:smoke
 
 ### Core Files
 
-- `public/app.js` — One-line entrypoint shim (`import './src/main.js'`); the service worker caches this path
+- `public/app.js` — One-line entrypoint shim (`import './src/main.js'`)
+- `public/service-worker-simple.js` — Tombstone, not an app service worker: it only clears the old `evo-sdk-cache-*`/`wasm-sdk-cache-*` caches and unregisters itself on browsers that registered the former caching worker. Nothing registers it any more; do not add a caching service worker back (every operation needs the network)
 - `public/playground.html` — Code playground for writing and running SDK snippets directly; linked from the main nav and driven by `public/src/playground.js`
 - `public/src/` — Application logic, split into focused ES modules: `operations.js` (the `callEvo()` dispatcher), `sdk-client.js` (SDK client lifecycle), `main.js` (entrypoint/wiring), `playground.js` (playground page), plus form, auth, and rendering modules
 - `public/api-definitions.json` — Single source of truth for documented API operation definitions

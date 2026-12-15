@@ -84,15 +84,12 @@ export async function clearCache() {
   button.disabled = true;
   button.textContent = 'Clearing...';
   try {
-    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-      const controller = navigator.serviceWorker.controller;
-      const channel = new MessageChannel();
-      const responsePromise = new Promise(resolve => {
-        channel.port1.onmessage = resolve;
-        setTimeout(resolve, 1500);
-      });
-      controller.postMessage({ action: 'clearCache' }, [channel.port2]);
-      await responsePromise;
+    // Drop any service worker an earlier version of the site registered
+    // (service-worker-simple.js unregisters itself too; this covers the page
+    // that is open right now).
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map(registration => registration.unregister()));
     }
 
     if ('caches' in window) {

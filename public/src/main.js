@@ -131,31 +131,3 @@ Object.assign(window, {
   copyResults,
   clearCache,
 });
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('service-worker-simple.js')
-      .then((registration) => {
-        console.log('Service worker registered:', registration.scope);
-        setInterval(() => registration.update(), 60 * 60 * 1000);
-        navigator.serviceWorker.addEventListener('message', (event) => {
-          if (event.data?.type === 'cache-updated') {
-            if (elements.statusBanner) {
-              elements.statusBanner.textContent = 'New version detected! Refresh to update.';
-              elements.statusBanner.className = 'status-banner warning';
-              if (!elements.statusBanner.querySelector('button')) {
-                const refreshBtn = document.createElement('button');
-                refreshBtn.textContent = 'Refresh Now';
-                refreshBtn.style.marginLeft = '10px';
-                refreshBtn.onclick = () => window.location.reload(true);
-                elements.statusBanner.appendChild(refreshBtn);
-              }
-            }
-          }
-        });
-      })
-      .catch((error) => {
-        console.warn('Service worker registration failed:', error);
-      });
-  });
-}
