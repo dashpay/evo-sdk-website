@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 
 // Direct coverage of the real getSelectedNetwork() implementation in
 // sdk-client.js: the checked radio wins, and the unified fallback is
-// 'mainnet' (matching the checked default set by main.js at init).
+// 'testnet' (matching the checked default set by main.js at init).
 //
 // state.js captures elements.networkRadios from the DOM at import time, so
 // stub `document` with mutable radio stand-ins before dynamically importing;
@@ -37,9 +37,9 @@ describe('getSelectedNetwork', () => {
     expect(getSelectedNetwork()).toBe('mainnet');
   });
 
-  it('falls back to mainnet when no radio is checked', () => {
+  it('falls back to testnet when no radio is checked', () => {
     radios[0].checked = false;
     radios[1].checked = false;
-    expect(getSelectedNetwork()).toBe('mainnet');
+    expect(getSelectedNetwork()).toBe('testnet');
   });
 });

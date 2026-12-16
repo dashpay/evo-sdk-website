@@ -196,6 +196,15 @@ test.describe('Evo SDK Basic Smoke Tests', () => {
     }
   });
 
+  test('should default to testnet on a fresh page load', async ({ page }) => {
+    // beforeEach selects testnet explicitly, so reload to observe the default.
+    await evoSdkPage.navigateToSdk();
+    await expect(page.locator('#testnet')).toBeChecked();
+    await expect(page.locator('#mainnet')).not.toBeChecked();
+    await expect(page.locator('#networkIndicator')).toHaveText('TESTNET');
+    await expect(page.locator('#networkIndicator')).toHaveClass(/\btestnet\b/);
+  });
+
   test('should switch between networks', async () => {
     // Test switching to mainnet
     await evoSdkPage.setNetwork('mainnet');
