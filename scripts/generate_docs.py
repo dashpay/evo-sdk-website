@@ -1863,12 +1863,6 @@ def generate_docs_script() -> str:
 
             setupTestRunnerShortcut();
         });
-
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/service-worker-simple.js').catch((error) => {
-                console.warn('Service worker registration failed:', error);
-            });
-        }
     """
     return textwrap.dedent(script).strip()
 

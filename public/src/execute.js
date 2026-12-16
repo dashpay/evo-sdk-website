@@ -3,35 +3,50 @@ import { LOCAL_QUERIES, getTypeConfig } from './definitions.js';
 import { collectArgs } from './form/collect.js';
 import { callEvo } from './operations.js';
 import { formatResult } from './result-format.js';
-import { ensureClient, getLocalClient } from './sdk-client.js';
+import { ensureClient, getLocalClient, getSelectedNetwork } from './sdk-client.js';
 import { elements, state } from './state.js';
 import { setStatus } from './ui.js';
 
 export async function executeSelected() {
   if (!state.selected) return;
+  // Snapshot everything the run needs before the first await. Connecting can
+  // take seconds, and the user can switch operations (or category/type) in
+  // that window; state.selected and the form DOM then describe a different
+  // operation than the one whose arguments were collected here.
+  const { operationKey, categoryKey, type, definition, auth } = state.selected;
   try {
     if (elements.executeButton) {
       elements.executeButton.disabled = true;
     }
-    const { definition, auth } = state.selected;
     const args = collectArgs(definition);
     const authArgs = collectAuthArgs(auth);
+    const typeConfig = getTypeConfig(type);
+    const useProof = Boolean(typeConfig?.allowProof
+      && elements.proofToggleContainer.style.display !== 'none'
+      && elements.proofToggle.checked);
     // Wallet helpers run locally in the wasm runtime — never create or
     // connect a platform client for them. Local queries (LOCAL_QUERIES) get a
     // client instance whose facades they call, but no platform connection.
     let client = null;
-    if (state.selected.type !== 'wallet') {
-      client = LOCAL_QUERIES.has(state.selected.operationKey) ? getLocalClient() : await ensureClient();
+    if (type !== 'wallet') {
+      if (LOCAL_QUERIES.has(operationKey)) {
+        client = getLocalClient();
+      } else {
+        // A network switch while connecting clears the secret fields, but the
+        // credentials collected above would still be submitted on the network
+        // the user just left. Refuse to run instead.
+        const network = getSelectedNetwork();
+        client = await ensureClient();
+        if (getSelectedNetwork() !== network) {
+          throw new Error(`Network changed to ${getSelectedNetwork()} while connecting; ${operationKey} was not run. Re-enter any keys and execute again.`);
+        }
+      }
     }
-    const typeConfig = getTypeConfig(state.selected.type);
-    const useProof = Boolean(typeConfig?.allowProof
-      && elements.proofToggleContainer.style.display !== 'none'
-      && elements.proofToggle.checked);
-    setStatus(`Running ${state.selected.operationKey}${useProof ? ' (proof)' : ''}...`, 'loading');
+    setStatus(`Running ${operationKey}${useProof ? ' (proof)' : ''}...`, 'loading');
     const result = await callEvo(
       client,
-      state.selected.categoryKey,
-      state.selected.operationKey,
+      categoryKey,
+      operationKey,
       definition.inputs || [],
       args,
       useProof,
@@ -84,15 +99,12 @@ export async function clearCache() {
   button.disabled = true;
   button.textContent = 'Clearing...';
   try {
-    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-      const controller = navigator.serviceWorker.controller;
-      const channel = new MessageChannel();
-      const responsePromise = new Promise(resolve => {
-        channel.port1.onmessage = resolve;
-        setTimeout(resolve, 1500);
-      });
-      controller.postMessage({ action: 'clearCache' }, [channel.port2]);
-      await responsePromise;
+    // Drop any service worker an earlier version of the site registered
+    // (service-worker-simple.js unregisters itself too; this covers the page
+    // that is open right now).
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map(registration => registration.unregister()));
     }
 
     if ('caches' in window) {

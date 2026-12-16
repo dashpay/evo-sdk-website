@@ -26,8 +26,10 @@ jobs:
   build:
     name: Build Documentation
     runs-on: ubuntu-latest
-    # Only run if triggered manually or if tests passed
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # Only run if triggered manually, or if the test workflow succeeded on a push to master.
+    # The `event == 'push'` check keeps a pull request from a fork whose branch happens to be
+    # named "master" (which also matches `branches: [master]` above) from reaching the deploy.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
 
     steps:
       - name: Checkout source at tested commit

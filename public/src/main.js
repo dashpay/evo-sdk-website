@@ -1,16 +1,15 @@
 import { getTypeConfig, loadDefinitions } from './definitions.js';
 import { clearCache, clearResults, copyResults, executeSelected } from './execute.js';
 import { hideOperationDetails, onOperationChange, populateCategories, populateOperations, updateGeneratedCodePreview } from './form/render.js';
-import { applyAdvancedConfig, loadVersionInfo, updateNetworkIndicator } from './sdk-client.js';
+import { applyAdvancedConfig, handleNetworkChange, loadVersionInfo, updateNetworkIndicator } from './sdk-client.js';
 import { elements, state } from './state.js';
 import { defaultResultMessage, hidePreloader, setNoProofInfoVisibility, setProgress, setStatus, showApiError, showPreloader } from './ui.js';
 
 export function attachEventListeners() {
   elements.networkRadios.forEach(radio => {
     radio.addEventListener('change', () => {
-      updateNetworkIndicator();
-      state.clientKey = null;
-      setStatus('Network updated. Reconnect on next request.', 'success');
+      handleNetworkChange();
+      updateGeneratedCodePreview();
     });
   });
   if (elements.trustedMode) {
@@ -132,31 +131,3 @@ Object.assign(window, {
   copyResults,
   clearCache,
 });
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('service-worker-simple.js')
-      .then((registration) => {
-        console.log('Service worker registered:', registration.scope);
-        setInterval(() => registration.update(), 60 * 60 * 1000);
-        navigator.serviceWorker.addEventListener('message', (event) => {
-          if (event.data?.type === 'cache-updated') {
-            if (elements.statusBanner) {
-              elements.statusBanner.textContent = 'New version detected! Refresh to update.';
-              elements.statusBanner.className = 'status-banner warning';
-              if (!elements.statusBanner.querySelector('button')) {
-                const refreshBtn = document.createElement('button');
-                refreshBtn.textContent = 'Refresh Now';
-                refreshBtn.style.marginLeft = '10px';
-                refreshBtn.onclick = () => window.location.reload(true);
-                elements.statusBanner.appendChild(refreshBtn);
-              }
-            }
-          }
-        });
-      })
-      .catch((error) => {
-        console.warn('Service worker registration failed:', error);
-      });
-  });
-}

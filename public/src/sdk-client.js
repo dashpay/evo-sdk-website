@@ -1,5 +1,6 @@
 import { EvoSDK, wallet, DataContract, Document, IdentitySigner, Identifier } from './sdk-types.js';
 import { assembleClientOptions } from './client-options.js';
+import { clearSecretFields } from './secret-fields.js';
 import { elements, state } from './state.js';
 import { setStatus } from './ui.js';
 import { buildVersionDisplayModel } from './version-display.js';
@@ -16,6 +17,16 @@ export function updateNetworkIndicator() {
   elements.networkIndicator.textContent = selected.toUpperCase();
   elements.networkIndicator.classList.toggle('mainnet', selected === 'mainnet');
   elements.networkIndicator.classList.toggle('testnet', selected !== 'mainnet');
+}
+
+// Switching networks invalidates the connected client and wipes every secret
+// field: a key or mnemonic typed for one network must not silently carry over
+// (and be submitted) on the other.
+export function handleNetworkChange() {
+  updateNetworkIndicator();
+  state.clientKey = null;
+  clearSecretFields();
+  setStatus('Network updated. Reconnect on next request.', 'success');
 }
 
 export function buildClientOptions() {

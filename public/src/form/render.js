@@ -2,6 +2,7 @@ import { computeAuthRequirements, updateAuthInputsVisibility } from '../auth.js'
 import { getPreviewKeyId } from '../auth-preview.js';
 import { PROOF_CAPABLE, TYPE_CONFIG, getTypeConfig } from '../definitions-data.js';
 import { SUPPORTED_INPUT_TYPES, normalizeType } from '../input-types.js';
+import { isSecretDefinition, markSecretControl } from '../secret-fields.js';
 import { createContestedResourceHandler, createDocumentFieldsHandler, createGenericDynamicHandler, fetchContestedResources, fetchDocumentSchema, generateTestSeed, loadExistingDocument } from './dynamic-handlers.js';
 import { clearDynamicHandlers, elements, registerDynamicHandler, state } from '../state.js';
 import { setNoProofInfoVisibility, setStatus } from '../ui.js';
@@ -342,6 +343,7 @@ export function createControl(type, def, wrapper) {
   control.name = def.name || '';
   control.placeholder = def.placeholder || '';
   control.dataset.inputType = type;
+  if (isSecretDefinition(type, def)) markSecretControl(control);
   if (def.required) control.setAttribute('required', 'true');
   return control;
 }

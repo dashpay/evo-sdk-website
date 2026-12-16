@@ -4178,7 +4178,7 @@ if (!document) throw new Error('Document not found');
 document.revision = BigInt(document.revision) + 1n;
 
 const buyerIdentifier = Identifier.fromBase58(buyerId);
-await sdk.documents.purchase({ document, buyerId: buyerIdentifier, price: BigInt(price), identityKey, signer });
+await sdk.documents.purchase({ document, buyerId: buyerIdentifier, price: BigInt("<price>"), identityKey, signer });
 ```
 
 **Document Set Price** - `documents.setPrice`
@@ -4244,7 +4244,7 @@ const document = await sdk.documents.get("<contractId>", "<documentType>", "<doc
 if (!document) throw new Error('Document not found');
 document.revision = BigInt(document.revision) + 1n;
 
-await sdk.documents.setPrice({ document, price: BigInt(price), identityKey, signer });
+await sdk.documents.setPrice({ document, price: BigInt("<price>"), identityKey, signer });
 ```
 
 **DPNS Register Name** - `dpns.registerName`

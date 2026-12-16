@@ -145,7 +145,7 @@ export const identityTransitionOperations = {
     sdkMethod: 'identities.creditTransfer', fields: IDENTITY_FIELDS,
     async prepare(values, sdk) {
       const { identity, signer } = await identityContext(values, sdk);
-      return { options: { identity, recipientId: required(values.recipientId, 'Recipient identity ID'), amount: BigInt(required(values.amount, 'Amount')), signer }, context: { recipientId: values.recipientId } };
+      return { options: { identity, recipientId: required(values.recipientId, 'Recipient identity ID'), amount: unsignedBigInt(values.amount, 'Amount'), signer }, context: { recipientId: values.recipientId } };
     },
     async execute(prepared, sdk) { const result = await sdk.identities.creditTransfer(prepared.options); return { status: 'success', senderBalance: result.senderBalance?.toString(), recipientBalance: result.recipientBalance?.toString(), message: `Transferred ${prepared.options.amount} credits to ${prepared.context.recipientId}` }; },
     renderCode(values) { return [...renderContext(values), '', 'await sdk.identities.creditTransfer({', '  identity,', `  recipientId: ${JSON.stringify(values.recipientId || '<recipientId>')},`, `  amount: BigInt(${JSON.stringify(values.amount || '<amount>')}),`, '  signer,', '});'].join('\n'); },
@@ -154,7 +154,7 @@ export const identityTransitionOperations = {
     sdkMethod: 'identities.creditWithdrawal', fields: IDENTITY_FIELDS,
     async prepare(values, sdk) {
       const { identity, signer } = await identityContext(values, sdk);
-      return { options: { identity, amount: BigInt(required(values.amount, 'Amount')), toAddress: values.toAddress || undefined, coreFeePerByte: values.coreFeePerByte == null || values.coreFeePerByte === '' ? undefined : Number(values.coreFeePerByte), signer } };
+      return { options: { identity, amount: unsignedBigInt(values.amount, 'Amount'), toAddress: values.toAddress || undefined, coreFeePerByte: values.coreFeePerByte == null || values.coreFeePerByte === '' ? undefined : Number(values.coreFeePerByte), signer } };
     },
     async execute(prepared, sdk) { const remainingBalance = await sdk.identities.creditWithdrawal(prepared.options); return { status: 'success', remainingBalance: remainingBalance?.toString(), withdrawnAmount: prepared.options.amount.toString(), toAddress: prepared.options.toAddress, message: `Withdrew ${prepared.options.amount} credits. Remaining balance: ${remainingBalance}` }; },
     renderCode(values) { return [...renderContext(values), '', 'await sdk.identities.creditWithdrawal({', '  identity,', `  amount: BigInt(${JSON.stringify(values.amount || '<amount>')}),`, `  toAddress: ${JSON.stringify(values.toAddress || '<optionalCoreAddress>')},`, `  coreFeePerByte: ${values.coreFeePerByte || 'undefined'},`, '  signer,', '});'].join('\n'); },
