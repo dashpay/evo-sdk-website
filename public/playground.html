@@ -8,7 +8,7 @@
        ES module (Blob URL). This does NOT permit eval / new Function: there is
        deliberately no 'unsafe-eval' here. -->
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https://media.dash.org data:; connect-src 'self' https:; base-uri 'self'; form-action 'self'">
+    content="default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https://media.dash.org data:; connect-src 'self' https:; worker-src blob:; base-uri 'self'; form-action 'self'">
   <title>Code Playground — Dash Platform Evo JS SDK</title>
   <link rel="icon" type="image/svg+xml" href="https://media.dash.org/wp-content/uploads/blue-d.svg">
   <link rel="alternate icon" type="image/png" href="https://media.dash.org/wp-content/uploads/blue-d-250.png">
