@@ -64,6 +64,7 @@ jobs:
           yarn install
 
       - name: Run unit tests
+        id: unit_tests
         run: |
           echo "Running Vitest unit tests..."
           yarn test:unit
@@ -94,13 +95,15 @@ jobs:
         run: |
           yarn test:smoke
 
+      # Smoke failures fail the job, but the query and wallet steps still run after one
+      # (`!cancelled()` overrides the implicit `success()`), so a single run reports all of them.
       - name: Run query execution tests
-        if: github.event_name != 'workflow_dispatch' || inputs.test_type == 'queries' || inputs.test_type == 'all'
+        if: ${{ !cancelled() && steps.unit_tests.outcome == 'success' && (github.event_name != 'workflow_dispatch' || inputs.test_type == 'queries' || inputs.test_type == 'all') }}
         run: |
           yarn test:queries
 
       - name: Run wallet helper tests
-        if: github.event_name != 'workflow_dispatch' || inputs.test_type == 'queries' || inputs.test_type == 'all'
+        if: ${{ !cancelled() && steps.unit_tests.outcome == 'success' && (github.event_name != 'workflow_dispatch' || inputs.test_type == 'queries' || inputs.test_type == 'all') }}
         run: |
           yarn test:wallet
 
