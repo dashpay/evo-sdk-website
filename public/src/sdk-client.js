@@ -5,10 +5,10 @@ import { elements, state } from './state.js';
 import { setStatus } from './ui.js';
 import { buildVersionDisplayModel } from './version-display.js';
 
-// Mainnet is the checked default at init (main.js), so the fallback only
+// Testnet is the checked default at init (main.js), so the fallback only
 // applies before initialization or if no radio exists.
 export function getSelectedNetwork() {
-  return elements.networkRadios.find(r => r.checked)?.value || 'mainnet';
+  return elements.networkRadios.find(r => r.checked)?.value || 'testnet';
 }
 
 export function updateNetworkIndicator() {

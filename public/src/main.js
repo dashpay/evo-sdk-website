@@ -94,13 +94,13 @@ export async function init() {
   loadVersionInfo();
   const testnetRadio = document.getElementById('testnet');
   const mainnetRadio = document.getElementById('mainnet');
-  if (mainnetRadio) {
-    mainnetRadio.checked = true;
+  if (testnetRadio) {
+    testnetRadio.checked = true;
   } else if (elements.networkRadios.length && !elements.networkRadios.some(r => r.checked)) {
     elements.networkRadios[0].checked = true;
   }
-  if (testnetRadio && testnetRadio !== mainnetRadio) {
-    testnetRadio.checked = false;
+  if (mainnetRadio && mainnetRadio !== testnetRadio) {
+    mainnetRadio.checked = false;
   }
   if (elements.trustedMode) {
     elements.trustedMode.disabled = false;
