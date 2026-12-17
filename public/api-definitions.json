@@ -1989,8 +1989,10 @@
             },
             {
               "name": "startAtInfo",
-              "type": "text",
-              "label": "Start At Info"
+              "type": "json",
+              "label": "Start At (JSON)",
+              "placeholder": "{\"position\": 0, \"included\": true}",
+              "help": "Optional GroupInfosStartAt cursor as JSON: the group position to resume from, and whether to include it."
             },
             {
               "name": "count",
@@ -2080,8 +2082,10 @@
             },
             {
               "name": "startAtInfo",
-              "type": "text",
-              "label": "Start At Action Info"
+              "type": "json",
+              "label": "Start At (JSON)",
+              "placeholder": "{\"actionId\": \"6XJzL6Qb8Zhwxt4HFwh8NAn7q1u4dwdoUf8EmgzDudFZ\", \"included\": false}",
+              "help": "Optional GroupActionsStartAt cursor as JSON: the action ID to resume from, and whether to include it."
             },
             {
               "name": "count",
