@@ -55,6 +55,18 @@ describe('SDK operation UI coverage', () => {
   });
 });
 
+describe('Group action status options', () => {
+  const definitions = JSON.parse(fs.readFileSync(new URL('../../public/api-definitions.json', import.meta.url), 'utf8'));
+  // The values GroupActionStatusFilter accepts, read from its declaration.
+  const declared = [...catalog.types.GroupActionStatusFilter.declaration.matchAll(/'([^']+)'/g)].map(match => match[1]);
+
+  it.each(['getGroupActions', 'getGroupActionSigners'])('%s offers exactly the SDK status values', key => {
+    const status = definitions.queries.group.queries[key].inputs.find(input => input.name === 'status');
+    expect(declared).toEqual(['ACTIVE', 'CLOSED']);
+    expect(status.options.map(option => option.value)).toEqual(declared);
+  });
+});
+
 function readSourceTree(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).map(entry => {
     const target = new URL(`${entry.name}${entry.isDirectory() ? '/' : ''}`, dir);

@@ -2063,20 +2063,12 @@
               "required": true,
               "options": [
                 {
-                  "value": "PENDING",
-                  "label": "PENDING"
-                },
-                {
                   "value": "ACTIVE",
                   "label": "ACTIVE"
                 },
                 {
-                  "value": "EXECUTED",
-                  "label": "EXECUTED"
-                },
-                {
-                  "value": "CANCELLED",
-                  "label": "CANCELLED"
+                  "value": "CLOSED",
+                  "label": "CLOSED"
                 }
               ]
             },
@@ -2120,20 +2112,12 @@
               "required": true,
               "options": [
                 {
-                  "value": "PENDING",
-                  "label": "PENDING"
-                },
-                {
                   "value": "ACTIVE",
                   "label": "ACTIVE"
                 },
                 {
-                  "value": "EXECUTED",
-                  "label": "EXECUTED"
-                },
-                {
-                  "value": "CANCELLED",
-                  "label": "CANCELLED"
+                  "value": "CLOSED",
+                  "label": "CLOSED"
                 }
               ]
             },
