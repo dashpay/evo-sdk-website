@@ -515,3 +515,40 @@ describe('SDK coverage query validation and conversion', () => {
     });
   });
 });
+
+// The group list cursors are objects (GroupInfosStartAt, GroupActionsStartAt),
+// entered as JSON; a raw string would be rejected by the SDK.
+describe('group Start At cursors', () => {
+  const CONTRACT = '49PJEnNx7ReCitzkLdkDNr4s6RScGsnNexcdSZJ1ph5N';
+  const cases = [
+    ['getGroupInfos', 'group.infos', { dataContractId: CONTRACT }, { position: 0, included: true }],
+    ['getGroupActions', 'group.actions', { dataContractId: CONTRACT, groupContractPosition: 0, status: 'ACTIVE' },
+      { actionId: '6XJzL6Qb8Zhwxt4HFwh8NAn7q1u4dwdoUf8EmgzDudFZ', included: false }],
+  ];
+
+  it.each(cases)('%s declares its cursor as a JSON input', key => {
+    const input = apiDefinitions.queries.group.queries[key].inputs.find(entry => entry.name === 'startAtInfo');
+    expect(input.type).toBe('json');
+    expect(() => JSON.parse(input.placeholder)).not.toThrow();
+  });
+
+  it.each(cases)('%s passes the cursor as an object, with and without proof', async (key, path, values, cursor) => {
+    for (const useProof of [false, true]) {
+      const method = useProof ? `${path}WithProof` : path;
+      const c = makeClient([path, `${path}WithProof`]);
+      // The form parses a JSON input to an object; extra args arrive as text.
+      for (const startAtInfo of [cursor, JSON.stringify(cursor)]) {
+        await run(c, key, { ...values, startAtInfo }, useProof);
+        expect(fnAt(c, method).mock.lastCall[0].startAt).toEqual(cursor);
+      }
+      await run(c, key, { ...values, startAtInfo: null }, useProof);
+      expect(fnAt(c, method).mock.lastCall[0].startAt).toBeUndefined();
+    }
+  });
+
+  it.each(cases)('%s rejects invalid cursor JSON before calling the SDK', async (key, path, values) => {
+    const c = makeClient([path, `${path}WithProof`]);
+    await expect(run(c, key, { ...values, startAtInfo: '{' })).rejects.toThrow('Invalid JSON in Start At Info');
+    expect(fnAt(c, path)).not.toHaveBeenCalled();
+  });
+});

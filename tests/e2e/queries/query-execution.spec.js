@@ -1519,6 +1519,60 @@ test.describe('Evo SDK Query Execution Tests', () => {
         }
       });
     });
+
+    // The Start At cursors are JSON objects (GroupInfosStartAt,
+    // GroupActionsStartAt), and CLOSED is the only status besides ACTIVE.
+    // Same known testnet data as the checks above.
+    test.describe('cursors and status', () => {
+      const contractId = '49PJEnNx7ReCitzkLdkDNr4s6RScGsnNexcdSZJ1ph5N';
+      const actionId = '6XJzL6Qb8Zhwxt4HFwh8NAn7q1u4dwdoUf8EmgzDudFZ';
+
+      async function run(name, parameters) {
+        await evoSdkPage.setupQuery('group', name);
+        await evoSdkPage.disableProofInfo();
+        for (const [key, value] of Object.entries(parameters)) {
+          await evoSdkPage.fillParameterByName(key, typeof value === 'object' ? JSON.stringify(value) : value);
+        }
+        const result = await evoSdkPage.executeQueryAndGetResult();
+        validateBasicQueryResult(result);
+        return JSON.parse(result.result);
+      }
+
+      test('getGroupInfos starts at an included position', async () => {
+        const infos = await run('getGroupInfos', { dataContractId: contractId, startAtInfo: { position: 0, included: true } });
+        expect(Object.keys(infos)).toEqual(['0']);
+      });
+
+      test('getGroupInfos starts after an excluded position', async () => {
+        const infos = await run('getGroupInfos', { dataContractId: contractId, startAtInfo: { position: 0, included: false } });
+        expect(infos).toEqual({});
+      });
+
+      test('getGroupActions starts at an included action', async () => {
+        const actions = await run('getGroupActions', {
+          dataContractId: contractId, groupContractPosition: 0, status: 'ACTIVE', startAtInfo: { actionId, included: true }
+        });
+        expect(Object.keys(actions)).toContain(actionId);
+      });
+
+      test('getGroupActions starts after an excluded action', async () => {
+        const actions = await run('getGroupActions', {
+          dataContractId: contractId, groupContractPosition: 0, status: 'ACTIVE', startAtInfo: { actionId, included: false }
+        });
+        expect(Object.keys(actions)).not.toContain(actionId);
+      });
+
+      test('getGroupActions accepts the CLOSED status', async () => {
+        const actions = await run('getGroupActions', { dataContractId: contractId, groupContractPosition: 0, status: 'CLOSED' });
+        // The known mint action is still ACTIVE, so it is not among them.
+        expect(Object.keys(actions)).not.toContain(actionId);
+      });
+
+      test('getGroupActions runs with the default status', async () => {
+        const actions = await run('getGroupActions', { dataContractId: contractId, groupContractPosition: 0 });
+        expect(Object.keys(actions)).toContain(actionId);
+      });
+    });
   });
 
   test.describe('Platform Address Queries', () => {
