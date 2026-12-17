@@ -244,6 +244,18 @@ describe('formatResult — SDK coverage read shapes', () => {
     });
   });
 
+  it('extracts the IdentityGroupInfo getters (group.identityGroups entries)', () => {
+    const info = wasmWithGetters({
+      dataContractId: () => 'contract',
+      groupContractPosition: () => 0,
+      role: () => 'member',
+      power: () => 1n,
+    });
+    expect(JSON.parse(formatResult([info]))).toEqual([
+      { dataContractId: 'contract', groupContractPosition: 0, role: 'member', power: '1' },
+    ]);
+  });
+
   it('extracts the ModerationTeam getters with identifiers as strings', () => {
     const team = wasmWithGetters({
       leaderId: () => identifier('leader'),

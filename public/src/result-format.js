@@ -56,6 +56,9 @@ export function formatResult(value) {
       ['identityId', 'voteTally', 'serializedDocument'],
       // ContestedResourceVoteWinner (ContestedResourceVoteState.winner)
       ['kind', 'identityId', 'block'],
+      // IdentityGroupInfo (group.identityGroups entries); power is undefined
+      // for roles that carry none
+      ['dataContractId', 'groupContractPosition', 'role', 'power'],
     ];
     for (const getterSet of knownGetters) {
       if (getterSet.every(prop => prop in val)) {
