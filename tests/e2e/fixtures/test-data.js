@@ -718,7 +718,7 @@ const testData = {
           {
             dataContractId: "49PJEnNx7ReCitzkLdkDNr4s6RScGsnNexcdSZJ1ph5N",
             groupContractPosition: 0,
-            count: 100
+            limit: 100
           }
         ]
       },
@@ -736,7 +736,10 @@ const testData = {
         testnet: [
           {
             identityId: "5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk",
-            count: 100
+            // Without a contract filter the query asks Platform nothing and
+            // returns [] (with an empty proof); name the group contract the
+            // identity is a member of so the result shows real membership.
+            memberDataContracts: ["49PJEnNx7ReCitzkLdkDNr4s6RScGsnNexcdSZJ1ph5N"]
           }
         ]
       }

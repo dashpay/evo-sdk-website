@@ -1327,16 +1327,28 @@ test.describe('Evo SDK Query Execution Tests', () => {
   });
 
   test.describe('Group Queries', () => {
+    // Known testnet facts behind these checks: data contract
+    // 49PJEnNx7ReCitzkLdkDNr4s6RScGsnNexcdSZJ1ph5N defines exactly one group,
+    // at position 0, with members 5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk
+    // and HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA (power 1 each) and
+    // required power 2. A contract's groups cannot change after it is
+    // created. Contract GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec defines no
+    // groups. Each validateFn is self-contained (IDs inline) so it can move
+    // unchanged. Powers read as numbers inside a group's members map but as
+    // strings in members/signers results (bigints, serialised by the UI).
     const groupQueries = [
       {
         name: 'getGroupInfo',
         hasProofSupport: true,
         needsParameters: true,
         validateFn: (result) => {
-          expect(() => JSON.parse(result)).not.toThrow();
           const groupInfo = JSON.parse(result);
-          expect(groupInfo).toBeDefined();
-          expect(typeof groupInfo === 'object').toBe(true);
+          expect(typeof groupInfo.$formatVersion).toBe('string');
+          expect(groupInfo.members).toEqual({
+            '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk': 1,
+            HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA: 1
+          });
+          expect(groupInfo.requiredPower).toBe(2);
         }
       },
       {
@@ -1344,10 +1356,15 @@ test.describe('Evo SDK Query Execution Tests', () => {
         hasProofSupport: true,
         needsParameters: true,
         validateFn: (result) => {
-          expect(() => JSON.parse(result)).not.toThrow();
           const groupInfos = JSON.parse(result);
-          expect(groupInfos).toBeDefined();
-          expect(typeof groupInfos === 'object').toBe(true);
+          // Keyed by group position; the contract has only the group at 0.
+          expect(Object.keys(groupInfos)).toEqual(['0']);
+          expect(typeof groupInfos['0'].$formatVersion).toBe('string');
+          expect(groupInfos['0'].members).toEqual({
+            '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk': 1,
+            HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA: 1
+          });
+          expect(groupInfos['0'].requiredPower).toBe(2);
         }
       },
       {
@@ -1355,10 +1372,36 @@ test.describe('Evo SDK Query Execution Tests', () => {
         hasProofSupport: true,
         needsParameters: true,
         validateFn: (result) => {
-          expect(() => JSON.parse(result)).not.toThrow();
           const groupActions = JSON.parse(result);
-          expect(groupActions).toBeDefined();
-          expect(typeof groupActions === 'object').toBe(true);
+          const members = [
+            '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk',
+            'HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA'
+          ];
+          // Keyed by action ID. Group members can propose new actions, so
+          // only a range is asserted for the count (fixture limit is 10).
+          const actionIds = Object.keys(groupActions);
+          expect(actionIds.length).toBeGreaterThanOrEqual(1);
+          expect(actionIds.length).toBeLessThanOrEqual(10);
+          for (const action of Object.values(groupActions)) {
+            expect(action.contract_id).toBe('49PJEnNx7ReCitzkLdkDNr4s6RScGsnNexcdSZJ1ph5N');
+            expect(members).toContain(action.proposer_id);
+            expect(typeof action.event.$kind).toBe('string');
+          }
+          // The known active action: a mint of 100 tokens proposed and
+          // signed by 5DbL... only. It stays ACTIVE until the second member
+          // signs it, which would be a deliberate testnet change (and would
+          // also break the getGroupActionSigners fixture).
+          expect(groupActions['6XJzL6Qb8Zhwxt4HFwh8NAn7q1u4dwdoUf8EmgzDudFZ']).toMatchObject({
+            contract_id: '49PJEnNx7ReCitzkLdkDNr4s6RScGsnNexcdSZJ1ph5N',
+            proposer_id: '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk',
+            token_contract_position: 0,
+            event: {
+              $kind: 'tokenEvent',
+              $type: 'mint',
+              amount: 100,
+              recipient: '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk'
+            }
+          });
         }
       },
       {
@@ -1366,10 +1409,13 @@ test.describe('Evo SDK Query Execution Tests', () => {
         hasProofSupport: true,
         needsParameters: true,
         validateFn: (result) => {
-          expect(() => JSON.parse(result)).not.toThrow();
           const actionSigners = JSON.parse(result);
-          expect(actionSigners).toBeDefined();
-          expect(typeof actionSigners === 'object').toBe(true);
+          // Signer ID -> power. Only the proposer has signed the active
+          // action; a second signature would execute it (required power 2),
+          // so the ACTIVE signer set cannot grow without closing the action.
+          expect(actionSigners).toEqual({
+            '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk': '1'
+          });
         }
       },
       {
@@ -1377,10 +1423,12 @@ test.describe('Evo SDK Query Execution Tests', () => {
         hasProofSupport: true,
         needsParameters: true,
         validateFn: (result) => {
-          expect(() => JSON.parse(result)).not.toThrow();
           const members = JSON.parse(result);
-          expect(members).toBeDefined();
-          expect(typeof members === 'object').toBe(true);
+          // Member ID -> power, for every member of the group.
+          expect(members).toEqual({
+            '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk': '1',
+            HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA: '1'
+          });
         }
       },
       {
@@ -1388,10 +1436,21 @@ test.describe('Evo SDK Query Execution Tests', () => {
         hasProofSupport: true,
         needsParameters: true,
         validateFn: (result) => {
-          expect(() => JSON.parse(result)).not.toThrow();
           const groupsData = JSON.parse(result);
-          expect(groupsData).toBeDefined();
-          expect(typeof groupsData === 'object').toBe(true);
+          // Contract ID -> (group position -> group), one key per requested
+          // contract, including a contract with no groups.
+          expect(Object.keys(groupsData).sort()).toEqual([
+            '49PJEnNx7ReCitzkLdkDNr4s6RScGsnNexcdSZJ1ph5N',
+            'GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec'
+          ]);
+          const groups = groupsData['49PJEnNx7ReCitzkLdkDNr4s6RScGsnNexcdSZJ1ph5N'];
+          expect(Object.keys(groups)).toEqual(['0']);
+          expect(groups['0'].members).toEqual({
+            '5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk': 1,
+            HccabTZZpMEDAqU4oQFk3PE47kS6jDDmCjoxR88gFttA: 1
+          });
+          expect(groups['0'].requiredPower).toBe(2);
+          expect(groupsData.GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec).toEqual({});
         }
       },
       {
@@ -1399,11 +1458,17 @@ test.describe('Evo SDK Query Execution Tests', () => {
         hasProofSupport: true,
         needsParameters: true,
         validateFn: (result) => {
-          expect(() => JSON.parse(result)).not.toThrow();
           const identityGroups = JSON.parse(result);
-          expect(identityGroups).toBeDefined();
-          // Can be array or object
-          expect(typeof identityGroups === 'object' || Array.isArray(identityGroups)).toBe(true);
+          // The identity's membership in the one group of the contract named
+          // in memberDataContracts.
+          expect(identityGroups).toEqual([
+            {
+              dataContractId: '49PJEnNx7ReCitzkLdkDNr4s6RScGsnNexcdSZJ1ph5N',
+              groupContractPosition: 0,
+              role: 'member',
+              power: '1'
+            }
+          ]);
         }
       }
     ];
