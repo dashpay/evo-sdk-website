@@ -534,9 +534,10 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
     }
     case 'getGroupInfos': {
       const contractId = n.dataContractId || n.contractId;
+      const startAt = parseJson(n.startAtInfo, 'Start At Info');
       return useProof
-        ? c.group.infosWithProof({ dataContractId: contractId, startAt: n.startAtInfo ?? undefined, limit: n.count ?? undefined })
-        : c.group.infos({ dataContractId: contractId, startAt: n.startAtInfo ?? undefined, limit: n.count ?? undefined });
+        ? c.group.infosWithProof({ dataContractId: contractId, startAt, limit: n.count ?? undefined })
+        : c.group.infos({ dataContractId: contractId, startAt, limit: n.count ?? undefined });
     }
     case 'getGroupMembers': {
       const contractId = n.dataContractId || n.contractId;
@@ -554,7 +555,7 @@ export async function callEvo(client, groupKey, itemKey, defs, args, useProof, e
     case 'getGroupActions': {
       const contractId = n.dataContractId || n.contractId;
       const position = toNumber(n.groupContractPosition, 0);
-      const opts = { dataContractId: contractId, groupContractPosition: position, status: n.status, startAt: n.startAtInfo ?? undefined, limit: n.count ?? undefined };
+      const opts = { dataContractId: contractId, groupContractPosition: position, status: n.status, startAt: parseJson(n.startAtInfo, 'Start At Info'), limit: n.count ?? undefined };
       return useProof ? c.group.actionsWithProof(opts) : c.group.actions(opts);
     }
     case 'getGroupActionSigners': {
