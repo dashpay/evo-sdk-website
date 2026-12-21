@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sdk": {
     "name": "@dashevo/evo-sdk",
-    "version": "5.1.1",
+    "version": "5.1.2",
     "declarationRoot": "dist"
   },
   "operations": [
