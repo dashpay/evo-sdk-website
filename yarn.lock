@@ -47,19 +47,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@dashevo/evo-sdk@npm:5.1.2":
-  version: 5.1.2
-  resolution: "@dashevo/evo-sdk@npm:5.1.2"
+"@dashevo/evo-sdk@npm:5.1.3":
+  version: 5.1.3
+  resolution: "@dashevo/evo-sdk@npm:5.1.3"
   dependencies:
-    "@dashevo/wasm-sdk": "npm:5.1.2"
-  checksum: 10/bae56cc62e851fd0a0b529f27eafb4b42a2f59a9159a7d39f0180243b5e9b4a653584a28fbd38be439a0292c15d165dac1c80d22a7af9db461f9a0bfc0e56e81
+    "@dashevo/wasm-sdk": "npm:5.1.3"
+  checksum: 10/9ce9a037099e406bf9223f2d8dbe6c841728ef743c78689454d92e3b6926ae62c123a02907caaa2a52c6839be8d34b1a05b9ff4111249e961e20172fceb0f23f
   languageName: node
   linkType: hard
 
-"@dashevo/wasm-sdk@npm:5.1.2":
-  version: 5.1.2
-  resolution: "@dashevo/wasm-sdk@npm:5.1.2"
-  checksum: 10/1db4ed0a5e5c57ac211a84b370c55a63da8c836a916e772636994849f708450461ad2990edcaffa0ad14d82b7c2693820dff7427722961fd1a1e07286186c3fd
+"@dashevo/wasm-sdk@npm:5.1.3":
+  version: 5.1.3
+  resolution: "@dashevo/wasm-sdk@npm:5.1.3"
+  checksum: 10/3b6bd6cf9e636f3d8e20b7d664d6bbe13bb09fbea667aaf719b9a9f5ff0acb0bec930d0fb19d6ae2eac57b6c3e339823e2892aa764ca3b1f9afe2e2e684e8d27
   languageName: node
   linkType: hard
 
@@ -1275,7 +1275,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "root-workspace-0b6124@workspace:."
   dependencies:
-    "@dashevo/evo-sdk": "npm:5.1.2"
+    "@dashevo/evo-sdk": "npm:5.1.3"
     "@playwright/test": "npm:1.56.0"
     "@vitest/coverage-v8": "npm:^4.1.9"
     dotenv: "npm:17.2.3"
